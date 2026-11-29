@@ -132,7 +132,8 @@
 .ds-sd,.ds-rd{display:flex;gap:5px}
 .ds-dot{width:14px;height:14px;border-radius:50%;background:#ffd35a;box-shadow:0 0 8px rgba(255,200,80,.5)}
 .ds-dot[data-who=Ainsley]{background:#f098d4;box-shadow:0 0 8px rgba(240,152,212,.6)}.ds-dot[data-who=Hayes]{background:#5ec8e8;box-shadow:0 0 8px rgba(94,200,232,.6)}.ds-dot[data-who=Harris]{background:#7ed492;box-shadow:0 0 8px rgba(126,212,146,.6)}
-.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+/* DANTRUNC1 · one card per row inside the wall's column, so a title is not a 35px sliver of a half-card. */
+.ds-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .ds-day{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,224,128,.18);border-radius:18px;padding:14px 16px;cursor:pointer;min-width:0}
 .ds-day.is-first{grid-column:1/-1;border-color:rgba(255,224,128,.5);box-shadow:0 0 18px rgba(255,180,30,.14)}
 .ds-day.is-open{grid-column:1/-1;background:rgba(255,224,128,.06)}
@@ -140,13 +141,16 @@
 .ds-dn{font-size:22px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffe080}
 .ds-dd{font-size:22px;font-weight:800;color:#f2eee6}
 .ds-dc{margin-left:auto;font-size:16px;font-weight:800;color:rgba(232,220,180,.6)}
-.ds-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center}
+/* DANTRUNC1 · the 4-day cards are ~190px. A side-by-side time column left the title 35px wide.
+   Time sits on its own line. The title uses the full card and stops at two lines until the day is opened. */
+.ds-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"time dots" "title title";column-gap:10px;row-gap:2px;align-items:center;min-width:0}
 .ds-row.is-aware{opacity:.55}
-.ds-rt{font-size:19px;font-weight:800;color:rgba(255,224,128,.9)}
-.ds-rw{font-size:19px;font-weight:700;color:#e8e2d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.ds-day.is-open .ds-rw{white-space:normal}
+.ds-rt{grid-area:time;font-size:19px;font-weight:800;color:rgba(255,224,128,.9);line-height:1.2}
+.ds-rd{grid-area:dots}
+.ds-rw{grid-area:title;font-size:19px;font-weight:700;color:#e8e2d6;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+.ds-day.is-open .ds-rw{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:normal}
 /* PRIVFEED3 · phone (440): rows wrap instead of clipping with an ellipsis (Alfred measured 9 clipped rows) */
-@media (max-width:600px){.ds-rw{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}}
+@media (max-width:600px){.ds-rw{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;display:block;-webkit-line-clamp:unset}}
 .ds-more{font-size:16px;font-weight:800;color:rgba(232,220,180,.6);letter-spacing:.04em}
 .ds-none{font-size:19px;color:#8d877c}
 .ds-foot{font-size:17px;font-weight:700;color:rgba(232,220,180,.7);padding:6px 10px;border-top:1px solid rgba(255,200,80,.2)}
