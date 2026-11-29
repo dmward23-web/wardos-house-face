@@ -513,10 +513,15 @@ function cdpSocket(ws) {
     for (const w of waiters) if (w.method === msg.method) w.resolve(msg.params || {});
   });
   return {
-    send(method, params, timeout) {
+    send(method, params, timeout, phase) {
       const id = ++n;
+      const expr = params && typeof params.expression === "string" ? params.expression.replace(/\s+/g, " ").slice(0, 180) : "";
       return new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error("cdp timeout " + method)), timeout || 20000);
+        /* The poster (q=still) page answers in under 2s when loaded alone (5/5).
+           After the classic shots the renderer is still busy, so a 20s CDP budget
+           expires before Runtime.evaluate starts. 45s covers that queue, not a hung page. */
+        const budget = timeout || (phase === "poster" ? 45000 : 20000);
+        const t = setTimeout(() => reject(new Error("cdp timeout " + method + (phase ? " phase=" + phase : "") + (expr ? " expr=" + expr : ""))), budget);
         pending.set(id, {
           resolve: (v) => { clearTimeout(t); resolve(v); },
           reject: (e) => { clearTimeout(t); reject(e); }
@@ -632,7 +637,7 @@ function openSocket(url) {
   return ws;
 }
 
-async function openPage(port, url, extraScript, media, headers) {
+async function openPage(port, url, extraScript, media, headers, phase) {
   const created = await (await fetch("http://127.0.0.1:" + port + "/json/new?" + encodeURIComponent("about:blank"), { method: "PUT" })).json();
   const ws = openSocket(created.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.addEventListener("open", resolve); ws.addEventListener("error", reject); });
@@ -654,7 +659,7 @@ async function openPage(port, url, extraScript, media, headers) {
   return {
     c, ws, id: created.id,
     async eval(expr, timeout) {
-      const r = await c.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, timeout);
+      const r = await c.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }, timeout, phase || "");
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 500));
       return r.result && r.result.value;
     },
@@ -702,7 +707,8 @@ test("browser: cinema wall keeps every control, stays graded off the cards, and 
     let current = null;
     async function page(path, extra, media) {
       if (current) { await current.close(); current = null; }
-      current = await openPage(chrome.port, base + path, extra, media);
+      const phase = /q=still/.test(path) ? "poster" : /q=low/.test(path) ? "low" : /q=high/.test(path) ? "high" : /look=classic/.test(path) ? "classic" : "live";
+      current = await openPage(chrome.port, base + path, extra, media, null, phase);
       pages.push(current);
       return current;
     }

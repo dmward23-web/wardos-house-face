@@ -343,6 +343,22 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
         if (node) extendCover(node, viewport());
       });
     }
+    /* DECSYNC1: December sets --wg-hubbg after the first place(). Repaint the
+       cover when that variable changes, including a phase flip at dusk. */
+    var lastHub = "";
+    function coverFromHub() {
+      if (document.documentElement.getAttribute("data-wardos-stage") !== "1") return;
+      var src = "";
+      try { src = getComputedStyle(document.documentElement).getPropertyValue("--wg-hubbg") || ""; } catch (eHub) { src = ""; }
+      if (src === lastHub) return;
+      lastHub = src;
+      var node = stage || document.querySelector(".wardos-stage");
+      if (node) extendCover(node, viewport());
+    }
+    try {
+      new MutationObserver(function () { coverFromHub(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    } catch (eObs) { /* no observer */ }
+    coverFromHub();
   }
 
   global.WardosStage = {

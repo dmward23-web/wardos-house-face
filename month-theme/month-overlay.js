@@ -215,7 +215,39 @@
       else { L.style.zIndex = "0"; if (document.body) document.body.insertBefore(L, document.body.firstChild); }
       return mode;
     }
+    function paintDecSun() {
+      if (sp.id !== "december") return;
+      var phase = novPhase(seasonDate());
+      var root = document.documentElement;
+      var winPhase = phase === "night" ? "night" : phase === "dusk" ? "dusk" : "day";
+      root.setAttribute("data-nov-phase", phase);
+      root.setAttribute("data-scene-phase", phase);
+      root.setAttribute("data-sun-phase", phase);
+      var onHub = /sheet-index\.html$/.test(location.pathname || "");
+      if (onHub) {
+        var fig = document.querySelector(".hub-window");
+        if (fig) {
+          fig.setAttribute("data-sun-phase", phase);
+          var img = fig.querySelector("img");
+          if (!img) { img = document.createElement("img"); img.alt = ""; img.width = 900; img.height = 864; fig.appendChild(img); }
+          var hub = "month-theme/november/hub-window-" + winPhase + "-900x864.webp";
+          if (img.getAttribute("src") !== hub) img.setAttribute("src", hub);
+        }
+        document.querySelectorAll(".tile").forEach(function (el) { if (el && el.setAttribute) el.setAttribute("data-sun-phase", phase); });
+      }
+      /* DECPLATE1: cinema off in December, the hub background is the pinned plate for this phase. Never a November plate. */
+      if (root.getAttribute("data-look") === "cinema") return;
+      var decFile = base + "assets/month-theme/december/bg-wall-dec-" + phase + ".webp";
+      if (onHub) root.style.setProperty("--wg-hubbg", "url(\"" + decFile + "\")");
+      var heldPlate = document.getElementById("pass1-nov-plate");
+      if (heldPlate) heldPlate.src = decFile;
+    }
     function goCoat() {
+      paintDecSun();
+      if (!paintDecSun.armed && !q.get("now") && !q.has("month") && typeof setInterval === "function") {
+        paintDecSun.armed = true;
+        setInterval(paintDecSun, 60000);
+      }
       if (document.getElementById("km-coat")) return;
       var L = document.createElement("div");
       L.id = "km-coat";
@@ -229,14 +261,10 @@
       document.documentElement.setAttribute("data-season-id", sp.id);
       document.documentElement.setAttribute("data-season-lit", String(sp.lit || 0));
       document.documentElement.setAttribute("data-season-cold", String(sp.cold || 0));
-      /* DECPLATE1: cinema off in December, the hub background is the pinned plate for this phase. Never a November plate. */
-      if (sp.id === "december" && document.documentElement.getAttribute("data-look") !== "cinema") {
-        var decPhase = novPhase(seasonDate());
-        var decFile = base + "assets/month-theme/december/bg-wall-dec-" + decPhase + ".webp";
-        if (/sheet-index\.html$/.test(location.pathname || "")) document.documentElement.style.setProperty("--wg-hubbg", "url(\"" + decFile + "\")");
-        var heldPlate = document.getElementById("pass1-nov-plate");
-        if (heldPlate) heldPlate.src = decFile;
-      }
+      /* DECSYNC1: December uses the same novPhase clock as November. The phase
+         attributes drive the kid tiles. The hub window and --wg-hubbg follow it,
+         and setting the variable repaints the cover canvas. */
+      paintDecSun();
       var ctx = cv.getContext("2d");
       var raf = 0, t0 = 0;
       function size() {
