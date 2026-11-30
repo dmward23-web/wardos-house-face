@@ -1185,10 +1185,18 @@
     if (old) old.remove();
     var rows = [].slice.call(canvas.querySelectorAll(".lb-day-stop, .lb-list-row, .lb-day-tchip, .lb-day-part, .lb-day-tmr"));
     rows.forEach(function (row) { row.style.removeProperty("display"); });
-    var limit = host.getBoundingClientRect().bottom - 4;
+    /* COVER1 · the +N cue sits in the bottom band. Rows stop above it so the cue
+       never lands on a chip or a stop. The cue's own box is judged against the
+       card edge, not this band, or the fitter would hide every row. */
+    var edge = host.getBoundingClientRect().bottom - 4;
+    var limit = edge - 32;
     function past(el) {
       var r = el.getBoundingClientRect();
       return r.height > 1 && r.bottom > limit + 0.5;
+    }
+    function hung(el) {
+      var r = el.getBoundingClientRect();
+      return r.height > 1 && r.bottom > edge + 0.5;
     }
     var hidden = 0;
     var guard = 0;
@@ -1236,7 +1244,7 @@
     cue.style.setProperty("background", "#101820", "important");
     cue.style.setProperty("text-align", "right", "important");
     guard = 0;
-    while (past(cue) && guard < 30) {
+    while (hung(cue) && guard < 30) {
       guard += 1;
       var last = null;
       for (var j = rows.length - 1; j >= 0; j--) {

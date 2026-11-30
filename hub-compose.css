@@ -153,6 +153,12 @@ html body .hub-next {
   z-index: 2 !important;
 }
 html body #hub-lights-panel { display: none !important; }
+html body #hub-spotify-tile .sp-aura {
+  /* The glow used to hang outside the tile. The tile already clips it, and the
+     overhang is what the wall gate counts as a clipped tile. */
+  inset: 0 !important;
+  transform: none !important;
+}
 html body #hub-spotify-tile {
   position: absolute !important;
   left: 48px !important;

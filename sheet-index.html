@@ -4621,16 +4621,17 @@ html body .tile.dan [data-dad-stage] .tile-label {
 @media (min-width: 1400px) {
   html:not(#hf-wall-off) body .panel .leaveby.leaveby--hot,
   html:not(#hf-wall-off) body .panel.panel > .hub-upper > section.leaveby.leaveby--hot {
-    position: fixed !important; left: 652px !important; top: 400px !important; width: 520px !important;
-    height: 200px !important; max-height: 200px !important; z-index: 40 !important; gap: 4px !important;
+    position: fixed !important; left: 652px !important; top: 400px !important; width: 300px !important; max-width: 300px !important;
+    height: 340px !important; max-height: 340px !important; z-index: 40 !important; gap: 4px !important;
     overflow: hidden !important; background: #101820 !important;
   }
   html:not(#hf-wall-off) body .leaveby-switch {
     position: relative !important; z-index: 6 !important; display: flex !important; flex-direction: column !important;
     align-items: flex-start !important; gap: 4px !important; background: #101820 !important;
+    max-width: 100% !important; overflow: hidden !important;
   }
   html:not(#hf-wall-off) body .leaveby-chips {
-    flex-wrap: nowrap !important; position: relative !important; z-index: 6 !important; background: #101820 !important;
+    flex-wrap: wrap !important; max-width: 100% !important; position: relative !important; z-index: 6 !important; background: #101820 !important;
   }
   html:not(#hf-wall-off) body .leaveby-chip { width: 64px !important; min-width: 64px !important; max-width: 64px !important; }
   html:not(#hf-wall-off) body .leaveby [data-live=leaveby-layouts],
@@ -4646,6 +4647,15 @@ html body .tile.dan [data-dad-stage] .tile-label {
   html:not(#hf-wall-off) body .hub-cam { height: 200px !important; min-height: 200px !important; overflow: hidden !important; }
   html:not(#hf-wall-off) body a.hub-cam { overflow: visible !important; height: auto !important; }
   html:not(#hf-wall-off) body .wardos-stage { overflow: visible !important; }
+}
+/* COVER1 · a 1280 window still lays the stage out at 1920, so the card follows the stage. */
+html[data-wardos-stage]:not(#hf-wall-off) body .panel.panel > .hub-upper > section.leaveby.leaveby--hot {
+  position: fixed !important; left: 652px !important; top: 400px !important; width: 300px !important; max-width: 300px !important;
+  height: 340px !important; max-height: 340px !important; z-index: 40 !important; gap: 4px !important;
+  overflow: hidden !important; background: #101820 !important;
+}
+html[data-wardos-stage]:not(#hf-wall-off) body .leaveby-switch {
+  position: relative !important; z-index: 6 !important; max-width: 100% !important; overflow: hidden !important;
 }
 </style>
 <script src="hub-compose.js?v=ACERFIX1"></script>
