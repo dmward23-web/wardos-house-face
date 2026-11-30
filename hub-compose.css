@@ -208,10 +208,15 @@ html body #hub-spotify-tile .sp-btn {
 }
 html body #hub-offline-line {
   position: absolute !important;
-  left: 48px !important;
-  top: 1000px !important;
+  left: 520px !important;
+  top: 4px !important;
   width: auto !important;
-  max-width: 720px !important;
+  max-width: 640px !important;
+  min-height: 0 !important;
+  height: 36px !important;
+  padding: 4px 16px !important;
+  font-size: 22px !important;
+  z-index: 8 !important;
   height: auto !important;
   min-height: 48px !important;
   pointer-events: none !important;

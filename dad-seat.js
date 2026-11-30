@@ -146,10 +146,12 @@
     /* Footer · rules + pick in one line */
     var dan = (_kw && _kw.kids && _kw.kids.dan) || {};
     var bits = [];
-    (dan.leaveBys || []).forEach(function (r) { bits.push(r.what); });
+    (Array.isArray(dan.leaveBys) ? dan.leaveBys : []).forEach(function (r) { bits.push(r.what); });
     var pick = (dan.picks || [])[0];
     if (pick) bits.push(pick.when + ": " + pick.what);
-    root.querySelector("[data-ds-foot]").textContent = bits.join("  ·  ");
+    var foot = root.querySelector("[data-ds-foot]");
+    foot.textContent = bits.join("  ·  ");
+    if (bits.length) foot.removeAttribute("hidden"); else foot.setAttribute("hidden", "");
   }
   function tick() {
     document.querySelectorAll("[data-ds-cd]").forEach(function (el) {

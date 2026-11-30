@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ap = argparse.ArgumentParser(); ap.add_argument("tree"); ap.add_argument("feed"); ap.add_argument("out")
 ap.add_argument("--now", default="2026-11-17T07:30:00-06:00"); ap.add_argument("--routes", default="")
 ap.add_argument("--shots", action="store_true")
+ap.add_argument("--offline", action="store_true", help="load each route with pfOffline=1")
 ap.add_argument("--self-test", action="store_true", help="synthetic same-card and edge COVER check")
 ap.add_argument("--block", default="TXT,TGT,CLIP,TRUNC,COVER,DEAD", help="classes that fail the gate; beta bar (Atlas Nov 22): COVER,TRUNC,DEAD,CLIP")
 a = ap.parse_args(); BLOCK = set(a.block.split(","))
@@ -111,7 +112,8 @@ with sync_playwright() as p:
         pg = c.new_page()
         try:
             pg.clock.install(time=a.now)
-            resp = pg.goto("%s/%s.html?pfBase=%s&now=%s&freeze=1" % (base, r, base, a.now.replace("+", "%2B")), wait_until="domcontentloaded", timeout=30000)
+            extra = "&pfOffline=1" if a.offline else ""
+            resp = pg.goto("%s/%s.html?pfBase=%s&now=%s&freeze=1%s" % (base, r, base, a.now.replace("+", "%2B"), extra), wait_until="domcontentloaded", timeout=30000)
             if not resp or resp.status != 200: raise RuntimeError("HTTP %s" % (resp.status if resp else None))
             pg.wait_for_timeout(3500)
             if r == "sheet-chores":

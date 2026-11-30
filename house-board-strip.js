@@ -1212,28 +1212,6 @@
     if (!anyWhat) {
       var nextStop = canvas.querySelector(".lb-day-stop.is-next") || canvas.querySelector(".lb-day-stop");
       if (nextStop) nextStop.style.removeProperty("display");
-      var src = nextStop && nextStop.querySelector(".lb-day-what");
-      var kept = canvas.querySelector(".lb-kept");
-      if (src) {
-        if (kept) kept.style.setProperty("display", "none", "important");
-      } else {
-        if (!kept) {
-          kept = document.createElement("div");
-          kept.className = "lb-day-what lb-kept";
-          canvas.appendChild(kept);
-        }
-        kept.textContent = "Clear tonight";
-        kept.style.setProperty("display", "block", "important");
-        kept.style.setProperty("position", "static", "important");
-        kept.style.setProperty("height", "24px", "important");
-        kept.style.setProperty("line-height", "24px", "important");
-        kept.style.setProperty("font-size", "24px", "important");
-        kept.style.setProperty("white-space", "normal", "important");
-        kept.style.setProperty("overflow", "hidden", "important");
-        kept.style.setProperty("background", "#101820", "important");
-        kept.style.setProperty("color", "#f4efe6", "important");
-        kept.style.setProperty("z-index", "1", "important");
-      }
     }
     if (!hidden) return;
     var cueParent = canvas.parentElement || host;

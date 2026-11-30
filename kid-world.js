@@ -80,14 +80,14 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     if (/bed/.test(k)) return "Make bed";
     if (/backpack/.test(k)) return "Backpack";
     if (/dish/.test(k)) return "Dishes";
-    if (/empty/.test(k)) return "Empty";
-    if (/trash/.test(k)) return "Trash";
-    if (/postgame/.test(k)) return "Gear";
-    if (/shower/.test(k)) return "Shower";
-    if (/bath/.test(k)) return "Bathroom";
-    if (/laundry/.test(k)) return "Laundry";
-    if (/cubby/.test(k)) return "Cubby";
-    if (/shoe|living/.test(k)) return "Shoes";
+    if (/empty/.test(k)) return "Empty the dishwasher";
+    if (/trash/.test(k)) return "Take out the trash";
+    if (/postgame/.test(k)) return "Put sports gear away";
+    if (/shower/.test(k)) return "Take a shower";
+    if (/bath/.test(k)) return "Clean the bathroom";
+    if (/laundry/.test(k)) return "Start the laundry";
+    if (/cubby/.test(k)) return "Clear the cubby";
+    if (/shoe|living/.test(k)) return "Put the shoes away";
     if (/toy/.test(k)) return "Toys";
     if (/room/.test(k)) return "Room";
     if (/babysit/.test(k)) return "Babysit";
@@ -350,6 +350,16 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     }
     list.style.setProperty("gap", gap + "px", "important");
   }
+  function feedChoreWhat(id) {
+    var data = global.WardKids && global.WardKids._data;
+    var kidId = kid();
+    var quests = data && data.kids && data.kids[kidId] && data.kids[kidId].quests;
+    if (!quests) return "";
+    for (var i = 0; i < quests.length; i++) {
+      if (quests[i] && quests[i].id === id && quests[i].what) return String(quests[i].what);
+    }
+    return "";
+  }
   function paintPublicMusts() {
     var host = document.querySelector("[data-mount-quests]");
     var rows = PUBLIC_MUSTS[kid()];
@@ -358,7 +368,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
       var opt = row[3] ? ' data-optional="1"' : "";
       var cadence = row[3] ? "addon" : (/weekly/.test(row[2]) ? "weekly" : "daily");
       return '<div class="chore open ' + kid() + '" data-check="' + escMust(row[0]) + '" data-cadence="' + cadence + '"' + opt + ' role="button" tabindex="0">' +
-        '<span class="chore-ico" aria-hidden="true">' + choreIcon(row[0]) + '</span><div class="txt"><div class="what">' + escMust(plainLabel(row[0])) + '</div></div><span class="ring" aria-hidden="true"></span></div>';
+        '<span class="chore-ico" aria-hidden="true">' + choreIcon(row[0]) + '</span><div class="txt"><div class="what">' + escMust(feedChoreWhat(row[0]) || plainLabel(row[0])) + '</div></div><span class="ring" aria-hidden="true"></span></div>';
     }).join("");
     var empty = document.querySelector("[data-kw-must-empty]");
     if (empty) empty.remove();

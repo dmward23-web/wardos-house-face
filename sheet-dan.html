@@ -104,7 +104,15 @@
 .ds-title .name-accent{color:#ffd76a!important;opacity:1!important;text-shadow:0 0 18px rgba(255,190,60,.7)}
 .ds-title .ds-sub{font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,224,128,.7)}
 @media (max-width:600px){.ds-title{font-size:42px;gap:10px}.ds-title .ds-sub{font-size:14px}}
-.ds{display:flex;flex-direction:column;gap:16px;padding:6px 0 10px}
+.ds{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "next" "line" "kids" "hours" "week" "pair" "music" "foot";gap:16px;padding:6px 0 10px;min-width:0}
+.ds-title{grid-area:title}.ds-next{grid-area:next}.ds-line{grid-area:line}.ds .kids-row{grid-area:kids}
+.ds-sec:has(.ds-tl){grid-area:hours}.ds-sec:has(.ds-grid){grid-area:week}.ds-pair{grid-area:pair}.ds-music{grid-area:music}.ds-foot{grid-area:foot}
+html body .panel .ds,html body .panel .ds-sec,html body .panel .ds-grid,html body .panel .ds-tl,html body .panel .ds-stop,html body .panel .ds-sw{min-width:0!important;max-width:100%!important}
+html body .panel .ds-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+html body .panel .ds-day{position:static!important;width:auto!important;max-width:100%!important;grid-column:1 !important;grid-row:auto !important}
+.ds-stop{grid-template-columns:minmax(0,130px) minmax(0,1fr) auto!important}
+.ds-sw{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.ds-foot:empty,.ds-foot[hidden]{display:none!important}
 .ds-next{background:linear-gradient(155deg,rgba(40,36,28,.92),rgba(20,18,16,.94));border:1.5px solid rgba(255,200,80,.55);border-radius:26px;padding:26px 30px;box-shadow:0 0 0 1px rgba(0,0,0,.4) inset,0 0 36px rgba(255,180,40,.18)}
 .ds-kick{font-size:20px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,224,128,.78)}
 .ds-big{display:flex;align-items:baseline;gap:22px;flex-wrap:wrap;margin-top:6px}
@@ -119,6 +127,7 @@
 .ds-line{font-size:24px;font-weight:700;color:rgba(232,220,180,.85);padding:0 8px;margin-top:-4px}
 .ds .kids-row{margin:0}
 .ds-pair-btn{font:700 16px/1 Inter,system-ui,sans-serif;padding:12px 18px;border-radius:14px;border:2px solid #e8b64a;background:linear-gradient(#ffd36b,#e0a33a);color:#1b1206;margin:10px 0}
+html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206!important}
 .ds-pair-qr svg{width:220px;height:220px;background:#fff;border-radius:12px;display:block}
 .ds-pair-st{font-size:14px;color:#d8c9a8;margin-top:8px}
 .ds-sec{background:rgba(14,13,11,.86);border:1px solid rgba(255,200,80,.28);border-radius:22px;padding:18px 20px}
@@ -163,6 +172,28 @@
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
 <script src="house-face-law.js?v=FACESTRIP1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
 <link rel="stylesheet" href="house-wall-frame.css?v=P1FIX" />
+<style>
+@media (min-width: 1400px) and (orientation: landscape) {
+  html body .panel:has([data-dad-seat]) { column-count: 1 !important; }
+  html body .panel [data-dad-seat],
+  html body .panel [data-dad-seat] .ds-sec,
+  html body .panel [data-dad-seat] .ds-grid {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  html body .panel [data-dad-seat] .ds-grid {
+    display: grid !important;
+    grid-template: none / minmax(0, 100%) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: minmax(0, 100%) !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+}
+</style>
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
 </head>
 <body data-kid="dan" data-theme="dan">
@@ -407,7 +438,7 @@
 </svg>
 
 
-<div class="panel">
+<div class="panel" style="column-count: 1 !important; height: auto !important; max-height: none !important">
  <header class="hdr hdr--clockfirst">
  <div class="hdr-left-col">
  <div class="live-clock-host" aria-label="America/Chicago time">

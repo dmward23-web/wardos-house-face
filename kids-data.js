@@ -266,24 +266,35 @@
     return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   }
 
+  function feedQuestWhat(id, data) {
+    var kidId = KID_FROM_CHECK[id];
+    var kid = data && data.kids && kidId && data.kids[kidId];
+    var quests = kid && kid.quests;
+    if (!quests) return "";
+    for (var i = 0; i < quests.length; i++) {
+      if (quests[i] && quests[i].id === id && quests[i].what) return String(quests[i].what);
+    }
+    return "";
+  }
   function plainChoreLabel(id, fallback) {
+    var feed = String(fallback || "").split("\u00b7")[0].trim();
+    if (feed && !/^(Empty|Gear|Shoes|Dishes|Trash|Backpack|Shower|Bathroom|Laundry|Cubby|Toys|Room|Babysit|Chore)$/.test(feed)) return feed;
     var k = String(id || "");
     if (/bed/.test(k)) return "Make bed";
-    if (/backpack/.test(k)) return "Backpack";
-    if (/dish/.test(k)) return "Dishes";
-    if (/empty/.test(k)) return "Empty";
-    if (/trash/.test(k)) return "Trash";
-    if (/postgame/.test(k)) return "Gear";
-    if (/shower/.test(k)) return "Shower";
-    if (/bath/.test(k)) return "Bathroom";
-    if (/laundry/.test(k)) return "Laundry";
-    if (/cubby/.test(k)) return "Cubby";
-    if (/shoe|living/.test(k)) return "Shoes";
-    if (/toy/.test(k)) return "Toys";
-    if (/room/.test(k)) return "Room";
+    if (/backpack/.test(k)) return "Pack the backpack";
+    if (/dish/.test(k)) return "Do the dishes";
+    if (/empty/.test(k)) return "Empty the dishwasher";
+    if (/trash/.test(k)) return "Take out the trash";
+    if (/postgame/.test(k)) return "Put sports gear away";
+    if (/shower/.test(k)) return "Take a shower";
+    if (/bath/.test(k)) return "Clean the bathroom";
+    if (/laundry/.test(k)) return "Start the laundry";
+    if (/cubby/.test(k)) return "Clear the cubby";
+    if (/shoe|living/.test(k)) return "Put the shoes away";
+    if (/toy/.test(k)) return "Put the toys away";
+    if (/room/.test(k)) return "Clean your room";
     if (/babysit/.test(k)) return "Babysit";
-    var head = String(fallback || "").split("\u00b7")[0].trim().split(/\s+/).slice(0, 2).join(" ");
-    return head || "Chore";
+    return "Chore";
   }
   function dowIndexFromIso(iso) {
     var parts = String(iso).split("-");
@@ -319,9 +330,7 @@
   };
   var DOW_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
   function displayDays(days) {
-    return days.slice().sort(function (a, b) {
-      return ((dowIndexFromIso(a) + 6) % 7) - ((dowIndexFromIso(b) + 6) % 7);
-    });
+    return days.slice().sort();
   }
   /* CHOREFUTURE1 · Friday 15:00 rolls the week. Until then, a later day is not tappable. */
   function weekRolled() {
@@ -1058,7 +1067,7 @@
       var kidId = KID_FROM_CHECK[id];
       var meta = questMeta(kidId, id, data);
       var whatElEarly = el.querySelector(".what");
-      if (whatElEarly) whatElEarly.textContent = plainChoreLabel(id, whatElEarly.textContent);
+      if (whatElEarly) whatElEarly.textContent = feedQuestWhat(id, data) || plainChoreLabel(id, "");
       el.setAttribute("data-cadence", meta.cadence);
       var nDays = dadWeekLen();
       el.setAttribute("data-stars", String(meta.optional ? 0 : (meta.cadence === "daily" ? meta.stars * nDays : meta.stars)));
@@ -1094,7 +1103,7 @@
       taps.className = "quest-days";
       taps.setAttribute("role", "group");
       taps.setAttribute("aria-label", "Days this week");
-      if (whatEl) whatEl.textContent = plainChoreLabel(id, whatEl.textContent);
+      if (whatEl) whatEl.textContent = feedQuestWhat(id, data) || plainChoreLabel(id, "");
       if (weekRolled()) {
         taps.innerHTML = weekAheadLine();
       } else {
