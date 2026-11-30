@@ -2,14 +2,27 @@
 (function (g) {
   "use strict";
   var HUB = "sheet-index.html";
+  var FACE = "wardos-face";
   var IDLE_MS = 120000;
   function file() {
     try { return String(g.location.pathname || "").split("/").pop() || ""; } catch (e) { return ""; }
   }
   function onHub() { return /sheet-index\.html$/i.test(file()); }
+  function rememberFace() {
+    try {
+      if (/^wall\.html$/i.test(file())) sessionStorage.setItem(FACE, "wall");
+      if (new URLSearchParams(g.location.search).get("from") === "wall") sessionStorage.setItem(FACE, "wall");
+      if (/\/wall\.html(?:$|[?#])/i.test(g.document.referrer || "")) sessionStorage.setItem(FACE, "wall");
+    } catch (e) { /* no storage */ }
+  }
+  function wallSession() {
+    try { return sessionStorage.getItem(FACE) === "wall"; } catch (e) { return false; }
+  }
+  function homeFile() { return wallSession() ? "wall.html" : HUB; }
   function href() {
-    try { if (g.HouseAudit && g.HouseAudit.href) return g.HouseAudit.href(HUB); } catch (e) {}
-    return HUB;
+    var dest = homeFile();
+    try { if (g.HouseAudit && g.HouseAudit.href) return g.HouseAudit.href(dest); } catch (e) {}
+    return dest;
   }
   var going = false;
   function go(ev) {
@@ -96,9 +109,14 @@
   }
   function kick() {
     if (timer) clearTimeout(timer);
-    if (onHub() || paused()) return;
+    if (paused()) return;
+    if (/^wall\.html$/i.test(file())) return;
+    /* A direct hub session stays put. A session that started on the cinema returns there, including from the hub. */
+    if (onHub() && !wallSession()) return;
     timer = setTimeout(function () {
-      if (onHub() || paused()) return;
+      if (paused()) return;
+      if (/^wall\.html$/i.test(file())) return;
+      if (onHub() && !wallSession()) return;
       try { g.location.replace(href()); } catch (e) { g.location.href = href(); }
     }, IDLE_MS);
   }
@@ -178,7 +196,13 @@
       "html body .lb-day-what,html body .lb-day-tchip,html body .leaveby-row-title,html body .kid-what-line{color:#f4efe6!important;-webkit-text-fill-color:#f4efe6!important;background:#101820!important;opacity:1!important;font-size:24px!important;line-height:1.2!important}",
       "html[data-wardos-stage] .live-clock,html[data-wardos-stage] .board-clock{font-size:32px!important;line-height:64px!important;height:64px!important;color:#f4efe6!important;-webkit-text-fill-color:#f4efe6!important;background:#101820!important;padding:0 16px!important;border-radius:16px!important;text-shadow:none!important}",
       "html[data-wardos-stage] .ftr-chip,html[data-wardos-stage] .cheer-badge{pointer-events:none!important}",
-      "html.ori-nogl,html.ori-nogl body{background-color:#101820!important;background-image:url('month-theme/november/wall-day.webp')!important;background-size:cover!important;background-position:center!important}"
+      "html.ori-nogl,html.ori-nogl body{background-color:#101820!important;background-image:" + (function () {
+        try {
+          var month = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "numeric" }).format(new Date());
+          if (Number(month) === 12) return "var(--wg-hubbg, none)";
+        } catch (eDec) { /* November plate */ }
+        return "url('month-theme/november/wall-day.webp')";
+      })() + "!important;background-size:cover!important;background-position:center!important}"
     ].join("");
     document.head.appendChild(s);
   }
@@ -222,6 +246,7 @@
     });
   }
   function boot() {
+    rememberFace();
     try { document.documentElement.setAttribute("data-wall-page", file().replace(/\.html$/i, "")); } catch (e) {}
     wallCss();
     mount();

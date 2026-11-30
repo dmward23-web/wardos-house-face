@@ -66,6 +66,35 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   }
 
   var coverUrl = "";
+  /* DECCOVER1 · December never paints a November wall. Same sun split as novPhase. */
+  function seasonCoverUrl() {
+    var when = new Date();
+    var month = 0, y = 0, day = 0;
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(when), o = {};
+      for (var i = 0; i < parts.length; i++) o[parts[i].type] = Number(parts[i].value);
+      y = o.year; month = o.month; day = o.day;
+    } catch (eM) { return ""; }
+    if (month !== 12) return "";
+    try {
+      if (global.HouseScene && typeof HouseScene.plates === "function") {
+        var pack = HouseScene.plates(when);
+        if (pack && /bg-wall-dec-/.test(pack.wall || "")) return pack.wall;
+      }
+    } catch (eP) { /* local sun split */ }
+    var R = Math.PI / 180, lat = 38.9, lon = -94.7;
+    var n = Math.round(Date.UTC(y, month - 1, day, 12) / 864e5 + 2440587.5 - 2451545);
+    var J = n - lon / 360, M = (357.5291 + 0.98560028 * J) % 360;
+    var C = 1.9148 * Math.sin(M * R) + 0.02 * Math.sin(2 * M * R) + 0.0003 * Math.sin(3 * M * R);
+    var lam = (M + C + 180 + 102.9372) % 360;
+    var tr = 2451545 + J + 0.0053 * Math.sin(M * R) - 0.0069 * Math.sin(2 * lam * R);
+    var dec = Math.asin(Math.sin(lam * R) * Math.sin(23.4397 * R));
+    var w = Math.acos((Math.sin(-0.833 * R) - Math.sin(lat * R) * Math.sin(dec)) / (Math.cos(lat * R) * Math.cos(dec))) / R;
+    var ms = function (jd) { return (jd - 2440587.5) * 864e5; };
+    var rise = ms(tr - w / 360), set = ms(tr + w / 360), t = when.getTime();
+    var phase = (t < rise || t >= set) ? "night" : (t >= set - 20 * 60000 ? "dusk" : "morning");
+    return "assets/month-theme/december/bg-wall-dec-" + phase + ".webp";
+  }
   function extendCover(node, box) {
     /* One plate, painted once. A CSS cover on the document shifts under the
        transformed stage, so the letterbox and the stage were two copies. */
@@ -75,7 +104,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       try { src = getComputedStyle(node).backgroundImage || ""; } catch (e1) { src = ""; }
     }
     var m = /url\(["']?([^"')]+)/.exec(src);
-    var url = m ? m[1] : (coverUrl || "month-theme/november/wall-day.webp");
+    var fallback = seasonCoverUrl() || "month-theme/november/wall-day.webp";
+    var url = m ? m[1] : (coverUrl || fallback);
+    if (/month-theme\/november\/(?:wall-|phone-)/.test(url) && /bg-wall-dec-/.test(fallback)) url = fallback;
     [document.documentElement, document.body].forEach(function (el) {
       el.style.setProperty("background-image", "none", "important");
       el.style.setProperty("background-color", "#07080b", "important");
@@ -361,12 +392,18 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     coverFromHub();
   }
 
+  function repaint() {
+    if (!document.body) return;
+    var node = stage || document.querySelector(".wardos-stage");
+    if (node) extendCover(node, viewport());
+  }
   global.WardosStage = {
     STAGE_W: STAGE_W,
     STAGE_H: STAGE_H,
     viewport: viewport,
     scaleOf: scaleOf,
     place: place,
+    repaint: repaint,
     point: point,
     diagSnapshot: diagSnapshot,
     diagWanted: diagWanted

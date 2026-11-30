@@ -5,7 +5,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[2]
-FEED = ROOT / "scripts/qa/fixtures/day0-dec4"
+FEED = ROOT / "scripts/qa/fixtures/dantrunc-long"
 sys.path.insert(0, str(ROOT / "scripts/qa"))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
@@ -70,17 +70,19 @@ with sync_playwright() as p:
     pg.wait_for_function("() => document.querySelectorAll('.ds-day:not(.is-first) .ds-rw').length >= 1", timeout=15000)
     closed = pg.evaluate(PROBE)
     opened = pg.evaluate("""() => {
-      const day = document.querySelector('.ds-day:not(.is-first) .ds-more');
-      const card = day && day.closest('.ds-day');
-      if (!card) return {opened: false, cut: 0, more: '', n: 0};
+      const hit = [...document.querySelectorAll('.ds-rw')].find(e => (e.textContent || '').indexOf('WIDETITLE') >= 0);
+      const card = hit && hit.closest('.ds-day');
+      if (!card) return {opened: false, cut: 0, clipped: 0, more: '', n: 0, long: false};
       const iso = card.getAttribute('data-ds-day');
       card.click();
       const now = document.querySelector('[data-ds-day="' + iso + '"]');
-      if (!now) return {opened: false, cut: 0, more: '', n: 0};
+      if (!now) return {opened: false, cut: 0, clipped: 0, more: '', n: 0, long: false};
       const rows = [...now.querySelectorAll('.ds-rw')];
       const cut = rows.filter(e => getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1).length;
+      const clipped = rows.filter(e => e.scrollHeight > e.clientHeight + 1).length;
       const more = ((now.querySelector('.ds-more') || {}).textContent || '').replace(/\\s+/g, ' ').trim();
-      return {opened: now.classList.contains('is-open'), cut: cut, more: more, n: rows.length};
+      const long = rows.some(e => (e.textContent || '').indexOf('WIDETITLE') >= 0);
+      return {opened: now.classList.contains('is-open'), cut: cut, clipped: clipped, more: more, n: rows.length, long: long};
     }""")
     br.close()
 srv.shutdown()

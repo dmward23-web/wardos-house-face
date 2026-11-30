@@ -235,10 +235,13 @@
         }
         document.querySelectorAll(".tile").forEach(function (el) { if (el && el.setAttribute) el.setAttribute("data-sun-phase", phase); });
       }
-      /* DECPLATE1: cinema off in December, the hub background is the pinned plate for this phase. Never a November plate. */
+      /* DECPLATE1 / DECCOVER1: cinema off, every stage page gets this phase's December plate. Never a November plate. */
       if (root.getAttribute("data-look") === "cinema") return;
       var decFile = base + "assets/month-theme/december/bg-wall-dec-" + phase + ".webp";
-      if (onHub) root.style.setProperty("--wg-hubbg", "url(\"" + decFile + "\")");
+      root.style.setProperty("--wg-hubbg", "url(\"" + decFile + "\")");
+      if (window.WardosStage && typeof WardosStage.repaint === "function") {
+        try { WardosStage.repaint(); } catch (ePaint) { /* the style observer paints it */ }
+      }
       var heldPlate = document.getElementById("pass1-nov-plate");
       if (heldPlate) heldPlate.src = decFile;
     }
@@ -294,6 +297,7 @@
       if (hostReady()) { goCoat(); return; }
       var n = 0, iv = setInterval(function () { if (hostReady() || ++n > 40) { clearInterval(iv); goCoat(); } }, 100);
     }
+    paintDecSun();
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kick);
     else kick();
   }

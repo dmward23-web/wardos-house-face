@@ -85,16 +85,50 @@
     return el < DAY_ELEV;
   }
 
+  function ctParts(date) {
+    var when = date || now();
+    try {
+      var p = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(when), o = {};
+      for (var i = 0; i < p.length; i++) o[p[i].type] = Number(p[i].value);
+      if (o.year && o.month && o.day) return o;
+    } catch (e) { /* local date */ }
+    return { year: when.getFullYear(), month: when.getMonth() + 1, day: when.getDate() };
+  }
+  /* Same sunrise equation as month-overlay novPhase, so December plates agree with the hub clock. */
+  function coverPhase(date) {
+    var when = date || now();
+    var c = ctParts(when), R = Math.PI / 180, lat = 38.9, lon = -94.7;
+    var n = Math.round(Date.UTC(c.year, c.month - 1, c.day, 12) / 864e5 + 2440587.5 - 2451545);
+    var J = n - lon / 360, M = (357.5291 + 0.98560028 * J) % 360;
+    var C = 1.9148 * Math.sin(M * R) + 0.02 * Math.sin(2 * M * R) + 0.0003 * Math.sin(3 * M * R);
+    var lam = (M + C + 180 + 102.9372) % 360;
+    var tr = 2451545 + J + 0.0053 * Math.sin(M * R) - 0.0069 * Math.sin(2 * lam * R);
+    var dec = Math.asin(Math.sin(lam * R) * Math.sin(23.4397 * R));
+    var w = Math.acos((Math.sin(-0.833 * R) - Math.sin(lat * R) * Math.sin(dec)) / (Math.cos(lat * R) * Math.cos(dec))) / R;
+    var ms = function (jd) { return (jd - 2440587.5) * 864e5; };
+    var rise = ms(tr - w / 360), set = ms(tr + w / 360), t = when.getTime();
+    if (t < rise || t >= set) return "night";
+    if (t >= set - 20 * 60000) return "dusk";
+    return "morning";
+  }
   function plates(date) {
     var p = phase(date);
     var wall = p === "day" ? "morning" : p;
     var hub = p === "day" ? "day" : p;
-    return {
+    var pack = {
       phase: p,
       wall: "month-theme/november/wall-" + wall + ".webp",
       phone: "month-theme/november/phone-" + wall + ".webp",
       hub: "month-theme/november/hub-window-" + hub + "-900x864.webp"
     };
+    if (ctParts(date || now()).month === 12) {
+      var sun = coverPhase(date || now());
+      var file = "assets/month-theme/december/bg-wall-dec-" + sun + ".webp";
+      pack.wall = file;
+      pack.phone = file;
+      pack.coverPhase = sun;
+    }
+    return pack;
   }
 
   function ctStamp(date) {
@@ -135,10 +169,19 @@
 
   function apply() {
     if (typeof document === "undefined") return plates(now());
-    /* The hub hero, plate and tiles take their phase from WardSunPhase. This clock stays for elevation questions. */
-    if (global.WardSunPhase) return plates(now());
-    var pack = plates(now());
     var root = document.documentElement;
+    /* The hub hero, plate and tiles take their phase from WardSunPhase. This clock stays for elevation questions.
+       December still must not leave a November plate in --wg-hubbg. */
+    if (global.WardSunPhase) {
+      var pinned = plates(now());
+      if (pinned.wall.indexOf("bg-wall-dec-") >= 0 && root.getAttribute("data-look") !== "cinema") {
+        var curBg = "";
+        try { curBg = root.style.getPropertyValue("--wg-hubbg") || ""; } catch (eBg) { curBg = ""; }
+        if (curBg.indexOf("bg-wall-dec-") < 0) root.style.setProperty("--wg-hubbg", "url(\"" + pinned.wall + "\")");
+      }
+      return pinned;
+    }
+    var pack = plates(now());
     var narrow = root.getAttribute("data-wardos-stage") !== "1" && (global.innerWidth || 0) < 700;
     var bg = narrow ? pack.phone : pack.wall;
     root.setAttribute("data-scene-phase", pack.phase);
@@ -195,6 +238,7 @@
     ctStamp: ctStamp,
     ctKey: ctKey,
     apply: apply,
+    coverPhase: coverPhase,
     subscribe: subscribe,
     start: start,
     pinned: function () { return !!pinned; }

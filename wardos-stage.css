@@ -10,7 +10,7 @@ html[data-wardos-stage] > body {
   margin: 0 !important;
   overflow: hidden !important;
   background-color: #1a140f !important;
-  background-image: url("month-theme/november/wall-dusk.webp") !important;
+  background-image: var(--wg-hubbg, none) !important;
   background-size: cover !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;

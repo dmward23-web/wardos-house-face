@@ -487,6 +487,12 @@
         }
         /* Daily week rows are shells — only .day-tap buttons count */
         if (el.classList.contains("daily-week") && !el.classList.contains("day-tap")) return;
+        /* CHOREFUTURE1 · a day after today CT does not toggle and does not write storage */
+        if (el.classList.contains("day-tap")) {
+          var todayIso = (window.WardKids && window.WardKids.DAY_ISO) || "";
+          var tapIso = el.getAttribute("data-day-iso") || "";
+          if (el.classList.contains("is-future") || el.getAttribute("aria-disabled") === "true" || (todayIso && tapIso > todayIso)) return;
+        }
         /* DBLTAP1 · a fumbled double tap (<800ms) must not undo the check */
         var tnow = Date.now();
         if (el.__lastToggle && tnow - el.__lastToggle < 800) return;

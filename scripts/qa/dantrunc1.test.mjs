@@ -21,5 +21,7 @@ test("DANTRUNC1 Dad 4-day titles are readable and +N more still opens", { skip: 
   assert.equal(o.opened.opened, true, "tap did not open the day " + JSON.stringify(o.opened));
   assert.equal(o.opened.more, "", "opened day still hides rows behind +N more " + JSON.stringify(o.opened));
   assert.equal(o.opened.cut, 0, "opened title is ellipsis-cut " + JSON.stringify(o.opened));
+  assert.equal(o.opened.long, true, "the long-title fixture did not open " + JSON.stringify(o.opened));
+  assert.equal(o.opened.clipped, 0, "opened title is still clipped " + JSON.stringify(o.opened));
   assert.ok(o.opened.n > o.closed.rows / 8, "opened day did not reveal its rows " + JSON.stringify(o));
 });

@@ -323,6 +323,18 @@
       return ((dowIndexFromIso(a) + 6) % 7) - ((dowIndexFromIso(b) + 6) % 7);
     });
   }
+  /* CHOREFUTURE1 · Friday 15:00 rolls the week. Until then, a later day is not tappable. */
+  function weekRolled() {
+    return dowIndexFromIso(DAY_ISO) === 5 && chicagoHourNow() >= 15;
+  }
+  function dayTapClass(iso, dayOn, isOff) {
+    var future = String(iso) > DAY_ISO;
+    var isToday = iso === DAY_ISO;
+    return "day-tap" + (future ? " is-future" : (dayOn ? " done" : "")) + (isToday ? " is-today" : "") + (!isToday && iso < DAY_ISO ? " is-past" : "") + (isOff ? " is-off" : "");
+  }
+  function weekAheadLine() {
+    return '<p class="week-ahead">New week starts Saturday ⭐</p>';
+  }
   var DOW_LONG = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   function checkKeyFor(checkId, data, dayIso) {
@@ -965,17 +977,22 @@
     if (cadence === "daily" && !optional) {
       var days = displayDays(weekDayIsos(DAY_ISO));
       var taps = "";
-      for (var di = 0; di < days.length; di++) {
-        var iso = days[di];
-        var dayOn = getCheck(q.id, data, iso);
-        var isToday = iso === DAY_ISO;
-        var dowi = dowIndexFromIso(iso);
-        var isOff = dowi === 0 || dowi === 6;
-        var cls = "day-tap" + (dayOn ? " done" : "") + (isToday ? " is-today" : "") + (!isToday && iso < DAY_ISO ? " is-past" : "") + (isOff ? " is-off" : "");
-        taps += '<button type="button" class="' + cls + '" data-check="' + esc(q.id) + '" data-day-iso="' + esc(iso) +
-          '" data-kid-quest="1" data-cadence="daily"' + starsAttr +
-          ' aria-label="' + DOW_LONG[dowIndexFromIso(iso)] + " · " + esc(q.what) + '" aria-pressed="' + (dayOn ? "true" : "false") + '">' +
-          DOW_SHORT[dowIndexFromIso(iso)] + "</button>";
+      if (weekRolled()) {
+        taps = weekAheadLine();
+      } else {
+        for (var di = 0; di < days.length; di++) {
+          var iso = days[di];
+          var dayOn = getCheck(q.id, data, iso);
+          var dowi = dowIndexFromIso(iso);
+          var isOff = dowi === 0 || dowi === 6;
+          var future = String(iso) > DAY_ISO;
+          var cls = dayTapClass(iso, dayOn, isOff);
+          taps += '<button type="button" class="' + cls + '" data-check="' + esc(q.id) + '" data-day-iso="' + esc(iso) +
+            '" data-kid-quest="1" data-cadence="daily"' + starsAttr +
+            (future ? ' aria-disabled="true" disabled' : '') +
+            ' aria-label="' + DOW_LONG[dowIndexFromIso(iso)] + " · " + esc(q.what) + '" aria-pressed="' + (dayOn && !future ? "true" : "false") + '">' +
+            DOW_SHORT[dowIndexFromIso(iso)] + "</button>";
+        }
       }
       return (
         '<div class="quest ' + open + softClass + dailyClass + '" data-quest-id="' + esc(q.id) + '" data-kid-quest="1"' +
@@ -1078,21 +1095,28 @@
       taps.setAttribute("role", "group");
       taps.setAttribute("aria-label", "Days this week");
       if (whatEl) whatEl.textContent = plainChoreLabel(id, whatEl.textContent);
-      for (var di = 0; di < days.length; di++) {
-        var iso = days[di];
-        var btn = document.createElement("button");
-        btn.type = "button";
-        var offDay = dowIndexFromIso(iso) === 0 || dowIndexFromIso(iso) === 6;
-        btn.className = "day-tap" + (getCheck(id, data, iso) ? " done" : "") + (iso === DAY_ISO ? " is-today" : "") + (iso !== DAY_ISO && iso < DAY_ISO ? " is-past" : "") + (offDay ? " is-off" : "");
-        btn.setAttribute("data-check", id);
-        btn.setAttribute("data-day-iso", iso);
-        btn.setAttribute("data-kid-quest", "1");
-        btn.setAttribute("data-cadence", "daily");
-        btn.setAttribute("data-stars", String(weekPay));
-        btn.setAttribute("aria-label", DOW_LONG[dowIndexFromIso(iso)] + " · " + what);
-        btn.setAttribute("aria-pressed", getCheck(id, data, iso) ? "true" : "false");
-        btn.textContent = DOW_SHORT[dowIndexFromIso(iso)];
-        taps.appendChild(btn);
+      if (weekRolled()) {
+        taps.innerHTML = weekAheadLine();
+      } else {
+        for (var di = 0; di < days.length; di++) {
+          var iso = days[di];
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var offDay = dowIndexFromIso(iso) === 0 || dowIndexFromIso(iso) === 6;
+          var future = String(iso) > DAY_ISO;
+          var on = !future && getCheck(id, data, iso);
+          btn.className = dayTapClass(iso, on, offDay);
+          btn.setAttribute("data-check", id);
+          btn.setAttribute("data-day-iso", iso);
+          btn.setAttribute("data-kid-quest", "1");
+          btn.setAttribute("data-cadence", "daily");
+          btn.setAttribute("data-stars", String(weekPay));
+          if (future) { btn.setAttribute("aria-disabled", "true"); btn.disabled = true; }
+          btn.setAttribute("aria-label", DOW_LONG[dowIndexFromIso(iso)] + " · " + what);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+          btn.textContent = DOW_SHORT[dowIndexFromIso(iso)];
+          taps.appendChild(btn);
+        }
       }
       var txt = el.querySelector(".txt") || el;
       var hint = el.querySelector(".hint");

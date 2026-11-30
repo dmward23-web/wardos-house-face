@@ -109,6 +109,7 @@ with sync_playwright() as p:
         c.add_init_script("try{localStorage.setItem('wardos-private-feed-token','r58-box-fixture-key')}catch(e){}")
         pg = c.new_page()
         try:
+            pg.clock.install(time=a.now)
             resp = pg.goto("%s/%s.html?pfBase=%s&now=%s&freeze=1" % (base, r, base, a.now.replace("+", "%2B")), wait_until="domcontentloaded", timeout=30000)
             if not resp or resp.status != 200: raise RuntimeError("HTTP %s" % (resp.status if resp else None))
             pg.wait_for_timeout(3500)

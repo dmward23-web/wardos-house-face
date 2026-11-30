@@ -477,6 +477,7 @@ html body .chore .day-tap {
   border: 1px solid rgba(224, 195, 106, 0.25) !important;
 }
 html body .day-tap.is-past { opacity: 0.45 !important; }
+.day-tap.is-future { opacity: 0.4 !important; }
 html body .day-tap.is-today {
   outline: 3px solid #e0c36a !important;
   outline-offset: 2px !important;
@@ -491,7 +492,7 @@ html.kw-root[data-wardos-stage],
 html[data-wardos-stage],
 html[data-wardos-stage] > body {
   background-color: #07080b !important;
-  background-image: var(--wg-hubbg, url("month-theme/november/wall-dusk.webp")) !important;
+  background-image: var(--wg-hubbg, none) !important;
   background-repeat: no-repeat !important;
   background-position: center center !important;
   background-size: cover !important;
@@ -688,7 +689,7 @@ html body .hub-lights-bulk { margin-top: 0 !important; }
   html.kw-root,
   html.kw-root > body {
     background-color: #07080b !important;
-    background-image: var(--wg-hubbg, url("month-theme/november/wall-dusk.webp")) !important;
+    background-image: var(--wg-hubbg, none) !important;
     background-size: cover !important;
     background-position: center center !important;
     background-repeat: no-repeat !important;
@@ -1362,7 +1363,7 @@ html[data-wardos-stage] .cheer-badge { pointer-events: none !important; }
 html.ori-nogl,
 html.ori-nogl body {
   background-color: #101820 !important;
-  background-image: url("month-theme/november/wall-day.webp") !important;
+  background-image: var(--wg-hubbg, none) !important;
   background-size: cover !important;
   background-position: center !important;
 }

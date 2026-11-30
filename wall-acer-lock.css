@@ -19,7 +19,7 @@ html body .panel.panel {
   max-width: 1920px !important;
   max-height: 1080px !important;
   background-color: #07080b !important;
-  background-image: var(--wg-hubbg, url("month-theme/november/wall-dusk.webp")) !important;
+  background-image: var(--wg-hubbg, none) !important;
   background-repeat: no-repeat !important;
   background-position: left top !important;
   background-size: auto !important;

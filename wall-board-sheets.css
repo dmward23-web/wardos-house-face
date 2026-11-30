@@ -709,7 +709,7 @@
   html:not(#hf-wall-off) body .panel .bank.ainsley .star-label { display: none !important; }
   html.ori-on,
   html.ori-on body {
-    background-image: url("month-theme/november/wall-dusk.webp") !important;
+    background-image: var(--wg-hubbg, none) !important;
     background-size: 1920px 1080px !important;
     background-position: 0 0 !important;
     background-repeat: no-repeat !important;
