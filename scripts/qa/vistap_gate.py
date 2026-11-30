@@ -71,6 +71,7 @@ J = r"""(kid) => {
  for (const e of all) { const t = own(e); if (!t) continue; const fs = parseFloat(getComputedStyle(e).fontSize);
    if (fs < 24) add('TXT', e, fs + 'px');
    const c = getComputedStyle(e); if (c.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) add('TRUNC', e, e.scrollWidth + '>' + e.clientWidth);
+   else { let p = e.parentElement; while (p && p !== document.body) { const pc = getComputedStyle(p); if (/(hidden|clip)/.test(pc.overflowX) && e.scrollWidth > p.clientWidth + 1) { add('TRUNC', e, 'ancestor ' + e.scrollWidth + '>' + p.clientWidth); break; } p = p.parentElement; } }
    const by = hitOk(e); if (by) add('COVER', e, 'text hit by ' + by); }
  for (const e of ctlTop) { const r = e.getBoundingClientRect(), m = Math.min(r.width, r.height), floor = kid ? 96 : 64;
    if (m < floor) add('TGT', e, Math.round(r.width) + 'x' + Math.round(r.height) + ' <' + floor);
