@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CHOREFUTURE1 · future day taps do not complete, and Friday afternoon shows one line."""
+"""CHOREFUTURE1 · future days stay blocked, Friday evening still marks Friday, and the chores sheet matches."""
 import json, re, threading
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,11 +13,13 @@ FEED = ROOT / "scripts/qa/fixtures/day0-dec4"
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
          ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".jpg": "image/jpeg", ".woff2": "font/woff2"}
 READ = r"""() => ({
-  line: (document.body.innerText || '').includes('New week starts Saturday'),
+  line: (document.body.innerText || '').includes('New week at midnight'),
   taps: [...document.querySelectorAll('.day-tap')].map(b => ({
     iso: b.getAttribute('data-day-iso') || '',
     cls: b.className,
-    dis: b.getAttribute('aria-disabled') || ''
+    dis: b.getAttribute('aria-disabled') || '',
+    off: !!b.disabled,
+    grey: parseFloat(getComputedStyle(b).opacity) < 0.7
   })),
   store: JSON.stringify(localStorage)
 })"""
@@ -86,6 +88,34 @@ def main():
         page2.wait_for_timeout(300)
         out["thu"] = page2.evaluate(READ)
         ctx2.close()
+        for label, path, iso in (
+            ("sheetFri", "/sheet-chores.html", "2026-12-04T15:30:00-06:00"),
+            ("friEve", "/kid-hayes.html", "2026-12-04T19:30:00-06:00"),
+            ("sheetEve", "/sheet-chores.html", "2026-12-04T19:30:00-06:00"),
+            ("satKid", "/kid-hayes.html", "2026-12-05T00:05:00-06:00"),
+            ("satSheet", "/sheet-chores.html", "2026-12-05T00:05:00-06:00"),
+        ):
+            ctxN = br.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+            ctxN.add_init_script("try{localStorage.setItem('wardos-private-feed-token','r58-box-fixture-key')}catch(e){}")
+            pg = ctxN.new_page()
+            load(pg, base, path, iso)
+            snap = pg.evaluate(READ)
+            if label in ("friEve", "sheetEve"):
+                pg.evaluate("""() => {
+                  const b = [...document.querySelectorAll('.day-tap')].find(el => el.getAttribute('data-day-iso') === '2026-12-04');
+                  if (b) b.click();
+                }""")
+                pg.wait_for_timeout(300)
+                snap = {"before": snap, "after": pg.evaluate(READ)}
+            if label in ("satKid", "satSheet"):
+                pg.evaluate("""() => {
+                  const b = [...document.querySelectorAll('.day-tap')].find(el => (el.getAttribute('data-day-iso') || '') > '2026-12-05');
+                  if (b) b.click();
+                }""")
+                pg.wait_for_timeout(300)
+                snap = {"before": snap, "after": pg.evaluate(READ)}
+            out[label] = snap
+            ctxN.close()
         br.close()
     httpd.shutdown()
     print(json.dumps(out))

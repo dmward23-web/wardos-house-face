@@ -18,7 +18,7 @@ function pins(home, world, saves) {
   assert.match(box, /top: "48px"/);
   assert.match(box, /width: "96px"/);
   assert.match(box, /height: "96px"/);
-  assert.equal(home.split("\n")[21].trim(), 'btn.classList.add("wardos-home");');
+  assert.match(paint, /btn\.classList\.add\("wardos-home"\)/);
   assert.match(box, /String\(2 \*\* 31 - 1\)/);
   assert.doesNotMatch(box, /2147483646/);
   assert.doesNotMatch(world, /kw-home wardos-home/);
@@ -42,11 +42,7 @@ const MUT = {
   M6: (h, w) => [h, w.replace('src="house-home.js?v=R58HOME"', 'src="house-gone.js?v=R58HOME"')],
   M7: (h, w) => [h.replace("String(2 ** 31 - 1)", '"' + (2 ** 31 - 2) + '"'), w],
   M8: (h, w) => [boxSwap(boxSwap(boxSwap(boxSwap(h, "left", "0px"), "top", "0px"), "width", "0px"), "height", "0px"), w],
-  M9: (h, w) => {
-    const lines = h.split("\n");
-    lines.splice(21, 0, "    /* moved */");
-    return [lines.join("\n"), w];
-  },
+  M9: (h, w) => [h.replace('btn.classList.add("wardos-home");', "/* wardos-home */"), w],
 };
 
 test("unmutated home pins pass", () => {

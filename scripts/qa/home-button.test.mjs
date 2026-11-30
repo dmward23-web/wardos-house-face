@@ -48,7 +48,7 @@ test("every non-hub route loads the stage or the kid world that paints .wardos-h
   assert.match(box, /top: "48px"/);
   assert.match(box, /width: "96px"/);
   assert.match(box, /height: "96px"/);
-  assert.equal(home.split("\n")[21].trim(), 'btn.classList.add("wardos-home");');
+  assert.match(paint, /btn\.classList\.add\("wardos-home"\)/);
   assert.doesNotMatch(box, /2147483646/);
   assert.match(home, /home-key-light\.svg/);
   assert.match(paint, /addEventListener\("pointerup"/);

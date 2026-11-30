@@ -94,8 +94,7 @@ function contrast(a, b) {
 }
 
 test("TODAYSLAB1 Today titles sit on the row chip and +N more lines up with the row text", { skip: browser ? false : "SKIP no playwright" }, () => {
-  const globalInk = read("house-home.js").split("\n")[177];
-  assert.match(globalInk, /html body \.lb-day-what,html body \.lb-day-tchip,html body \.leaveby-row-title,html body \.kid-what-line\{color:#f4efe6!important;-webkit-text-fill-color:#f4efe6!important;background:#101820!important/);
+  assert.match(read("house-home.js"), /html body \.lb-day-what,html body \.lb-day-tchip,html body \.leaveby-row-title,html body \.kid-what-line\{color:#f4efe6!important;-webkit-text-fill-color:#f4efe6!important;background:#101820!important/);
   const slab = board().todayFit.slab;
   assert.match(slab.titleBg, /^rgba\(0,\s*0,\s*0,\s*0\)$/, "title background is not transparent " + slab.titleBg);
   const ratio = contrast(slab.ink, slab.chip);
