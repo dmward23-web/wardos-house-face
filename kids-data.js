@@ -372,32 +372,13 @@
     }
     return html;
   }
-  function placeWeekCue(root) {
-    if (dowIndexFromIso(DAY_ISO) !== 5) return;
-    var scope = root && root.querySelectorAll ? root : document;
-    var hosts = [];
-    if (scope.matches && scope.matches("section.col, #sec-musts")) hosts.push(scope);
-    if (scope.querySelectorAll) {
-      var found = scope.querySelectorAll("section.col, #sec-musts");
-      for (var h = 0; h < found.length; h++) hosts.push(found[h]);
-    }
-    if (!hosts.length && scope.appendChild) hosts = [scope.body || scope];
-    for (var i = 0; i < hosts.length; i++) {
-      var host = hosts[i];
-      if (host.querySelector(".week-ahead")) continue;
-      var hold = document.createElement("div");
-      hold.innerHTML = weekAheadLine();
-      var cue = hold.firstChild;
-      if (host.matches && host.matches("section.col")) {
-        if (document.querySelector("body > .week-ahead")) continue;
-        cue.style.cssText = "position:fixed;left:800px;top:8px;height:32px;line-height:32px;font-size:24px;z-index:30;background:#101820;color:#f4efe6;padding:0 12px;margin:0";
-        document.body.appendChild(cue);
-        continue;
-      }
-      var list = host.querySelector(".chore-list, .quest-list, .quests");
-      if (list && list.parentNode === host) host.insertBefore(cue, list);
-      else host.insertBefore(cue, host.firstChild);
-    }
+  function placeWeekCue() {
+    if (dowIndexFromIso(DAY_ISO) !== 5 || document.querySelector("body > .week-ahead")) return;
+    var hold = document.createElement("div");
+    hold.innerHTML = weekAheadLine();
+    var cue = hold.firstChild;
+    cue.style.cssText = "position:fixed;left:800px;top:8px;height:32px;line-height:32px;font-size:24px;background:#101820;color:#f4efe6;padding:0 12px;margin:0";
+    if (document.body) document.body.appendChild(cue);
   }
   var DOW_LONG = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
