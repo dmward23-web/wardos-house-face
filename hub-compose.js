@@ -46,6 +46,26 @@
     return D.summarize(row, audience);
   }
 
+  function whenMs(row) {
+    var direct = Date.parse((row && (row.startIso || row.start)) || "");
+    if (isFinite(direct)) return direct;
+    var when = String((row && row.when) || "");
+    var t = when.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+    if (!t || /\ball day\b/i.test(when)) return NaN;
+    if (/\b(mon|tue|wed|thu|fri|sat|sun)\b/i.test(when) && !/today/i.test(when)) return NaN;
+    var h = (+t[1]) % 12;
+    if (/pm/i.test(t[3])) h += 12;
+    var now = new Date(nowMs());
+    var day = "";
+    var off = "-06:00";
+    try {
+      day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+      var tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "shortOffset" }).format(now);
+      var m = tz.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+      if (m) off = m[1] + (m[2].length === 1 ? "0" : "") + m[2] + ":" + (m[3] || "00");
+    } catch (e) { return NaN; }
+    return Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+  }
   function soonest(kid, audience, leaveOnly) {
     var best = null;
     var now = nowMs();
@@ -54,8 +74,12 @@
       if (!view || !view.title) return;
       if (/nothing next|nothing else/i.test(view.title)) return;
       if (leaveOnly && !LEAVE[view.title]) return;
-      var ms = Date.parse(row.startIso || row.start || "");
-      if (!isFinite(ms) || ms < now - 60 * 1000) return;
+      var ms = whenMs(row);
+      if (!isFinite(ms) || ms < now - 10 * 60000) return;
+      if (!view.time) {
+        var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
+        if (clock) view = { title: view.title, time: clock[1] };
+      }
       if (!best || ms < best.ms) best = { ms: ms, view: view };
     });
     return best ? best.view : null;
@@ -96,7 +120,7 @@
       title.textContent = view.title;
       plate.classList.remove("roster-empty");
     } else if (data()) {
-      title.textContent = "All done";
+      title.textContent = "Nothing next";
       plate.classList.add("roster-empty");
     } else if (hubDown) {
       title.textContent = "";
@@ -190,7 +214,7 @@
 
   var hubDown = false;
   var retryTimer = 0;
-  var OFFLINE_LINE = "House box offline · calendar back when it reconnects";
+  var OFFLINE_LINE = "Calendar is taking a break";
   function offlineNode() {
     var line = document.getElementById("hub-offline-line");
     if (line || !document.body) return line;

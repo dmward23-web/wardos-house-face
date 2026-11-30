@@ -1943,6 +1943,19 @@
       return (+p.hour % 24) * 60 + (+p.minute);
     } catch (e) { var d = clockNow(); return d.getHours() * 60 + d.getMinutes(); }
   }
+  /* PASTSTRIP1 · a timed row drops once its start is more than 10 minutes ago. */
+  function rowTooOld(row) {
+    var now = clockNow().getTime();
+    var direct = Date.parse((row && (row.startIso || row.start)) || "");
+    if (isFinite(direct)) return direct < now - 10 * 60000;
+    var when = String((row && (row.when || row.whenLabel)) || "");
+    if (/\ball day\b/i.test(when)) return false;
+    var parsed = consumeParseWhen(when);
+    if (parsed.dow && !/today/i.test(when)) return false;
+    var mins = consumeTimeMin(parsed.time);
+    if (mins == null) return false;
+    return mins + 10 < consumeNowCtMin();
+  }
 
   function consumeIsoForParsed(parsed, weekIsos) {
     if (!parsed) return "";
@@ -2094,8 +2107,9 @@
       var it = queue[i];
       var end = Date.parse(it.endIso || "") || 0;
       var start = Date.parse(it.startIso || "") || 0;
-      if (end && end < now) continue;
-      if (!end && start && start + 90 * 60 * 1000 < now) continue;
+      if (start && start < now - 10 * 60000) continue;
+      if (!start && end && end < now) continue;
+      if (!start && rowTooOld(it)) continue;
       if (consumeIsRoutine({ what: it.place || it.summary || "", kind: it.kind }) && queue.length > 1) {
         /* Prefer unique over routine when another future unique exists */
         var hasUniqueLater = false;
@@ -2103,8 +2117,8 @@
           var jt = queue[j];
           var js = Date.parse(jt.startIso || "") || 0;
           var je = Date.parse(jt.endIso || "") || 0;
-          if (je && je < now) continue;
-          if (!je && js && js + 90 * 60 * 1000 < now) continue;
+          if (js && js < now - 10 * 60000) continue;
+          if (!js && je && je < now) continue;
           if (!consumeIsRoutine({ what: jt.place || jt.summary || "", kind: jt.kind })) { hasUniqueLater = true; break; }
         }
         if (hasUniqueLater && start && start > now + 45 * 60 * 1000) continue;
@@ -2127,7 +2141,7 @@
     var events = consumeCollectEvents(kid).filter(function (e) { return !consumeIsHq(e); });
     var unique = events.filter(function (e) { return !consumeIsRoutine(e); });
     if (unique.length) events = unique;
-    events = events.filter(function (e) { return !emptyNext(e.what); });
+    events = events.filter(function (e) { return !emptyNext(e.what) && !rowTooOld(e); });
     if (events.length) {
       var e0 = events[0];
       var p = consumeParseWhen(e0.when);
@@ -2143,7 +2157,7 @@
         source: "kid"
       };
     }
-    if (kid.hottest && !emptyNext(kid.hottest.what)) {
+    if (kid.hottest && !emptyNext(kid.hottest.what) && !rowTooOld(kid.hottest)) {
       return {
         whenLabel: String(kid.hottest.when || ""),
         time: "",
@@ -2470,7 +2484,7 @@
         if (r.iso !== DAY_ISO) return true;
         var m = consumeTimeMin(r.p.time);
         if (m == null) return nowMin < 17 * 60;
-        return m > nowMin;
+        return m + 10 >= nowMin;
       });
       rows.sort(function (a, b) {
         if (a.iso !== b.iso) return a.iso < b.iso ? -1 : 1;

@@ -1084,6 +1084,13 @@
     if (pending.length) {
       for (var k = 0; k < pending.length; k++) stops.push({ ev: pending[k], prep: [] });
     }
+    var nowMs = Date.now();
+    try { if (global.HouseScene && HouseScene.now) nowMs = HouseScene.now().getTime(); } catch (eNow) { /* live */ }
+    stops = stops.filter(function (s) {
+      if (!s.ev || s.ev.allDay) return true;
+      var ms = eventStartMs(s.ev);
+      return !ms || ms >= nowMs - 10 * 60000;
+    });
     var nextSet = false;
     for (var j = 0; j < stops.length; j++) {
       var h = stops[j].ev.allDay ? 0 : ctHour(stops[j].ev.start);
@@ -1116,6 +1123,9 @@
       html += "</div>";
     }
     html += "</div>";
+    if (!stops.length) {
+      html += '<div class="lb-day-stop is-next"><span class="lb-day-t">Clear</span><span class="lb-day-what">Clear tonight</span></div>';
+    }
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
     html += '<div class="lb-day-tmr"><b>' + esc(tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow") + "</b>";
     var tItems = (tmr.items || []).filter(function (e) { return e.allDay || !isPrep(e); });
@@ -1187,6 +1197,7 @@
       var bad = null;
       for (var i = 0; i < rows.length; i++) {
         if (rows[i].style.display === "none") continue;
+        if (rows[i].classList && rows[i].classList.contains("is-next")) continue;
         if (past(rows[i])) bad = rows[i];
       }
       if (!bad) break;
@@ -1199,24 +1210,30 @@
       if (rows[w].querySelector && rows[w].querySelector(".lb-day-what")) anyWhat = true;
     }
     if (!anyWhat) {
-      var src = canvas.querySelector(".lb-day-what");
+      var nextStop = canvas.querySelector(".lb-day-stop.is-next") || canvas.querySelector(".lb-day-stop");
+      if (nextStop) nextStop.style.removeProperty("display");
+      var src = nextStop && nextStop.querySelector(".lb-day-what");
       var kept = canvas.querySelector(".lb-kept");
-      if (!kept) {
-        kept = document.createElement("div");
-        kept.className = "lb-day-what lb-kept";
-        canvas.appendChild(kept);
+      if (src) {
+        if (kept) kept.style.setProperty("display", "none", "important");
+      } else {
+        if (!kept) {
+          kept = document.createElement("div");
+          kept.className = "lb-day-what lb-kept";
+          canvas.appendChild(kept);
+        }
+        kept.textContent = "Clear tonight";
+        kept.style.setProperty("display", "block", "important");
+        kept.style.setProperty("position", "static", "important");
+        kept.style.setProperty("height", "24px", "important");
+        kept.style.setProperty("line-height", "24px", "important");
+        kept.style.setProperty("font-size", "24px", "important");
+        kept.style.setProperty("white-space", "normal", "important");
+        kept.style.setProperty("overflow", "hidden", "important");
+        kept.style.setProperty("background", "#101820", "important");
+        kept.style.setProperty("color", "#f4efe6", "important");
+        kept.style.setProperty("z-index", "1", "important");
       }
-      kept.textContent = src ? (src.textContent || "").trim() : "Today";
-      kept.style.setProperty("display", "block", "important");
-      kept.style.setProperty("position", "static", "important");
-      kept.style.setProperty("height", "24px", "important");
-      kept.style.setProperty("line-height", "24px", "important");
-      kept.style.setProperty("font-size", "24px", "important");
-      kept.style.setProperty("white-space", "normal", "important");
-      kept.style.setProperty("overflow", "hidden", "important");
-      kept.style.setProperty("background", "#101820", "important");
-      kept.style.setProperty("color", "#f4efe6", "important");
-      kept.style.setProperty("z-index", "1", "important");
     }
     if (!hidden) return;
     var cueParent = canvas.parentElement || host;
