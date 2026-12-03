@@ -6,7 +6,8 @@
    Home is 96 stage px (72.5 CSS px at 0.7556). ?diag=1 is a local overlay only. */
 if (typeof document !== "undefined" && typeof document.write === "function" && document.readyState === "loading") {
   if (!window.HouseAudit) document.write('<script src="house-audit.js?v=AUDIT1"><\/script>');
-  if (!document.querySelector('script[src*="house-home.js"]')) document.write('<script src="house-home.js?v=R58HOME"><\/script>');
+  /* IDLEONCE1 source: house-links may have queued house-home.js in the same document.write batch; honour its flag. */
+  if (!window.__wardosHomeQueued && !document.querySelector('script[src*="house-home.js"]')) { window.__wardosHomeQueued = 1; document.write('<script src="house-home.js?v=R58HOME"><\/script>'); }
 }
 (function (global) {
   "use strict";

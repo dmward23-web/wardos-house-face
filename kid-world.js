@@ -3,7 +3,8 @@
    Musts are things in that world: islands, ore, lanterns.
    The week is a compact strip. The jar is the creature.
    Original drawing only. Theme notes stay in comments. */
-if (typeof document !== "undefined" && document.write && document.readyState === "loading" && !document.querySelector('script[src*="house-home.js"]')) {
+if (typeof document !== "undefined" && document.write && document.readyState === "loading" && !window.__wardosHomeQueued && !document.querySelector('script[src*="house-home.js"]')) {
+  window.__wardosHomeQueued = 1; /* IDLEONCE1 source */
   document.write('<script src="house-home.js?v=R58HOME"><\/script>');
 }
 (function (global) {
