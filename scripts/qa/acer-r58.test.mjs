@@ -85,4 +85,5 @@ test("r58 every route has a 96px home button above the veil and pointerup reache
   }
   assert.deepEqual(bad, [], bad.join("\n"));
   assert.equal(o.idle.ok, true, JSON.stringify(o.idle));
+  assert.deepEqual(o.idle.homeNav, ["req"], "IDLEONCE1: idle return must be a single navigation " + JSON.stringify(o.idle));
 });

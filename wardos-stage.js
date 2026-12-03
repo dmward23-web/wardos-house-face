@@ -68,7 +68,14 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   var coverUrl = "";
   /* DECCOVER1 · December never paints a November wall. Same sun split as novPhase. */
   function seasonCoverUrl() {
+    /* DECCOVER2 (Dec 3): read the house clock (pinned or live) so a pinned November day never borrows a December plate */
     var when = new Date();
+    try {
+      if (global.HouseScene && typeof HouseScene.now === "function") {
+        var hn = HouseScene.now();
+        if (hn && !isNaN(+hn)) when = new Date(+hn);
+      }
+    } catch (eN) { when = new Date(); }
     var month = 0, y = 0, day = 0;
     try {
       var parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(when), o = {};

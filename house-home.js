@@ -1,6 +1,8 @@
 /* R58 · one home control on every board. 96 px, above the iris, pointerup, idle return. */
 (function (g) {
   "use strict";
+  /* IDLEONCE1 (Dec 3): one copy per page. A second copy armed a second idle timer, and its replace aborted the first (r58 ERR_ABORTED). */
+  if (g.HouseHome && g.HouseHome.IDLE) return;
   var HUB = "sheet-index.html";
   var FACE = "wardos-face";
   var IDLE_MS = 120000;
@@ -117,6 +119,8 @@
       if (paused()) return;
       if (/^wall\.html$/i.test(file())) return;
       if (onHub() && !wallSession()) return;
+      if (g.__wardosIdleGone) return; /* IDLEONCE1: the idle return navigates once */
+      g.__wardosIdleGone = true;
       try { g.location.replace(href()); } catch (e) { g.location.href = href(); }
     }, IDLE_MS);
   }

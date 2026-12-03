@@ -333,12 +333,8 @@
       rows.forEach(function (row) { if (row.classList.contains("done")) nDone += 1; });
       var head = col.querySelector(".col-name");
       if (!head || !rows.length) return;
-      /* AINSCHORE1 · Ainsley's column never shows a tally ("0 of 8"), with or without a feed */
-      if (col.getAttribute("aria-label") === "Ainsley chores" || col.querySelector(".chore.ainsley")) {
-        var stale = head.querySelector(".col-count");
-        if (stale) stale.parentNode.removeChild(stale);
-        return;
-      }
+      /* CHORECOUNT3 (Atlas ruling, Dec 3): all three kid headers show the same "N of M" tally, Ainsley included.
+         AINSCHORE1 still keeps stars, rates and digits out of her chore rows. */
       var tag = head.querySelector(".col-count");
       if (!tag) { tag = document.createElement("span"); tag.className = "col-count"; head.appendChild(tag); }
       tag.textContent = nDone >= rows.length ? " ALL CLEAR" : " " + nDone + " of " + rows.length;

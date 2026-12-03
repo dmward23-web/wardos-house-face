@@ -44,7 +44,8 @@ PROBE = """() => {
     const r = el.getBoundingClientRect();
     if (r.width < 64 || r.height < 64) smallHit.push({ t: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) });
   }
-  const home = document.querySelector('.hub-home img');
+  /* WALLSPEC icon re-point (Atlas ruling A, Dec 3): the hub hides its Home key by design, so the icon probe reads the first hub launcher glyph */
+  const home = document.querySelector('.hub-launch a svg, .hub-launch a img');
   const hr = home ? home.getBoundingClientRect() : { width: 0, height: 0 };
   const bg = getComputedStyle(document.body).backgroundSize;
   return {

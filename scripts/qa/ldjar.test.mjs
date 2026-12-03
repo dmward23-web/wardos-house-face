@@ -297,6 +297,9 @@ test("AINSCHORE1 (real browser): no star or digit in Ainsley's chore rows with n
         assert.equal(s.starIcons, 0, mode + " " + w + " star icon");
         assert.deepEqual(s.star, [], mode + " " + w + " " + JSON.stringify(s));
         assert.deepEqual(s.digit, [], mode + " " + w + " " + JSON.stringify(s));
+        /* CHORECOUNT3 (Atlas, Dec 3): her header shows exactly one tally like the boys */
+        assert.equal((s.tally || []).length, 1, mode + " " + w + " tally " + JSON.stringify(s.tally));
+        assert.match(s.tally[0], /^(\d+ of \d+|ALL CLEAR)$/, mode + " " + w + " tally shape");
       }
       assert.deepEqual(r.errors, []);
       if (mode !== "nofeed") assert.ok(r.hub_hits > 0, mode);

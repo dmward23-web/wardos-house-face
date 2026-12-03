@@ -214,10 +214,11 @@ html body #hub-spotify-tile .sp-btn {
 }
 html body #hub-offline-line {
   position: absolute !important;
-  left: 520px !important;
-  top: 4px !important;
+  /* OFFLINE48 (Dec 3): the offline line sits in the open band under the camera row, inside the 48px safe area and off the Indoor chip */
+  left: 48px !important;
+  top: 412px !important;
   width: auto !important;
-  max-width: 640px !important;
+  max-width: 588px !important;
   min-height: 0 !important;
   height: 36px !important;
   padding: 4px 16px !important;

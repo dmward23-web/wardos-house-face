@@ -28,12 +28,18 @@ test("DECSYNC1 December noon and 9pm flip the cover, tiles, window and phase", {
   assert.notDeepEqual(o.decNoon.rgb, o.decNight.rgb, "December cover pixel did not change");
   assert.ok(changed(o.decNoon, o.decNight, "tiles"), "December kid tiles did not change " + JSON.stringify(o.decNoon.tiles));
   assert.notEqual(o.decNoon.window, o.decNight.window, "December hub window did not change");
-  assert.match(o.decNoon.window, /hub-window-day-/);
-  assert.match(o.decNight.window, /hub-window-night-/);
+  /* DECSYNC1 re-point (Atlas ruling A, Dec 3): December uses Prism's shipped set, frost by day and night after dark. */
+  assert.match(o.decNoon.window, /december\/hub\/hub-window-frost-/);
+  assert.match(o.decNight.window, /december\/hub\/hub-window-night-/);
   assert.match(o.decNoon.bg, /bg-wall-dec-morning/);
   assert.match(o.decNight.bg, /bg-wall-dec-night/);
-  assert.match(o.decNoon.tiles[0], /kidtile-ainsley-day-/);
-  assert.match(o.decNight.tiles[0], /kidtile-ainsley-night-/);
+  /* Prism's December set: only Harris has a night tile; Ainsley, Hayes and Dad keep one tile until their frost cuts ship after launch. */
+  assert.match(o.decNoon.tiles[2], /december\/hub\/kidtile-harris-438x420/);
+  assert.match(o.decNight.tiles[2], /december\/hub\/kidtile-harris-night-438x420/);
+  for (const i of [0, 1, 3]) {
+    assert.match(o.decNoon.tiles[i], /december\/hub\/kidtile-(ainsley|hayes|dad)-438x420/, "December tile " + i);
+    assert.equal(o.decNoon.tiles[i], o.decNight.tiles[i], "December tile " + i + " should not swap at night yet");
+  }
   assert.equal(o.novNoon.scene, "morning");
   assert.equal(o.novNight.scene, "night");
   assert.notDeepEqual(o.novNoon.rgb, o.novNight.rgb, "November cover pixel did not change");

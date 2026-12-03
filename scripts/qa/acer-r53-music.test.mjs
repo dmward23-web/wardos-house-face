@@ -98,7 +98,7 @@ test("r53 the wall shows Music, one offline line, and no lights bar", { skip: br
   }
   for (const gap of m.gaps) assert.ok(gap >= 16, "music gap " + JSON.stringify(m.gaps));
   assert.equal(o.lights, false, "lights bar");
-  assert.equal(o.offline, "House box offline · calendar back when it reconnects");
+  assert.equal(o.offline, "Calendar is taking a break"); /* r53 re-point (Atlas ruling A, Dec 3) */
   assert.equal(o.calendarPlates, 0, "calendar plates " + o.calendarPlates);
   const launch = o.launch;
   assert.ok(Math.abs(launch.y - 832) <= 2 && Math.abs(launch.bottom - 1032) <= 2, JSON.stringify(launch));

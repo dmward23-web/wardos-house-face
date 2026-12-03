@@ -94,7 +94,7 @@ def banner_state(page):
 def visible_text(page):
     return page.evaluate("() => document.body.innerText || ''")
 
-OFFLINE = "House box offline · calendar back when it reconnects"
+OFFLINE = "Calendar is taking a break"  # r53 re-point (Atlas ruling A, Dec 3): tests follow the product line
 
 with sync_playwright() as p:
     browser = p.chromium.launch(**launch_kw(p, headless=True))
@@ -151,7 +151,7 @@ with sync_playwright() as p:
     page.wait_for_function("""() => {
       const line = document.getElementById('hub-offline-line');
       const text = line && line.querySelector('[data-offline-text]');
-      return line && !line.hidden && text && text.textContent.indexOf('House box offline') >= 0;
+      return line && !line.hidden && text && text.textContent.indexOf('Calendar is taking a break') >= 0;
     }""", timeout=8000)
     paired_off = banner_state(page)
     assert not paired_off["shown"], paired_off

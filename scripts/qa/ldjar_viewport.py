@@ -76,9 +76,10 @@ KC = r"""() => { const STAR = /[\u2605\u2606\u272d\u2b50]/, D = /\d/;
   const sec = document.querySelector('section[aria-label="Ainsley chores"]'); if (!sec) return { missing: 1 };
   const vis = el => { for (let a = el; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden') return false; } return true; };
   const o = []; const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT); let n;
-  while ((n = w.nextNode())) { const el = n.parentElement, t = n.nodeValue.trim(); if (t && el && vis(el)) o.push(t); }
+  /* CHORECOUNT3 (Atlas, Dec 3): her header tally is the one allowed count; it is checked for its exact shape, every other text stays digit free */
+  const tally = []; while ((n = w.nextNode())) { const el = n.parentElement, t = n.nodeValue.trim(); if (!t || !el || !vis(el)) continue; if (el.closest('.col-name .col-count')) { tally.push(t); continue; } o.push(t); }
   for (const el of sec.querySelectorAll('*')) { if (!vis(el)) continue; for (const ps of ['::before', '::after']) { const c = getComputedStyle(el, ps).content; if (c && c !== 'none' && c !== 'normal') o.push(c); } }
-  return { star: o.filter(t => STAR.test(t)).slice(0, 6), digit: o.filter(t => D.test(t)).slice(0, 6), rows: sec.querySelectorAll('.chore').length, starIcons: [...sec.querySelectorAll('use')].filter(u => /star/.test(u.getAttribute('href') || '') && vis(u)).length }; }"""
+  return { tally: tally, star: o.concat(tally).filter(t => STAR.test(t)).slice(0, 6), digit: o.filter(t => D.test(t)).slice(0, 6), rows: sec.querySelectorAll('.chore').length, starIcons: [...sec.querySelectorAll('use')].filter(u => /star/.test(u.getAttribute('href') || '') && vis(u)).length }; }"""
 def run_case(b, base, page, mode_name, w, h, now, box=None):
     stamp = now or "2026-10-20T16:00:00-05:00"
     if box is None:

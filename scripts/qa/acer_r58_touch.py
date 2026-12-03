@@ -112,13 +112,17 @@ def main():
         # idle return uses the page clock so the suite does not wait 120s
         ctx2 = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         pg = ctx2.new_page()
+        homeNav = []  # IDLEONCE1: the idle return is one navigation, never an aborted pair
+        pg.on("request", lambda r: homeNav.append("req") if r.is_navigation_request() and "sheet-index" in r.url else None)
+        pg.on("requestfailed", lambda r: homeNav.append("fail") if r.is_navigation_request() and "sheet-index" in r.url else None)
         pg.clock.install()
         pg.goto(base + "/sheet-pack.html?pfBase=" + base, wait_until="domcontentloaded", timeout=30000)
         pg.wait_for_timeout(400)
         pg.clock.fast_forward(120000)
         try:
             pg.wait_for_url("**/sheet-index.html**", timeout=8000)
-            idle = {"ok": True, "url": pg.url}
+            pg.wait_for_timeout(600)
+            idle = {"ok": True, "url": pg.url, "homeNav": homeNav}
         except Exception as e:
             idle = {"ok": "sheet-index" in pg.url, "url": pg.url, "err": str(e)[:160]}
         browser.close()
