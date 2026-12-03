@@ -601,7 +601,8 @@ test("wall board stays one 1920x1080 canvas at portrait and phone viewports", { 
           bodyW: Math.round(document.body.getBoundingClientRect().width),
           bodyH: Math.round(document.body.getBoundingClientRect().height),
           stageW: stage ? stage.offsetWidth : 0,
-          stageH: stage ? stage.offsetHeight : 0
+          stageH: stage ? stage.offsetHeight : 0,
+          rectW: stage ? stage.getBoundingClientRect().width : 0, rectR: stage ? stage.getBoundingClientRect().right : 0, iw: innerWidth, ih: innerHeight
         };
       });
       await g.close();
@@ -624,6 +625,9 @@ test("wall board stays one 1920x1080 canvas at portrait and phone viewports", { 
     assert.equal(phone.stageW, 1920, "a phone gets the one 1920 canvas, not its own layout");
     assert.equal(phone.stageH, 1080);
     assert.ok(phone.bodyW <= 390 + 1, "phone body is the viewport, stage scales");
+    const k = Math.min(phone.iw / 1920, phone.ih / 1080);
+    assert.ok(Math.abs(phone.rectW - 1920 * k) <= 1, `phone canvas scales to fit (rendered ${phone.rectW}px, want ${1920 * k}px)`);
+    assert.ok(phone.rectR <= phone.iw + 1, "phone canvas is not clipped off the right edge");
     const house = await b.newPage();
     await house.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
     await house.goto(base + "/livinghouse/index.html?now=2026-11-08T17:30:00-06:00", { waitUntil: "domcontentloaded", timeout: 60000 });
