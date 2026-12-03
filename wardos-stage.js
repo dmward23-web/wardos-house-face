@@ -162,6 +162,64 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     img.src = url;
   }
 
+
+  /* WALLMEDIA1 · Atlas ruling Dec 3 2026 (Nov 9 single-1920-canvas lock): a phone gets the wall, scaled. Inside the
+     stage, viewport media rules (width/height/aspect/orientation) are judged against the 1920x1080 canvas, not the
+     phone, so LAW8C1 / hub-fit phone trims stop firing and wall-only rules apply. Only below 1025 px wide; the wall,
+     the Acer 1536 degrade and 2560 keep the real viewport. Other features (reduced motion, hover) stay real. */
+  var WM_FEAT = /\(\s*(min-|max-)?(width|height|aspect-ratio|orientation)\s*:\s*([^)]+)\)/g;
+  function wmJudge(pre, name, val) {
+    val = String(val).trim();
+    if (name === "orientation") return val === "landscape";
+    if (name === "aspect-ratio") {
+      var m = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(val); if (!m) return null;
+      var r = STAGE_W / STAGE_H, q = +m[1] / +m[2];
+      return pre === "min-" ? r >= q : pre === "max-" ? r <= q : Math.abs(r - q) < 1e-6;
+    }
+    var px = /^(\d+(?:\.\d+)?)px$/.exec(val); if (!px) return null;
+    var v = name === "width" ? STAGE_W : STAGE_H, n = +px[1];
+    return pre === "min-" ? v >= n : pre === "max-" ? v <= n : v === n;
+  }
+  function wmQuery(q) {
+    q = q.trim();
+    if (/^not\b|\bor\b|[<>=]/.test(q)) return null;
+    var dead = false, bad = false, any = false;
+    var rest = q.replace(WM_FEAT, function (all, pre, name, val) {
+      var ok = wmJudge(pre || "", name, val); any = true;
+      if (ok === null) { bad = true; return all; }
+      if (!ok) dead = true;
+      return "(min-resolution: 0dppx)";
+    });
+    if (!any || bad) return null;
+    return dead ? "not all" : rest;
+  }
+  function wallMedia() {
+    var de = document.documentElement;
+    if (de.getAttribute("data-wardos-stage") !== "1" || (global.innerWidth || 0) > 1024) return;
+    de.setAttribute("data-wallmedia", "1");
+    var walk = function (rules) {
+      for (var i = 0; rules && i < rules.length; i++) {
+        var r = rules[i];
+        if (r.type === 4 && r.media) {
+          if (!r.__wm) {
+            var parts = r.media.mediaText.split(","), out = [], hit = false;
+            for (var j = 0; j < parts.length; j++) { var t = wmQuery(parts[j]); if (t === null) out.push(parts[j].trim()); else { out.push(t); hit = true; } }
+            if (hit) { try { r.media.mediaText = out.join(", "); } catch (e) {} }
+            r.__wm = 1;
+          }
+          walk(r.cssRules);
+        } else if (r.type === 3 && r.styleSheet) {
+          try { walk(r.styleSheet.cssRules); } catch (e) {}
+        }
+      }
+    };
+    for (var k = 0; k < document.styleSheets.length; k++) {
+      var sh = document.styleSheets[k], rs = null;
+      try { rs = sh.cssRules; } catch (e) { continue; }
+      walk(rs);
+    }
+  }
+
   function place() {
     if (!document.body) return null;
     if (!wanted()) {
@@ -194,8 +252,8 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     document.body.style.setProperty("background-image", "none", "important");
     liftType();
     unclip();
-    setTimeout(function () { liftType(); unclip(); extendCover(node, viewport()); }, 400);
-    setTimeout(function () { liftType(); unclip(); extendCover(node, viewport()); }, 1200);
+    setTimeout(function () { wallMedia(); liftType(); unclip(); extendCover(node, viewport()); }, 400);
+    setTimeout(function () { wallMedia(); liftType(); unclip(); extendCover(node, viewport()); }, 1200);
     if (!document.getElementById("acer-type-floor")) {
       var floor = document.createElement("style");
       floor.id = "acer-type-floor";
@@ -219,6 +277,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     }
     var link = document.querySelector('link[data-wardos-stage-css="1"]');
     if (link && link.parentNode) link.parentNode.appendChild(link);
+    wallMedia();
     return { s: s, left: left, top: top, box: box };
   }
 
@@ -370,6 +429,8 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     place();
     paintDiag();
     global.addEventListener("resize", function () { place(); paintDiag(); });
+    global.addEventListener("load", function () { wallMedia(); });
+    try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeName === "STYLE") wallMedia(); else if (n.nodeName === "LINK") n.addEventListener("load", wallMedia); } }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
     if (global.visualViewport) global.visualViewport.addEventListener("resize", function () { place(); paintDiag(); });
     document.addEventListener("fullscreenchange", function () { place(); paintDiag(); });
     /* COVERSYNC1: the cover canvas is painted on place() (load/resize). A board

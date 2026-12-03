@@ -1197,15 +1197,19 @@
     /* COVER1 · the +N cue sits in the bottom band. Rows stop above it so the cue
        never lands on a chip or a stop. The cue's own box is judged against the
        card edge, not this band, or the fitter would hide every row. */
-    var edge = host.getBoundingClientRect().bottom - 4;
-    var limit = edge - 32;
+    /* WALLMEDIA1 · rects are screen px; the band is canvas px. Below 1x (phone, Acer 1536) scale the band so a
+       scaled stage hides exactly the rows the 1920 wall hides. 1x and up keep the old screen-px band. */
+    var k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wardos-s")) || 1;
+    if (!(k > 0 && k < 1)) k = 1;
+    var edge = host.getBoundingClientRect().bottom - 4 * k;
+    var limit = edge - 32 * k;
     function past(el) {
       var r = el.getBoundingClientRect();
-      return r.height > 1 && r.bottom > limit + 0.5;
+      return r.height > k && r.bottom > limit + 0.5 * k;
     }
     function hung(el) {
       var r = el.getBoundingClientRect();
-      return r.height > 1 && r.bottom > edge + 0.5;
+      return r.height > k && r.bottom > edge + 0.5 * k;
     }
     var hidden = 0;
     var guard = 0;
