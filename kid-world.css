@@ -1349,3 +1349,42 @@ body.theme-ainsley .kw-path { background: rgba(14, 12, 16, 0.95) !important; bor
 /* JARTAP1 (Atlas 11:51 PM) · over the world the jar box never eats a chore tap: the host and its canvas take no pointer
    events; the world canvas hit-tests chores first, then the jar's painted shape (kid-world.js onWorldJarClick). */
 body.kw-on .kw-jar-host, body.kw-on .kw-jar-host .je-jar-cv { pointer-events: none; }
+
+/* KWWEEK1 (0007 v2, Atlas 1:19 PM rule: a hidden control is a product gap unless a Dan lock removed it; none found for
+   kid-world.css 4635abd56 / 603eda1c9) · the 1920 kid stage keeps My Week and the 7-day strip. The strip sits along the
+   top of the world, My Week sits beside the room pad (48 px clear of it), and the week drawer opens between them, above
+   the pad. Sizes are wall sizes: 72 px day keys, 64 px button, 24 px text. */
+@media (min-width: 1400px) and (min-height: 700px) {
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week {
+    display: grid !important; position: fixed !important;
+    left: 64px !important; right: auto !important; top: 184px !important; bottom: auto !important;
+    width: 868px !important; height: 72px !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 8px !important; z-index: 7 !important;
+  }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week .kw-day {
+    min-height: 72px !important; height: 72px !important; padding: 4px 0 !important; border-radius: 14px !important;
+    background: rgba(10, 14, 20, 0.82) !important; border-color: rgba(255, 255, 255, 0.35) !important;
+  }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week .kw-day.is-on { background: rgba(255, 244, 220, 0.95) !important; color: #1a1208 !important; }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week .kw-day b,
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week .kw-day small { font-size: 24px !important; line-height: 1 !important; opacity: 1 !important; min-height: 0 !important; height: auto !important; }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-week .kw-day { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-path {
+    display: inline-flex !important; position: fixed !important;
+    left: 757px !important; /* right edge 932: clear of the kid at canvas centre, the pad (r 368) and the jar */ right: auto !important; top: 717px !important; bottom: auto !important;
+    height: 64px !important; min-height: 64px !important; padding: 0 24px !important; box-sizing: border-box !important;
+    align-items: center !important; justify-content: center !important; line-height: 1 !important;
+    font-size: 24px !important; z-index: 7 !important;
+  }
+  html.kw-root:not(#kwweek1) body.kw-on .kw-drawer:not([hidden]) {
+    display: block !important; position: fixed !important;
+    left: 64px !important; right: auto !important; top: 272px !important; bottom: auto !important;
+    width: 868px !important; max-height: 429px !important; overflow: auto !important; box-sizing: border-box !important;
+    font-size: 24px !important; z-index: 8 !important; background: rgba(10, 14, 20, 0.9) !important;
+  }
+  html.kw-root:not(#kwweek1):not(#kwweek2):not(#kwweek3) body.kw-on #kw-cal:not([hidden]) *:not(#kwweek4) { font-size: 24px !important; line-height: 1.2 !important; }
+}
+@media (min-width: 1400px) and (min-height: 700px) {
+  html.kw-root body.kw-on #kw-cal small,
+  html.kw-root body.kw-on #kw-cal .cw-brief { font-size: 24px !important; }
+}

@@ -1662,3 +1662,21 @@ html body .leaveby .leaveby-chip { letter-spacing: -0.02em !important; }
 
 /* KIDJAR2 · the stage jar card is a tap that opens the saves list */
 html[data-wardos-stage] body .prism-jar[data-jar-opens-saves] { cursor: pointer; }
+
+/* AINSJAR1920 (0007 v2): at the 1920 wall Ainsley's jar read "0" and her state line was a 1px clip.
+   AINSJAR1 + Oct 2 two-state rule: her jar is a state, never a number. Show "Jar is empty"/state where the count sat. */
+@media (min-width: 1400px) and (min-height: 700px) {
+  html.kw-root.kw-root:not(#ainsjar1920) body.theme-ainsley.kw-on #sec-jar > .bank-top {
+    width: auto !important; height: auto !important; overflow: visible !important;
+    transform: translate(81px, 18px) !important; z-index: 4 !important;
+  }
+  html.kw-root.kw-root:not(#ainsjar1920) body.theme-ainsley.kw-on #sec-jar > .bank-top > div {
+    width: auto !important; height: auto !important; overflow: visible !important;
+  }
+  html.kw-root.kw-root:not(#ainsjar1920) body.theme-ainsley.kw-on #sec-jar .jar-state {
+    position: static !important; display: block !important; width: auto !important; height: auto !important;
+    overflow: visible !important; clip: auto !important; clip-path: none !important; white-space: nowrap !important;
+    font-size: 24px !important; line-height: 1.2 !important; color: #f4efe6 !important;
+  }
+  html.kw-root.kw-root:not(#ainsjar1920) body.theme-ainsley.kw-on #sec-jar .prism-jar-count { display: none !important; }
+}

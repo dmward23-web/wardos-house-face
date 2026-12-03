@@ -14,10 +14,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
 const tally = (m) => { const c = {}; for (const l of m.leaves) c[l.t] = (c[l.t] || 0) + 1; return c; };
 
-test("WALLMEDIA1 static: the stage judges width/height media against 1920x1080 below 1025 px and the fitter band is canvas px", () => {
+test("WALLMEDIA1 static: the stage judges width/height media against 1920x1080 below 1920 px (C2, Atlas 2:45 PM Dec 3; was below 1025) and the fitter band is canvas px", () => {
   const st = strip(fs.readFileSync(path.join(ROOT, "wardos-stage.js"), "utf8"));
   assert.match(st, /function wallMedia\(\)/);
-  assert.match(st, /innerWidth \|\| 0\) > 1024\) return;/);
+  assert.match(st, /innerWidth \|\| 0\) >= 1920\) return;/);
   assert.match(st, /wallMedia\(\);\s*return \{ s: s, left: left, top: top, box: box \};/);
   const bs = strip(fs.readFileSync(path.join(ROOT, "house-board-strip.js"), "utf8"));
   assert.match(bs, /var limit = edge - 32 \* k;/);
@@ -41,4 +41,18 @@ test("WALLMEDIA1 browser: at 440@3x and 390 the phone shows exactly the wall (wo
     assert.deepEqual(p.sw.chips, m.wall.sw.chips, k + ": same switch chips as the wall");
     assert.deepEqual(p.lights, m.wall.lights, k + ": lights card state as on the wall");
   }
+});
+
+/* C2 (Atlas 2:45 PM Dec 3): Dan's home iPad in landscape (1180x820) sits in the old in-between band (1025..1919) that drew
+   an off-spec desk layout. It must show exactly the wall, scaled. Can fail: the breakpoint back at 1025 turns this red. */
+test("WALLMEDIA1 browser: iPad landscape 1180x820 shows exactly the wall (words, layout switch, lights card)", { skip: FIT_SKIP, timeout: 300000 }, () => {
+  const m = measureFit();
+  const p = m.ipad1180;
+  assert.ok(p, "ipad1180 measured");
+  assertFits(p, m.wall, "ipad1180");
+  assert.equal(p.wm, "1", "ipad1180: media judged against the canvas");
+  assert.deepEqual(tally(p), tally(m.wall), "ipad1180: every word, and how often, as on the wall");
+  assert.equal(p.sw.vis, true, "ipad1180: leave-by layout switch visible");
+  assert.deepEqual(p.sw.chips, m.wall.sw.chips, "ipad1180: same switch chips as the wall");
+  assert.deepEqual(p.lights, m.wall.lights, "ipad1180: lights card state as on the wall");
 });

@@ -24,7 +24,8 @@ test("start: pid file is node owning the port; clean env; refuses a taken port; 
   const a = sh(`hp_start t ${port} ${tmp} scripts/t.mjs ${port}`, { LIGHTS_PROXY_TOKEN: "x", HOUSE_NOKEY_ORIGIN: "y", NEST_PROXY_TOKEN: "z" });
   assert.match(a.stdout, /^OK t: .* node, owns port, clean env/m, a.stdout + a.stderr);
   const pid = fs.readFileSync(path.join(tmp, "t.pid"), "utf8").trim();
-  assert.equal(fs.readFileSync(`/proc/${pid}/comm`, "utf8").trim(), "node");
+  /* PROCNAME1: the binary is node (comm is "MainThread" on node 24) */
+  assert.equal(path.basename(fs.readlinkSync(`/proc/${pid}/exe`)), "node");
   assert.doesNotMatch(fs.readFileSync(`/proc/${pid}/environ`, "utf8"), /(LIGHTS_PROXY_TOKEN|HOUSE_NOKEY_ORIGIN|NEST_PROXY_TOKEN)=/);
   assert.match(sh(`hp_check t ${port}`).stdout, /^OK t:/m, "survives the starting shell");
   assert.match(sh(`hp_start t2 ${port} ${tmp} scripts/t.mjs ${port}`).stdout, /FAIL t2: :\d+ already in use/);

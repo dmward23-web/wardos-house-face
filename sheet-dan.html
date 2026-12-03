@@ -193,6 +193,48 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
     overflow: hidden !important;
   }
 }
+/* DADFIT1080 · Atlas ruling Dec 3 2026 1:19 PM CT: at 1920x1080 the Dad page fits with no scroll (the wall can't be
+   scrolled) and This week is fully visible. The seat becomes the locked 1920 canvas layout (Nov 9: 48 margin, 24 gutter):
+   left column Up next and Also today, right column Next 24 hours and the kid links, This week as seven day columns
+   across the bottom band. Before: one 880 px column, document scrollHeight 2796, the week ran to y=2541. */
+@media (min-width: 1400px) and (orientation: landscape) {
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel:has([data-dad-seat]) {
+    position: absolute !important; left: 48px !important; top: 128px !important; right: auto !important; bottom: auto !important;
+    width: 1824px !important; height: 904px !important; min-height: 0 !important; max-height: 904px !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; overflow: hidden !important; column-count: 1 !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel:has([data-dad-seat]) > .ftr { display: none !important; }
+  /* the world art bleeds 8 px past the canvas (top -8, bottom 1088); held inside the 1080 canvas so the page height is 1080 */
+  html:not(#hf-wall-off):not(#dadfit1080) body:has([data-dad-seat]) .ori-world { top: 0 !important; bottom: auto !important; height: 1080px !important; overflow: hidden !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] {
+    display: grid !important; width: 1824px !important; max-width: none !important; height: 904px !important; padding: 0 !important; margin: 0 !important;
+    grid-template-columns: 900px 900px !important; column-gap: 24px !important; row-gap: 16px !important;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas: "title kids" "next hours" "line music" "week week" "foot foot" !important;
+    align-content: start !important; overflow: hidden !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-title { margin: 0 !important; font-size: 48px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-next { padding: 16px 24px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-time { font-size: 72px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-what { font-size: 32px !important; margin-top: 4px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-tl) { align-self: start !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music,
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-pair:not([hidden]) { grid-area: music !important; justify-self: end !important; align-self: center !important; padding: 0 !important; background: none !important; border: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-hd { display: none !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-pair-btn { margin: 0 !important; font-size: 24px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .kids-row { grid-area: kids !important; align-self: center !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-foot { grid-area: foot !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-grid) {
+    grid-area: week !important; align-self: stretch !important; display: flex !important; flex-direction: column !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: hidden !important; padding: 14px 16px !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-grid {
+    grid-template: none / repeat(7, minmax(0, 1fr)) !important; grid-auto-flow: column !important; grid-auto-columns: auto !important;
+    gap: 12px !important; flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; align-items: stretch !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day { grid-column: auto !important; padding: 10px 12px !important; gap: 4px !important; overflow: hidden !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-dh { flex-wrap: wrap !important; }
+}
 /* DADTAP1 · every Dad-page control is a 64px touch target at 1920 (kid links were 53px, the Spotify button 48px) */
 html body .panel a.kid-link{min-height:64px!important}
 html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64px!important;display:inline-flex!important;align-items:center!important}

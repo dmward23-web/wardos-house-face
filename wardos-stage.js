@@ -165,8 +165,10 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
 
   /* WALLMEDIA1 · Atlas ruling Dec 3 2026 (Nov 9 single-1920-canvas lock): a phone gets the wall, scaled. Inside the
      stage, viewport media rules (width/height/aspect/orientation) are judged against the 1920x1080 canvas, not the
-     phone, so LAW8C1 / hub-fit phone trims stop firing and wall-only rules apply. Only below 1025 px wide; the wall,
-     the Acer 1536 degrade and 2560 keep the real viewport. Other features (reduced motion, hover) stay real. */
+     phone, so LAW8C1 / hub-fit phone trims stop firing and wall-only rules apply. C2 (Atlas 2:45 PM Dec 3): at every
+     viewport narrower than 1920 (phone, Dan's iPad landscape 1180, desk 1280, Acer 1536), not just below 1025, so the
+     in-between band shows exactly the wall, scaled, never an off-spec desk layout. The 1920 wall and wider keep the
+     real viewport. Other features (reduced motion, hover) stay real. */
   var WM_FEAT = /\(\s*(min-|max-)?(width|height|aspect-ratio|orientation)\s*:\s*([^)]+)\)/g;
   function wmJudge(pre, name, val) {
     val = String(val).trim();
@@ -195,7 +197,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   }
   function wallMedia() {
     var de = document.documentElement;
-    if (de.getAttribute("data-wardos-stage") !== "1" || (global.innerWidth || 0) > 1024) return;
+    if (de.getAttribute("data-wardos-stage") !== "1" || (global.innerWidth || 0) >= 1920) return;
     de.setAttribute("data-wallmedia", "1");
     var walk = function (rules) {
       for (var i = 0; rules && i < rules.length; i++) {
@@ -220,6 +222,18 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     }
   }
 
+  /* VPPIN1: a phone browser widens the layout viewport to fit the unscaled 1920
+     stage (a 440 phone read innerWidth 1760), so the wall shrank to a quarter and
+     WALLMEDIA1 never fired. minimum-scale=1 keeps the layout viewport at the device
+     width; the stage then scales to fit exactly like the wall. */
+  function pinViewport() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (!m) return;
+    var c = m.getAttribute("content") || "";
+    if (!/width\s*=\s*device-width/i.test(c) || /minimum-scale/i.test(c)) return;
+    m.setAttribute("content", c.replace(/[\s,]*$/, "") + ", minimum-scale=1");
+  }
+
   function place() {
     if (!document.body) return null;
     if (!wanted()) {
@@ -227,6 +241,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       ensureHome(document.body);
       return null;
     }
+    pinViewport();
     var node = ensureStage();
     var box = viewport();
     var s = scaleOf(box);

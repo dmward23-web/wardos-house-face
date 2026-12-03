@@ -1,8 +1,9 @@
 """FIT1920PHONE (Atlas ruling Dec 3 2026, Nov 9 single-1920-canvas lock) . Playwright, synthetic offline hub, loopback only.
 Loads sheet-index.html at the wall size (1920x1080 DPR1) and at phone sizes (440x956@3x mobile, 390x844 mobile) and prints,
 per size, the stage box, document scroll and every visible text leaf inside the stage (text + rect + clipped flag).
-The node test (fit1920.mjs) asserts: the stage stays 1920x1080 and scales to fit the phone, no horizontal scroll, the stage
-sits inside the viewport, every visible word and tile-micro word sits inside the scaled stage, and nothing new is clipped."""
+The node test (fit1920.mjs) asserts: the stage stays 1920x1080 and scales to fit the phone, no horizontal or vertical scroll, the stage
+sits inside the viewport, every visible word and tile-micro word sits inside the scaled stage (canvas px), nothing is clipped,
+the word count is fixed, and every word is >= 14 px at the 1920 wall."""
 import sys, json, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, __import__("os").path.dirname(__file__)); from pw_chrome import launch_kw
@@ -12,7 +13,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = "http://127.0.0.1:%d" % srv.server_address[1]
-SIZES = [("wall", 1920, 1080, 1, False), ("p440", 440, 956, 3, True), ("p390", 390, 844, 1, True)]
+SIZES = [("wall", 1920, 1080, 1, False), ("p440", 440, 956, 3, True), ("p390", 390, 844, 1, True), ("ipad1180", 1180, 820, 2, True)]
 MEASURE = """() => {
   const st = document.querySelector('.wardos-stage'); if (!st) return { stage: null };
   const r = st.getBoundingClientRect(), de = document.documentElement;
@@ -24,12 +25,13 @@ MEASURE = """() => {
     const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\\s+/g, ' ').trim();
     if (!own || !vis(e)) continue;
     const b = e.getBoundingClientRect(); if (b.width < 0.5 || b.height < 0.5) continue;
-    leaves.push({ t: own, x: b.left, y: b.top, r: b.right, b: b.bottom, clip: e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' });
+    const cs = getComputedStyle(e);
+    leaves.push({ t: own, x: b.left, y: b.top, r: b.right, b: b.bottom, fs: parseFloat(cs.fontSize), clip: (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible') || (e.scrollHeight > e.clientHeight + 1 && cs.overflowY !== 'visible') });
   }
   const micro = [...st.querySelectorAll('.tile-micro span.md')].filter(vis).map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent.trim(), x: b.left, y: b.top, r: b.right, b: b.bottom }; });
   const sw = st.querySelector('.leaveby .leaveby-switch');
   const swChips = sw && vis(sw) ? [...sw.querySelectorAll('*')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => e.textContent.trim()) : [];
-  const lt = [...st.querySelectorAll('section.hub-lights')].filter(vis).map((e) => e.innerText.replace(/\s+/g, ' ').trim());
+  const lt = [...st.querySelectorAll('section.hub-lights')].filter(vis).map((e) => e.innerText.replace(/\\s+/g, ' ').trim());
   return { micro, sw: { vis: !!(sw && vis(sw)), chips: swChips }, lights: lt, wm: document.documentElement.getAttribute('data-wallmedia'), stage: { w: st.offsetWidth, h: st.offsetHeight, x: r.left, y: r.top, r: r.right, b: r.bottom, rw: r.width, rh: r.height },
     inner: [innerWidth, innerHeight], scroll: [de.scrollWidth, de.scrollHeight], leaves };
 }"""

@@ -30,8 +30,8 @@ function run(mode, w = 440, h = 956) {
 let runs = null;
 function all() {
   if (!runs) {
-    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080]];
-    for (const k of ["hayes", "harris", "ainsley"]) list.push(["ctl-" + k], ["ctl-" + k, 1280, 800]);
+    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["kidC", 1920, 1080], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080]];
+    for (const k of ["hayes", "harris", "ainsley"]) list.push(["ctl-" + k], ["ctl-" + k, 1280, 800], ["ctl-" + k, 1920, 1080]);
     runs = (async () => { const o = {}; for (const a of list) o[a.join("@")] = await run(...a); return o; })();
   }
   return runs;
@@ -83,14 +83,22 @@ test("CAMREST4 · resting cam tiles: no clipped element at phone, desk and wall 
 
 test("CAMREST4 · every kid board, phone and desk: each world control is on top at its centre (the canvas never eats a tap)", SKIP, async () => {
   const r = await all();
-  for (const kid of ["hayes", "harris", "ainsley"]) for (const k of ["ctl-" + kid, "ctl-" + kid + "@1280@800"]) {
+  for (const kid of ["hayes", "harris", "ainsley"]) for (const k of ["ctl-" + kid, "ctl-" + kid + "@1280@800", "ctl-" + kid + "@1920@1080"]) {
     const s = r[k].t0;
     assert.deepEqual(r[k].errors, [], k);
     assert.equal(s.kwOn, true, k + " " + J(s));
-    assert.ok(s.controls.length >= 3, k + " controls found " + J(s.controls));
-    assert.deepEqual(s.controls.filter((c) => !c.ok), [], k + " blocked controls");
+    /* Retargeted Dec 3 (Atlas 2:30 PM ruling C) to Dan's Nov 10 3:22 PM lock, "Every screen gets a big Home button in the
+       same spot": the in-stage Home left .kw-stage in 4ed1c717a for the one global Home, so the 3-control floor counts the
+       board's tappable set (the single Home + the in-stage controls), and the board has exactly one Home. Same shape as 0005's
+       Nov 9 retarget. Can fail: no global Home, a second in-stage Home, or My Week hidden each turn this RED. */
+    assert.equal(s.homes.length, 1, k + " exactly one Home on the board " + J(s.homes));
+    assert.ok(s.homes[0].w >= 64 && s.homes[0].h >= 64, k + " the Home is big " + J(s.homes));
+    assert.deepEqual(s.homes[0].hud, [], k + " the Home covers the kid's HUD (HOMEFIT1, C2) " + J(s.homes));
+    const board = [...s.homes, ...s.controls];
+    assert.ok(board.length >= 3, k + " board controls found " + J(board));
+    assert.deepEqual(board.filter((c) => !c.ok), [], k + " blocked controls");
   }
-  for (const k of ["kidC", "kidC@1280@800"]) {
+  for (const k of ["kidC", "kidC@1280@800", "kidC@1920@1080"]) {
     assert.ok(r[k].t0.controls.some((c) => /cmd-rocker/.test(c.c) && c.ok), k + " the live Harris light rocker is one of them " + J(r[k].t0.controls));
     assert.deepEqual(r[k].t0.controls.filter((c) => !c.ok), [], k + " blocked controls");
   }

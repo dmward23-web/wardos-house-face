@@ -88,7 +88,9 @@ const STALE = [
   ["art/world-manifest.js", "KIDWEEKLY1"], ["kid-world.js", "SUNHOME3"],
   ["ori/plates/painted/manifest.js", "ORIHOME18"], ["ori/plates/painted/manifest.js", "SPOTIFY2"],
   /* WALLMEDIA1 · phone shows the wall: the stage judges media against the canvas and the leave-by fitter band is canvas px */
-  ["wardos-stage.js", "ACERFIX1"], ["house-board-strip.js", "PAIRUI1"]
+  ["wardos-stage.js", "ACERFIX1"], ["house-board-strip.js", "PAIRUI1"],
+  /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
+  ["wardos-stage.css", "ACERFIX1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

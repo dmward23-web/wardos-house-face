@@ -180,7 +180,7 @@
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
 <link rel="stylesheet" href="house-wall-frame.css?v=P1FIX" />
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
-<link rel="stylesheet" href="wardos-stage.css?v=ACERFIX1" data-wardos-stage-css="1" />
+<link rel="stylesheet" href="wardos-stage.css?v=CAMREST7" data-wardos-stage-css="1" />
 <script src="house-scene.js?v=ACERFIX1"></script>
 <script src="house-event-display.js?v=ACERFIX1"></script>
 <script src="wardos-stage.js?v=WALLMEDIA1"></script>
@@ -277,6 +277,11 @@
       say.textContent = "Lights are offline";
       say.hidden = false;
       say.classList.add("is-on");
+    } else if (say) {
+      /* LIVEBACK1: the line stayed up after the hub came back, next to live pads */
+      say.textContent = "";
+      say.hidden = true;
+      say.classList.remove("is-on");
     }
     var banner = document.querySelector(".banner-title");
     if (banner) {
@@ -326,7 +331,14 @@
   paint();
   var padGrid = document.getElementById("lights-pad-grid");
   if (padGrid) padGrid.addEventListener("click", function (ev) {
-    if (document.body.classList.contains("lights-offline")) return;
+    if (document.body.classList.contains("lights-offline")) {
+      /* LIGHTSPAD1: an offline pad tap says so and retries the hub, so the pad is never a dead control */
+      var say1 = document.getElementById("lights-offline-say");
+      if (say1) { say1.textContent = "Lights are offline"; say1.hidden = false; say1.classList.add("is-on"); }
+      try { if (L.fetchLive) L.fetchLive(); } catch (e3) {}
+      try { if (L.probeProxy) L.probeProxy(); } catch (e4) {}
+      return;
+    }
     var pad = ev.target.closest && ev.target.closest(".light-pad");
     if (!pad || pad.hasAttribute("data-unconnected-summary")) return;
     if (ev.target.closest && ev.target.closest(".cmd-rocker, .light-bright")) return;
@@ -483,6 +495,16 @@
   html:not(#hf-wall-off) body.lights-offline .panel.lights-cmd #lights-all-off {
     opacity: 1 !important;
     pointer-events: auto !important;
+  }
+  /* LIGHTSPAD1 · Atlas ruling Dec 3 2026 1:19 PM CT: no Dan lock removed the room pads, so offline they stay on the
+     wall, dimmed; a pad tap shows the offline line and retries (handler below). The rockers stay hidden offline
+     (a disabled rocker is a dead control: vistap DEAD=3 on 946dab98, Dec 3 r15h v3). Outranks the
+     house-home.js offline pad hide (2fc36c65, Nov 17, no Dan lock cited). */
+  html:not(#hf-wall-off):not(#lightspad1) body.lights-offline .panel.lights-cmd #lights-pad-grid { display: flex !important; }
+  html:not(#hf-wall-off):not(#lightspad1) body.lights-offline .panel.lights-cmd article.light-pad.cmd-panel:not([data-unconnected-summary]) {
+    display: flex !important;
+    opacity: 0.6 !important;
+    cursor: pointer !important;
   }
   html body.lights-offline .panel.lights-cmd .banner-title {
     opacity: 1 !important;

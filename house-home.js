@@ -47,6 +47,23 @@
       "pointer-events": "auto", margin: "0", padding: "0"
     };
     Object.keys(box).forEach(function (k) { btn.style.setProperty(k, box[k], "important"); });
+    /* HOMEFIT1 (C2, Atlas 2:45 PM Dec 3; Dan Nov 10 3:22 PM "Every screen gets a big Home button in the same spot"): when
+       the wall is drawn scaled (every viewport under 1920) and the fixed 96 px Home would sit on the canvas, it takes the
+       same spot in canvas px (48, 48) and scales with the wall, never under 64 px, so it never covers the kid's name tag.
+       The 1920 wall, and a phone whose canvas starts below the Home, keep the 96 px Home at 48, 48. */
+    /* The canvas spot comes from the viewport (wardos-stage centres a min(w/1920, h/1080) scaled canvas), not from the
+       stage's live rect: on a resize this handler can run before the stage rescales, and a stale rect left a 64 px Home on
+       the 1920 wall (acer-r31 r59 resize 1280 -> 1920). */
+    if (document.querySelector(".wardos-stage") && document.documentElement.getAttribute("data-wardos-stage") === "1") {
+      var vw = g.innerWidth || 0, vh = g.innerHeight || 0, sk = Math.min(vw / 1920, vh / 1080);
+      var sr = { left: (vw - 1920 * sk) / 2, top: (vh - 1080 * sk) / 2 };
+      if (sk > 0 && sk < 1 && sr.left < 144 && sr.top < 144) {
+        var sz = Math.max(64, Math.round(96 * sk)) + "px";
+        ["width", "height", "min-width", "min-height", "max-width", "max-height"].forEach(function (k) { btn.style.setProperty(k, sz, "important"); });
+        btn.style.setProperty("left", Math.round(sr.left + 48 * sk) + "px", "important");
+        btn.style.setProperty("top", Math.round(sr.top + 48 * sk) + "px", "important");
+      }
+    }
     var img = btn.querySelector("img");
     if (!img) {
       img = document.createElement("img");
@@ -266,5 +283,6 @@
   window.addEventListener("load", again);
   setTimeout(again, 400);
   setTimeout(again, 650);
+  setTimeout(again, 1300); /* HOMEFIT1: after wardos-stage has scaled the wall */
   g.HouseHome = { mount: mount, kick: kick, IDLE: IDLE_MS };
 })(typeof window !== "undefined" ? window : globalThis);

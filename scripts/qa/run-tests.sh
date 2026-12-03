@@ -52,12 +52,14 @@ done
 # the longest test's own timeout (900s) and does not raise that timeout.
 export FILE_DEADLINE=960
 export DEPS
+# RTTAP1 · the skip count below reads TAP ("# skipped N"). Node 23+ prints spec by default even to a pipe, so on the box
+# (node 24) every skip read as 0 and a skipped run passed. The reporter is pinned so the count works on any node.
 run_files() {
   local jobs="$1"; shift
   # Node's own default is nproc-1. One full nproc of files at once is what
   # made the poster-timing browser tests miss their existing budgets.
   printf '%s\n' "$@" | xargs -r -P "$jobs" -I{} bash -c '
-    timeout -k 10 "$FILE_DEADLINE" env NODE_PATH="$DEPS" node --test "$1"
+    timeout -k 10 "$FILE_DEADLINE" env NODE_PATH="$DEPS" node --test --test-reporter=tap "$1"
     status=$?
     if [ "$status" -eq 124 ]; then echo "DEADLINE $1" >&2; fi
     exit "$status"

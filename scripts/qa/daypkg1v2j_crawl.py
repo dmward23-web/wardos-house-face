@@ -356,6 +356,13 @@ with sync_playwright() as p:
         ctx.add_init_script(OBS)
         cap = {"on": False, "seen": []}
         def gate(route):
+            try: return gate_(route)
+            except Exception as e:  # ADULTCUT3: a tap can fire a navigation for a frame that is not created yet (or already
+                # gone); Playwright then refuses continue/abort with this error and re-raises it at the page's next call, which
+                # dropped sheet-spotify's whole record (box + cloud). That request has no frame to land in, so drop it.
+                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e): out["desk_checks"]["frameless"] = out["desk_checks"].get("frameless", 0) + 1; return None
+                raise
+        def gate_(route):
             req = route.request; u = urlparse(req.url)
             out["desk_checks"]["requests"] += 1
             if req.is_navigation_request(): out["desk_checks"]["navs"] += 1
@@ -388,6 +395,8 @@ with sync_playwright() as p:
                     out["desk_checks"]["links"] += 1
                     if DESK_RE.search(t): out["desk"].append([pgname, "href", t[:120]])
                     adult_hit(pgname, "href", t)
+                pre = [tuple([pgname] + c) for c in pg.evaluate(CRED)]  # ADULTCUT3: read the static credential fields before any tap can navigate
+                for c in pre: out["spotify_cred"].append(list(c))
                 cap["on"] = True; cap["seen"] = []; cap["frame"] = pg.main_frame
                 rec["click"] = pg.evaluate(CLICK); pg.wait_for_timeout(200)
                 cap["on"] = False
@@ -406,7 +415,8 @@ with sync_playwright() as p:
                     for m in ADULT.finditer(markup): out["adult"].append([pgname, "markup", m.group(0)[:120]])
                 out["desk_checks"]["scripts"] = out["desk_checks"].get("scripts", 0) + scan_loaded(pgname, pg.evaluate(LOADED))
                 out["spotify_checks"]["pages"] += 1
-                for c in pg.evaluate(CRED): out["spotify_cred"].append([pgname] + c)
+                for c in pg.evaluate(CRED):
+                    if tuple([pgname] + c) not in pre: out["spotify_cred"].append([pgname] + c)
                 pr = pg.evaluate(PROBE, PROBE_ID)
                 if pr.get("has"):
                     out["spotify_checks"]["probes"] += 1; rec["spotify_probe"] = pr

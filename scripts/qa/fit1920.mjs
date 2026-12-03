@@ -29,4 +29,20 @@ export function assertFits(m, wall, label) {
   assert.ok(m.leaves.length >= 10, label + ": the canvas carries its words (" + m.leaves.length + ")");
   for (const l of m.leaves) assert.ok(l.x >= s.x - 1 && l.y >= s.y - 1 && l.r <= s.r + 1 && l.b <= s.b + 1, `${label}: "${l.t}" inside the scaled canvas`);
   assert.ok(m.leaves.filter((l) => l.clip).length <= wall.leaves.filter((l) => l.clip).length, label + ": nothing newly clipped");
+  /* D3 asserts (Atlas 1:19 PM Dec 3, Alfred pre-gate PR22 D3): absolute, not relative to the wall in the same build. */
+  assert.ok(m.scroll[1] <= ih + 0.5, `${label}: no vertical scroll (${m.scroll[1]} > ${ih})`);
+  for (const l of m.leaves) {
+    const cx = (l.x - s.x) / k, cy = (l.y - s.y) / k, cr = (l.r - s.x) / k, cb = (l.b - s.y) / k;
+    assert.ok(cx >= -1 && cy >= -1 && cr <= 1921 && cb <= 1081, `${label}: "${l.t}" inside the 1920x1080 canvas in canvas px [${cx},${cy},${cr},${cb}]`);
+  }
+  const clipped = m.leaves.filter((l) => l.clip).map((l) => l.t);
+  assert.deepEqual(clipped, [], label + ": no clipped words (absolute) " + JSON.stringify(clipped));
+  assert.equal(m.leaves.length, HUB_LEAVES, `${label}: the canvas carries exactly ${HUB_LEAVES} words on the fixed offline fixture (${m.leaves.length})`);
+  assert.equal(wall.leaves.length, HUB_LEAVES, `wall: exactly ${HUB_LEAVES} words (${wall.leaves.length})`);
+  /* Legibility floor: 14 px at the 1920 wall (scale 1). Phone text size is ruled out by the Nov 9 2026 single-1920 lock
+     (purchased-hardware-lock.md, LOCKED IMAGE / LAYOUT SPEC: one 1920x1080 canvas, no phone variants); at 440 the canvas is
+     drawn at about 0.23x, so phone text is small by design and is not floored here. */
+  for (const l of wall.leaves) assert.ok(l.fs >= 14, `wall: "${l.t}" is ${l.fs}px, under the 14px floor at 1920`);
 }
+/* Fixed expected word count for sheet-index.html?pfOffline=1&spook=0&now=2026-12-04T07:30 (measured Dec 3 2026 on 0007 v2). */
+export const HUB_LEAVES = 30;

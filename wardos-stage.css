@@ -130,3 +130,23 @@ html body .lh-clocktag.lh-clocktag {
   outline: 3px solid #f4efe6;
   outline-offset: -6px;
 }
+
+/* KWFULL1: kid-world.css caps .kw-stage/.kw-canvas/.hl-layer at 100vw. Inside the
+   scaled stage that is the device width, so a 440 phone squeezed the 900px world
+   to 440 stage px. The stage is always 1920 wide; drop the cap there. */
+html[data-wardos-stage] .kw-stage,
+html[data-wardos-stage] .kw-canvas,
+html[data-wardos-stage] .hl-layer { max-width: none !important; }
+
+/* PADLIFT1: on the wall the kid light pad sat at left 12 / bottom 74, under the
+   schedule band (#sec-days, 48,864 900x168, in the z6 panel layer), so a tap on
+   its rocker opened the schedule instead. Lift it inside the 48px safe area,
+   16px above the band (bottom edge at y 848). */
+@media (min-width: 1400px) and (min-height: 700px) {
+  html.kw-root[data-wardos-stage] body.kw-on .kw-stage .kw-light {
+    left: 64px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 232px !important;
+  }
+}
