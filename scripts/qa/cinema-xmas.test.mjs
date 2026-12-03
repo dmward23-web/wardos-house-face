@@ -1354,7 +1354,8 @@ test("browser: ?gl=soft live loop returns to the poster within 3 frames and then
     const first = await p.eval(`new Promise((res) => { const t0 = performance.now(); const step = () => {
       const mode = document.documentElement.getAttribute("data-scene-mode");
       if (mode === "poster" && window.__fb) return res({ mode, why: __fb.why, tries: __fb.tries, n: window.__rafN });
-      if (performance.now() - t0 > 20000) return res(null);
+      /* GLSOFTDIAG1 · a timeout still fails below, but now says why (mode, frames seen, median, watch armed, rAF count, tab hidden) */
+      if (performance.now() - t0 > 20000) { const fb = window.__fb; return res({ timeout: true, mode, ft: fb ? fb.ft.length : -1, med: fb ? Math.round(fb.med) : -1, armed: fb ? fb.t0 > 0 : null, n: window.__rafN, hidden: document.hidden }); }
       setTimeout(step, 50);
     }; step(); })`, 25000);
     assert.ok(first && first.mode === "poster", "the live loop never reached the poster " + JSON.stringify(first));

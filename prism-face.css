@@ -1656,3 +1656,6 @@ html:not(#hf-wall-off) body.lights-offline #lights-offline-say {
   color: #f4efe6 !important;
   background: #101820 !important;
 }
+
+/* HUBCHIP1 · "Radar" fits its 64px chip at 24px (was 65 > 62 and clipped) */
+html body .leaveby .leaveby-chip { letter-spacing: -0.02em !important; }

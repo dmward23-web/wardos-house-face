@@ -222,7 +222,8 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     }
     function paintTitle(row) {
       row.style.setProperty("box-sizing", "border-box", "important");
-      row.style.setProperty("padding", "0", "important");
+      /* KIDROW1 · inset the label and the day circles from the card edge (was flush at padding 0) */
+      row.style.setProperty("padding", "0 16px", "important");
       row.style.setProperty("height", "64px", "important");
       row.style.setProperty("min-height", "64px", "important");
       row.style.setProperty("max-height", "64px", "important");
@@ -243,20 +244,22 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
       var days = row.querySelector(".quest-days");
       if (days) {
         days.style.setProperty("position", "static", "important");
-        days.style.setProperty("height", "48px", "important");
-        days.style.setProperty("max-height", "48px", "important");
+        /* KIDTAP64 · day circles are full 64px touch targets with 16px spacing (locked wall spec; were 48px) */
+        days.style.setProperty("height", "64px", "important");
+        days.style.setProperty("max-height", "64px", "important");
+        days.style.setProperty("gap", "16px", "important");
         days.style.setProperty("overflow", "hidden", "important");
         days.style.setProperty("flex", "0 0 auto", "important");
       }
       var taps = row.querySelectorAll(".day-tap");
       for (var ti = 0; ti < taps.length; ti++) {
-        taps[ti].style.setProperty("width", "48px", "important");
-        taps[ti].style.setProperty("height", "48px", "important");
-        taps[ti].style.setProperty("min-width", "48px", "important");
-        taps[ti].style.setProperty("min-height", "48px", "important");
-        taps[ti].style.setProperty("max-width", "48px", "important");
-        taps[ti].style.setProperty("max-height", "48px", "important");
-        taps[ti].style.setProperty("flex", "0 0 48px", "important");
+        taps[ti].style.setProperty("width", "64px", "important");
+        taps[ti].style.setProperty("height", "64px", "important");
+        taps[ti].style.setProperty("min-width", "64px", "important");
+        taps[ti].style.setProperty("min-height", "64px", "important");
+        taps[ti].style.setProperty("max-width", "64px", "important");
+        taps[ti].style.setProperty("max-height", "64px", "important");
+        taps[ti].style.setProperty("flex", "0 0 64px", "important");
       }
       var title = row.querySelector(".what");
       if (!title) return;

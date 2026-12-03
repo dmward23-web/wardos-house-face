@@ -12,6 +12,35 @@ SHOTS = Path("/cursor/stores/self/artifacts")
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
          ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp"}
 
+# CHORESFIT1-FX (r15) · the shared fixtures repeat Ainsley's quest.what "Sample what"; labels now come from the feed, so
+# identical labels made the duplicate check fire on the fixture, not the product. Give each repeated label a unique word
+# label (no digits, neutral words) at serve time, for this test only. A real duplicate card still fails R3.
+FX_VERBS = ["Feed", "Tidy", "Pack", "Fold", "Wipe", "Sort", "Stack", "Rinse", "Water", "Sweep", "Hang", "Shelve"]
+FX_NOUNS = ["fish", "bed", "bag", "books", "table", "plants", "socks", "sink", "desk", "towels", "cups", "chairs", "porch", "coats"]
+FX_WORDS = [v + " " + n for n in FX_NOUNS for v in FX_VERBS]
+def unique_whats(raw):
+    doc = json.loads(raw)
+    seen = {}
+    words = iter(FX_WORDS)
+    def fix(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k == "what" and isinstance(v, str):
+                    if v in seen.setdefault("_all", set()):
+                        w = next(words)
+                        while w in seen["_all"]:
+                            w = next(words)
+                        o[k] = w
+                    seen["_all"].add(o[k])
+                else:
+                    fix(v)
+        elif isinstance(o, list):
+            for v in o:
+                fix(v)
+    fix(doc)
+    return json.dumps(doc).encode()
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -23,6 +52,8 @@ class H(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         d = f.read_bytes()
+        if m and m.group(1) == "kids-week":
+            d = unique_whats(d)
         self.send_response(200)
         self.send_header("Content-Type", TYPES.get(f.suffix, "application/octet-stream"))
         self.send_header("Content-Length", str(len(d)))

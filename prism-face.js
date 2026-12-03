@@ -67,8 +67,8 @@
       '<path d="M62 16 h36" stroke="#f4efe6" stroke-width="3"/>' +
       '<g clip-path="url(#prism-jar-clip)">' + dots + "</g></svg>" +
       '<span class="prism-jar-label">Jar</span><span class="prism-jar-count">' + (empty ? 0 : stones.filter(function (s) { return s[1] >= top; }).length) + "</span>" +
-      ((document.body && document.body.getAttribute("data-kid") === "ainsley") ? "" : '<button type="button" class="prism-jar-plus" aria-label="Add">+</button>') +
-      '<span class="prism-jar-cue">Fills on Friday ⭐</span>';
+      ((document.body && document.body.getAttribute("data-kid") === "ainsley") ? "" : '<button type="button" class="prism-jar-plus" aria-label="Add">+</button>' +
+      '<span class="prism-jar-cue">Fills on Friday ⭐</span>');
     var plus = el.querySelector(".prism-jar-plus");
     if (plus) plus.onclick = function () {
       var old = host.querySelector(".saves-plus");
