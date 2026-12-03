@@ -124,11 +124,20 @@ function boyFaceOnce(t, file) {
   assert.ok(t.includes(BOY_JS + '<script src="kid-world.js'), file + " prism-face.js immediately before kid-world.js");
   return t.replace(BOY_CSS, "").replace(BOY_DISP, "").replace(BOY_JS, "");
 }
+/* WORLD23 (r15g, Atlas Dec 3) · the boys' world-manifest.js page token moves KIDWEEKLY1 -> WORLD23 so walls refetch the
+   r15e/r15f Hayes art. Exactly that one tag, once, with exactly that token, is folded back; any other token or drift fails. */
+const W23_NOW = '<script src="art/world-manifest.js?v=WORLD23"></script>\n';
+const W23_BASE = '<script src="art/world-manifest.js?v=KIDWEEKLY1"></script>\n';
+function world23Once(t, file) {
+  assert.equal(t.split(W23_NOW).length - 1, 1, file + " world-manifest WORLD23 once");
+  assert.equal(t.includes(W23_BASE), false, file + " old KIDWEEKLY1 world-manifest tag gone");
+  return t.replace(W23_NOW, W23_BASE);
+}
 test("the boys' pages match main 442eb257 apart from the theme layer and the face tags", { skip: KID_BASE_CI_SKIP }, () => {
   for (const f of ["kid-hayes.html", "kid-harris.html", "kid-hayes-pre-theme.html", "kid-harris-pre-theme.html"]) {
     const base = execFileSync("git", ["show", KID_BASE + ":" + f], { cwd: ROOT }).toString();
     let now = fs.readFileSync(path.join(ROOT, f), "utf8");
-    if (f === "kid-hayes.html" || f === "kid-harris.html") now = boyFaceOnce(now, f);
+    if (f === "kid-hayes.html" || f === "kid-harris.html") now = world23Once(boyFaceOnce(now, f), f);
     assert.equal(THEME_STRIP(V2D_STRIP(V2H_FOLD(MONEY_FOLD(now)))), THEME_STRIP(V2D_STRIP(V2H_FOLD(MONEY_FOLD(base)))), f + " drifted beyond the theme layer and the face tags");
   }
 });
