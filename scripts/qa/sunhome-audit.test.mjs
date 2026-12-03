@@ -2,6 +2,7 @@
    Renders the real hub face painter, jar painter, pebble counter, rest pill and idea slots
    against feed fixtures: Ainsley offline / bad / placeholder, boys must progression, no "$". */
 import test from "node:test";
+import { FIT_SKIP, measureFit, assertFits } from "./fit1920.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
@@ -545,6 +546,11 @@ test("living house does not load the Halloween porch or mattes", () => {
   assert.doesNotMatch(lh, /school-names\.js\?v=HALLOWEEN1/);
 });
 
+test("FIT1920PHONE: at a 390 phone the hub is the whole 1920 canvas scaled to fit (Atlas Dec 3, Nov 9 lock)", { skip: FIT_SKIP, timeout: 300000 }, () => {
+  const m = measureFit();
+  assertFits(m.p390, m.wall, "390 phone");
+  assertFits(m.p440, m.wall, "440@3x phone");
+});
 test("wall board stays one 1920x1080 canvas at portrait and phone viewports", { skip: process.env.QA_NO_BROWSER === "1" ? "SKIP QA_NO_BROWSER=1" : false }, async () => {
   const pp = createRequire(import.meta.url)("puppeteer-core");
   const chrome = process.env.CHROME_PATH || process.env.WARDOS_CHROME || "/usr/local/bin/google-chrome";
@@ -613,9 +619,11 @@ test("wall board stays one 1920x1080 canvas at portrait and phone viewports", { 
       assert.equal(Math.round(k.h), 420);
       assert.match(k.bg, /kidtile-/);
     }
+    /* FIT1920PHONE · Atlas ruling Dec 3 2026 (Nov 9 lock): no phone hub layout. A phone gets the same 1920x1080 canvas, scaled. */
     const phone = await measure(390, 844);
-    assert.equal(phone.stageW, 0, "a phone keeps its own layout");
-    assert.equal(phone.stageH, 0);
+    assert.equal(phone.stageW, 1920, "a phone gets the one 1920 canvas, not its own layout");
+    assert.equal(phone.stageH, 1080);
+    assert.ok(phone.bodyW <= 390 + 1, "phone body is the viewport, stage scales");
     const house = await b.newPage();
     await house.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
     await house.goto(base + "/livinghouse/index.html?now=2026-11-08T17:30:00-06:00", { waitUntil: "domcontentloaded", timeout: 60000 });
