@@ -11,6 +11,15 @@
     var x, y;
     if (r && r.left >= 80) { x = r.left - 40; y = r.top + r.height * 0.5; }
     else { x = r ? r.right - 20 : innerWidth - 30; y = r ? r.bottom + 2 : 120; }
+    /* ORBSTAGE1 (Dec 3, r15g) · the orb lives inside the scaled 1920 stage, where position:fixed resolves against the
+       transformed stage, not the viewport: map viewport px into stage px so 2560 (scale 1.333) never throws it past the right edge.
+       At 1920 the stage scale is 1 and its origin is 0,0, so the wall position is unchanged. */
+    var cb = orb.parentElement;
+    while (cb && cb !== document.documentElement && getComputedStyle(cb).transform === "none") cb = cb.parentElement;
+    if (cb && cb !== document.documentElement && cb.offsetWidth) {
+      var cr = cb.getBoundingClientRect(), sc = cr.width / cb.offsetWidth || 1;
+      x = (x - cr.left) / sc; y = (y - cr.top) / sc;
+    }
     orb.style.setProperty("--orb-x", Math.round(x) + "px");
     orb.style.setProperty("--orb-y", Math.round(y) + "px");
   }

@@ -360,3 +360,13 @@ html body .roster-plate.roster-empty .roster-title:empty {
   height: 0 !important;
   background: transparent !important;
 }
+
+/* DADFIT1 (Dec 3, r15g) · when the Dad seat carries a face with rows (next leave + up to two more), the stage grows upward
+   from its 16px bottom anchor instead of clipping at 140/160px: max 300px keeps it under the Dad label (label ends ~98px down a 420px tile). */
+html body .tile.dan [data-dad-stage]:has(.kf-rows) {
+  height: auto !important;
+  min-height: 140px !important;
+  max-height: 300px !important;
+  top: auto !important;
+  bottom: 16px !important;
+}
