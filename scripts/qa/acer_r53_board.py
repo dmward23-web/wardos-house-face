@@ -1,4 +1,4 @@
-"""Unpaired banner, uniform letterbox, and a Home tap after scale."""
+"""Unpaired banner, the 1920x1080 board canvas (letterbox scoped to 1920, Dan Nov 11), and a sub-page Home tap."""
 import json
 import os
 import threading
@@ -190,52 +190,66 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "paired-offline-1920.png"))
     ctx.close()
 
-    ctx = browser.new_context(viewport={"width": 1366, "height": 768}, device_scale_factor=1)
+    # Atlas Dec 3 ruling 1A: the Home tap is checked on a sub-page at 1920 (the hub is home), and the
+    # letterbox check is scoped to 1920x1080 at DPR 1 under Dan's Nov 11 ruling. Both still fail on a break.
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
     page = ctx.new_page()
     page.add_init_script("localStorage.setItem('wardos-lights-proxy-token','wall-key-wall-key-01');")
-    page.goto(base + "sheet-index.html?now=2026-11-15T12:30:00-06:00", wait_until="domcontentloaded", timeout=20000)
-    page.wait_for_timeout(1500)
-    paired = banner_state(page)
-    assert not paired["shown"], paired
+    page.goto(base + "sheet-pack.html?now=2026-11-15T12:30:00-06:00", wait_until="domcontentloaded", timeout=20000)
+    page.wait_for_selector("a.wardos-home, a.hub-home", state="visible", timeout=8000)
+    page.wait_for_timeout(800)
     hit = page.evaluate("""() => {
-      const a = document.querySelector('a.hub-home, a.wardos-home');
+      const a = document.querySelector('a.wardos-home, a.hub-home');
       const r = a.getBoundingClientRect();
       const x = r.x + r.width / 2, y = r.y + r.height / 2;
       const el = document.elementFromPoint(x, y);
       const home = el && el.closest ? el.closest('a.hub-home, a.wardos-home') : null;
-      return { ok: !!home, label: home ? home.getAttribute('aria-label') : '', tag: el && el.tagName };
+      return { ok: !!home, x: x, y: y, w: r.width, h: r.height, href: home ? home.getAttribute('href') : '', tag: el && el.tagName };
     }""")
-    assert hit["ok"], hit
-    page.screenshot(path=str(OUT / "letterbox-1366.png"))
+    assert hit["ok"], ("Home tap is covered on sheet-pack at 1920", hit)
+    assert hit["w"] >= 64 and hit["h"] >= 64, ("Home tap target under 64px", hit)
+    page.mouse.click(hit["x"], hit["y"])
+    page.wait_for_url("**/sheet-index.html*", timeout=8000)
+    page.screenshot(path=str(OUT / "home-tap-1920.png"))
     ctx.close()
 
     bad = []
-    for w, h in ((1024, 576), (1024, 768), (1280, 1024), (1366, 768), (1536, 864), (2560, 1440)):
-        s = min(w / 1920, h / 1080)
-        ox = (w - 1920 * s) / 2
-        oy = (h - 1080 * s) / 2
-        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
-        page = ctx.new_page()
-        page.goto(base + "sheet-index.html?now=2026-11-15T12:30:00-06:00", wait_until="domcontentloaded", timeout=20000)
-        page.wait_for_timeout(800)
-        got = page.evaluate(BOXES, SEL)
-        scroll = page.evaluate("""() => ({
-          sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
-          cw: document.documentElement.clientWidth, ch: document.documentElement.clientHeight
-        })""")
-        if scroll["sw"] > scroll["cw"] + 1 or scroll["sh"] > scroll["ch"] + 1:
-            bad.append("scroll %dx%d %s" % (w, h, json.dumps(scroll)))
-        if (w, h) in ((1280, 1024), (1024, 768)):
-            page.screenshot(path=str(OUT / ("letterbox-%dx%d.png" % (w, h))))
-        for key, b0 in ref.items():
-            b = got.get(key)
-            if not b:
-                bad.append("missing %s at %dx%d" % (key, w, h))
-                continue
-            for part, exp in (("x", ox + b0["x"] * s), ("y", oy + b0["y"] * s), ("w", b0["w"] * s), ("h", b0["h"] * s)):
-                if abs(b[part] - exp) > 1:
-                    bad.append("%s %s at %dx%d got %.1f want %.1f" % (key, part, w, h, b[part], exp))
-        ctx.close()
+    ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+    page = ctx.new_page()
+    page.goto(base + "sheet-index.html?now=2026-11-15T12:30:00-06:00", wait_until="domcontentloaded", timeout=20000)
+    page.wait_for_timeout(1200)
+    lb = page.evaluate("""(sel) => {
+      const d = document.documentElement;
+      const st = document.querySelector('.wardos-stage');
+      const r = st ? st.getBoundingClientRect() : null;
+      const out = [];
+      for (const s of sel) {
+        const el = document.querySelector(s);
+        if (!el) { out.push('missing ' + s); continue; }
+        const b = el.getBoundingClientRect();
+        if (b.width < 1 || b.height < 1) continue; /* hidden on the hub (e.g. .hub-home); presence is checked against the ref below */
+        if (b.left < -0.5 || b.top < -0.5 || b.right > 1920.5 || b.bottom > 1080.5) out.push('off-canvas ' + s + ' ' + JSON.stringify([b.left, b.top, b.right, b.bottom]));
+      }
+      return { sw: d.scrollWidth, sh: d.scrollHeight, cw: d.clientWidth, ch: d.clientHeight,
+               stage: r ? [r.x, r.y, r.width, r.height] : null, out: out };
+    }""", SEL)
+    if lb["sw"] > lb["cw"] + 1 or lb["sh"] > lb["ch"] + 1:
+        bad.append("scroll 1920x1080 %s" % json.dumps(lb))
+    st = lb["stage"]
+    if st is None or any(abs(v - e) > 1 for v, e in zip(st, (0, 0, 1920, 1080))):
+        bad.append("stage is not the full 1920x1080 canvas at scale 1: %s" % json.dumps(st))
+    bad += lb["out"]
+    got = page.evaluate(BOXES, SEL)
+    for key, b0 in ref.items():
+        b = got.get(key)
+        if not b:
+            bad.append("missing %s at 1920x1080" % key)
+            continue
+        for part in ("x", "y", "w", "h"):
+            if abs(b[part] - b0[part]) > 1:
+                bad.append("%s %s at 1920x1080 got %.1f want %.1f" % (key, part, b[part], b0[part]))
+    page.screenshot(path=str(OUT / "letterbox-1920.png"))
+    ctx.close()
     if bad:
         raise SystemExit("layout\\n" + "\\n".join(bad[:30]))
 os._exit(0)

@@ -41,7 +41,10 @@ test("r53b2 one offline message, a labeled music card, the day hero plate, and b
   assert.match(js, /data-pair-banner/);
   assert.match(js, /show \? OFFLINE_LINE : ""/);
   assert.match(overlay, /phase === "night" \? "night" : phase === "dusk" \? "dusk" : "day"/);
-  assert.match(proof, /\(1024, 768\), \(1280, 1024\)/);
+  /* Atlas Dec 3 ruling 1A: Home tap on a sub-page at 1920; letterbox scoped to 1920x1080 (Dan, Nov 11). */
+  assert.match(proof, /sheet-pack\.html\?now=[\s\S]*Home tap is covered[\s\S]*wait_for_url\("\*\*\/sheet-index\.html\*"/);
+  assert.match(proof, /stage is not the full 1920x1080 canvas/);
+  assert.match(proof, /off-canvas /);
   assert.match(proof, /OFFLINE not in body/);
   assert.match(proof, /Music offline/);
 });
