@@ -765,7 +765,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
       (man.layers || []).forEach(function (layer) {
         orients.forEach(function (orient) {
           var urls = book.urlFor ? book.urlFor(world, layer.id, orient, layer.standin) : [layer.standin];
-          if (wallView() && orient === "landscape") urls = ["assets/ori/" + world + "/wall-900x864/" + layer.id + ".webp"].concat(urls);
+          if (wallView() && orient === "landscape") urls = ["assets/ori/" + world + "/wall-900x864/" + layer.id + ".webp?v=WORLD23"].concat(urls);
           jobs.push(loadFirst(urls).then(function (im) {
             plates[world][orient][layer.id] = im;
             if (orient === "portrait" || (lean() && !plates[world][layer.id])) plates[world][layer.id] = im;

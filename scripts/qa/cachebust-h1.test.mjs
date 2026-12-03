@@ -82,7 +82,10 @@ const STALE = [
   ["house-hub-tiles-bind.js", "MERGE1C"],
   ["house-sensi-ctl.js", "HUBPIN1"],
   ["house-sensi.js", "ADULTCUT1"],
-  ["mercury-run.js", "ORI2"]
+  ["mercury-run.js", "ORI2"],
+  /* WORLD23 · r15e/r15f art (Hayes skies, Dad grove) needs new asset tokens, so the four files that carry them move off their old page tokens */
+  ["art/world-manifest.js", "KIDWEEKLY1"], ["kid-world.js", "SUNHOME3"],
+  ["ori/plates/painted/manifest.js", "ORIHOME18"], ["ori/plates/painted/manifest.js", "SPOTIFY2"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
