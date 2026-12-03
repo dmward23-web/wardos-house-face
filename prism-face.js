@@ -74,6 +74,17 @@
       var old = host.querySelector(".saves-plus");
       if (old) old.click();
     };
+    /* KIDJAR2 (Atlas ruling A, Dec 2) · on the wall stage the "+" stays hidden, so the whole jar card is the one saves tap:
+       it opens the saves list, which is read-only on stage (no text box). Off stage the card does nothing new. */
+    if (!(document.body && document.body.getAttribute("data-kid") === "ainsley")) {
+      el.setAttribute("data-jar-opens-saves", "");
+      el.onclick = function (e) {
+        if (!document.documentElement.hasAttribute("data-wardos-stage")) return;
+        if (e && e.target && e.target.closest && e.target.closest(".prism-jar-plus")) return;
+        var bar = document.querySelector("[data-saves-bar]");
+        if (bar) bar.click();
+      };
+    }
   }
   function run() {
     snapMusts();

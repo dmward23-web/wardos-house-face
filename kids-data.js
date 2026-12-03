@@ -373,10 +373,17 @@
     return html;
   }
   function placeWeekCue() {
-    if (dowIndexFromIso(DAY_ISO) !== 5 || document.querySelector("body > .week-ahead")) return;
+    if (dowIndexFromIso(DAY_ISO) !== 5 || document.querySelector("body > .week-ahead, .panel .cheer .week-ahead")) return;
     var hold = document.createElement("div");
     hold.innerHTML = weekAheadLine();
     var cue = hold.firstChild;
+    /* WEEKCUE1 (Dec 2): on the chores wall the Friday cue joins the cheer card. Top 8 px sat inside the 48 px safe area. */
+    var cheer = document.querySelector(".panel .cheer");
+    if (cheer && !cheer.querySelector(".week-ahead")) {
+      cue.style.cssText = "display:block;margin:0;padding:0;font-size:24px;line-height:28px;color:#ffe08a";
+      cheer.appendChild(cue);
+      return;
+    }
     cue.style.cssText = "position:fixed;left:800px;top:8px;height:32px;line-height:32px;font-size:24px;background:#101820;color:#f4efe6;padding:0 12px;margin:0";
     if (document.body) document.body.appendChild(cue);
   }

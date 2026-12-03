@@ -230,8 +230,10 @@
     var items = list(kidId);
     var toward = bankToward(kidId);
     var rows;
+    /* KIDJAR2 · the wall stage has no keyboard: the list is read-only there (no "+ Add", no tap-+ hint) */
+    var onStage = document.documentElement.hasAttribute("data-wardos-stage");
     if (!items.length) {
-      rows = '<div class="saves-list-empty">No saves yet — tap +</div>';
+      rows = '<div class="saves-list-empty">' + (onStage ? "No saves yet" : "No saves yet — tap +") + "</div>";
     } else {
       rows = items.map(function (it) {
         var meta = it.need > 0
@@ -249,12 +251,15 @@
     openOverlay(
       '<div class="saves-sheet-title">Saves</div>' +
         '<div class="saves-list-scroll">' + rows + "</div>" +
-        '<button type="button" class="saves-list-add" data-saves-list-add>+ Add</button>',
+        (onStage ? '<button type="button" class="saves-list-add" data-saves-list-done>Done</button>' : '<button type="button" class="saves-list-add" data-saves-list-add>+ Add</button>'),
       function (ov) {
-        ov.querySelector("[data-saves-list-add]").addEventListener("click", function () {
+        var add = ov.querySelector("[data-saves-list-add]");
+        if (add) add.addEventListener("click", function () {
           closeOverlays();
           openAddSheet(kidId);
         });
+        var done = ov.querySelector("[data-saves-list-done]");
+        if (done) done.addEventListener("click", function () { closeOverlays(); });
         ov.querySelector(".saves-list-scroll").addEventListener("click", function (e) {
           var del = e.target.closest("[data-save-del]");
           var row = e.target.closest(".saves-list-row");

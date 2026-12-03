@@ -26,9 +26,12 @@ const TILE_RULES = [];
     if (url) TILE_RULES.push({ sel: m[1], url });
   }
 }
-function tileUrl(phase, id) {
+function tileUrl(phase, id, theme) {
   const hits = TILE_RULES.filter((r) => {
     if (!new RegExp("\\.tile\\." + id + "\\b").test(r.sel)) return false;
+    /* DECHUB1 (Dec 2): honour the month-theme attribute like the browser does, so December-only tile rules never stand in for November */
+    const mt = r.sel.match(/\[data-month-theme="([^"]+)"\]/);
+    if (mt && mt[1] !== String(theme || "")) return false;
     const attr = r.sel.match(/\[data-nov-phase="([^"]+)"\]/);
     return attr ? attr[1] === phase : true;
   });
@@ -76,7 +79,7 @@ function boot(iso) {
   vm.runInContext(OVERLAY, ctx, { filename: "month-overlay.js" });
   sunPhase = ctx.WardSunPhase;
   const phase = attrs["data-nov-phase"];
-  for (const el of people) el.style.backgroundImage = 'url("' + tileUrl(phase, el.id) + '")';
+  for (const el of people) el.style.backgroundImage = 'url("' + tileUrl(phase, el.id, attrs["data-month-theme"]) + '")';
   const tileSrcs = people.map((el) => (el.style.backgroundImage.match(/url\("([^"]+)"\)/) || [])[1] || "");
   const nightTile = (src) => /-night/.test(src);
   const tiles = tileSrcs.length === 4 && tileSrcs.every(nightTile) ? "night" : tileSrcs.length === 4 && tileSrcs.every((src) => src && !nightTile(src)) ? "day" : "mixed:" + tileSrcs.join(",");

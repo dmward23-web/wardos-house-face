@@ -247,6 +247,10 @@ test("r30 the open saves sheet keeps one shared home that a real tap can reach",
   assert.equal(r.status, 0, (r.stderr || "").slice(-800) + (r.stdout || "").slice(-400));
   const row = JSON.parse(r.stdout.trim().split("\n").pop());
   assert.equal(row.modal, true, JSON.stringify(row));
+  /* KIDJAR2 (Atlas ruling A, Dec 2 2026: KIDJAR1 stands on stage) · the stage "+" is hidden, the jar card opens the list, no text box */
+  assert.equal(row.stage, true, "kid-hayes at 1920x1080 must be on the wall stage " + JSON.stringify(row));
+  assert.equal(row.plusVisible, false, "the jar + must stay hidden on stage " + JSON.stringify(row));
+  assert.equal(row.inputs, 0, "the stage saves sheet must have no text box " + JSON.stringify(row));
   assert.equal(row.shared, 1, JSON.stringify(row.homes));
   const home = row.home;
   assert.ok(home.left >= 48 && home.top >= 48, JSON.stringify(home));

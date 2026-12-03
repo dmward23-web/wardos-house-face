@@ -42,6 +42,10 @@ PROBE = r"""() => {
   const br = bar ? bar.getBoundingClientRect() : null;
   return {
     modal: !!document.querySelector(".saves-overlay"),
+    /* KIDJAR2 (Atlas ruling A, Dec 2) · on stage the "+" stays hidden and the open sheet has no text box */
+    stage: document.documentElement.hasAttribute("data-wardos-stage"),
+    plusVisible: [...document.querySelectorAll(".prism-jar-plus, [data-saves-plus]")].some((el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.display !== "none" && cs.visibility !== "hidden"; }),
+    inputs: document.querySelectorAll(".saves-overlay input, .saves-overlay textarea, .saves-overlay [contenteditable]").length,
     shared: shared.length,
     home: primary,
     extras,
@@ -70,7 +74,7 @@ def main():
         page.goto(base + "kid-hayes.html", wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(900)
         bar = page.evaluate("""() => {
-          const pick = [...document.querySelectorAll(".prism-jar-plus, [data-saves-bar], [data-saves-plus]")].find((el) => {
+          const pick = [...document.querySelectorAll(".prism-jar-plus, [data-saves-bar], [data-saves-plus], .prism-jar[data-jar-opens-saves]")].find((el) => {
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);
             return r.width > 8 && r.height > 8 && cs.display !== "none" && cs.visibility !== "hidden";
@@ -91,7 +95,7 @@ def main():
             hop.goto(base + "kid-hayes.html", wait_until="domcontentloaded", timeout=30000)
             hop.wait_for_timeout(700)
             again = hop.evaluate("""() => {
-              const pick = [...document.querySelectorAll(".prism-jar-plus, [data-saves-bar], [data-saves-plus]")].find((el) => {
+              const pick = [...document.querySelectorAll(".prism-jar-plus, [data-saves-bar], [data-saves-plus], .prism-jar[data-jar-opens-saves]")].find((el) => {
                 const r = el.getBoundingClientRect();
                 return r.width > 8 && getComputedStyle(el).display !== "none";
               });

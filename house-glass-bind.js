@@ -83,7 +83,10 @@
     var grid = document.querySelector(".month-grid");
     if (!grid) return;
     var gy = +(grid.getAttribute("data-year") || 2026), gm = +(grid.getAttribute("data-month") || 9);
-    var t = isoParts(ctIso(Date.now()));
+    /* TODAYPIN1 (Dec 2): TODAY follows the same clock as the page (HouseScene.now honours ?now=), so a pinned review render never marks the box's real date. */
+    var nowMs = Date.now();
+    try { if (global.HouseScene && typeof HouseScene.now === "function") nowMs = HouseScene.now().getTime(); } catch (eN) { nowMs = Date.now(); }
+    var t = isoParts(ctIso(nowMs));
     grid.querySelectorAll(".day.today").forEach(function (c) {
       c.classList.remove("today");
       var tag = c.querySelector(".day-tag");

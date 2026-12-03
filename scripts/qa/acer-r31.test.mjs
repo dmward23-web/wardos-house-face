@@ -113,7 +113,9 @@ test("r59 one shared home is 96px, inside the safe edge, hit-testable, and a tap
   }
 });
 
-test("r33 chore icons are 64 and day circles stay inside the card", SKIP, () => {
+/* CHORES64 (Atlas ruling B, Dec 2 2026): the icon moved onto the title line, so it must sit above the circles,
+   and the day circles are the full 64 px with 16 px gaps. The equal-clearance check stays (icon left edge vs last circle right edge). */
+test("r33 chore icons are 64 on the title line and day circles are 64 with 16 gaps inside the card", SKIP, () => {
   for (const [name, set] of [["folded", data.r33.chores.folded], ["more", data.r33.chores.more]]) {
     assert.ok(set.rows.length >= 3, name + " " + JSON.stringify(set.cols));
     for (const row of set.rows) {
@@ -125,12 +127,17 @@ test("r33 chore icons are 64 and day circles stay inside the card", SKIP, () => 
       const rightClear = row.card.r - row.days[row.days.length - 1].r;
       assert.ok(rightClear >= 12, name + " right " + rightClear);
       assert.ok(Math.abs(leftClear - rightClear) <= 4, name + " clearance " + leftClear + " / " + rightClear);
+      assert.ok(row.icon.b <= row.days[0].y + 0.5, name + " icon must sit on the title line above the circles " + JSON.stringify({ icon: row.icon, day: row.days[0] }));
+      for (let di = 1; di < row.days.length; di++) {
+        const g = row.days[di].x - row.days[di - 1].r;
+        assert.ok(Math.abs(g - 16) <= 1, name + " day gap " + g);
+      }
       const size = row.days[0].w;
       for (const day of row.days) {
         assert.ok(inside(day, row.card), name + " circle outside " + JSON.stringify({ day, card: row.card }));
         assert.ok(Math.abs(day.w - day.h) <= 1, name + " not round " + JSON.stringify(day));
         assert.ok(Math.abs(day.w - size) <= 1, name + " unequal " + JSON.stringify(day));
-        assert.ok(day.w >= 40, name + " circle too small " + day.w);
+        assert.ok(day.w >= 63.5, name + " circle under 64 " + day.w);
         assert.ok(parseFloat(day.rad) >= day.w / 2 - 1, name + " radius " + day.rad);
       }
     }

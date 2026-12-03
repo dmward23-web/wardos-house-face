@@ -40,7 +40,8 @@ test("DAYBLANK1 the Day card keeps a stop instead of the word Today", { skip: br
   const o = data();
   for (const key of ["day1530", "day2030"]) {
     assert.doesNotMatch(o[key], /\bToday\b/, key + " " + o[key]);
-    assert.match(o[key], /\d:\d{2}|Clear tonight/, key + " " + o[key]);
+    assert.match(o[key], /\d:\d{2}|Nothing next/, key + " " + o[key]); /* DAYEMPTY1: same strength, new empty wording */
+    assert.doesNotMatch(o[key], /Clear tonight/, key + " " + o[key]);
   }
   assert.match(o.day1530, /Pizza|6:21|5:30/, o.day1530);
 });

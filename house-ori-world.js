@@ -57,6 +57,11 @@
     FORCE_CSS = /(?:\?|&)ori-css=1(?:&|$)/.test(location.search);
   } catch (e) {}
   if (CAPTURE) document.documentElement.classList.add("ori-capture");
+  /* DECWORLD1 (Prism, Dec 2): in December the boards sit on the December plate (bg-wall-dec-<phase>, DECCOVER1),
+     never the grove forest. The hub keeps its own window art. The world is not mounted and its CSS forest stays hidden. */
+  var DEC_PLATE = false;
+  try { DEC_PLATE = !HOME && !!(window.HouseScene && HouseScene.plates && /bg-wall-dec-/.test((HouseScene.plates() || {}).wall || "")); } catch (eDP) { DEC_PLATE = false; }
+  if (DEC_PLATE) document.documentElement.classList.add("ori-dec-plate");
 
   var host = document.createElement("div");
   host.id = "ori-world";
@@ -87,12 +92,16 @@
   for (var i = 0; i < 18; i++) motes.appendChild(document.createElement("i"));
   document.body.insertBefore(fallback, document.body.firstChild);
   document.body.insertBefore(host, document.body.firstChild);
+  if (DEC_PLATE) {
+    host.style.setProperty("display", "none", "important");
+    fallback.style.setProperty("display", "none", "important");
+  }
 
   var world = null;
   var O = window.OriScene;
   /* The phone shows cover-fit painted plates. WebGL's tall crop left a black edge. */
   function mountWorld() {
-    if (phoneLayout || FORCE_CSS || !O || !O.World) return;
+    if (DEC_PLATE || phoneLayout || FORCE_CSS || !O || !O.World) return;
     try {
       world = new O.World(host, {
         plates: "ori/plates/",

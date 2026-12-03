@@ -756,7 +756,11 @@
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
 
     if (todayEl) {
-      if (strip && strip._stale) {
+      /* BOOTCLEAR1 (Dec 2): the boot paint has no calendar yet, so it claims nothing ("Clear" before the feed is a false empty).
+         data-today-ready marks the first paint that came from the feed or the stale gate. */
+      if (strip && strip._boot) todayEl.removeAttribute("data-today-ready");
+      else todayEl.setAttribute("data-today-ready", strip && strip._stale ? "stale" : "feed");
+      if (strip && (strip._stale || strip._boot)) {
         todayEl.innerHTML = "";   /* CLEAR1: the hero says All clear once */
       } else if (!today.length) {
         todayEl.innerHTML = '<li class="leaveby-empty">Clear · nothing left today</li>';
@@ -776,7 +780,9 @@
         : "Tomorrow";
     }
     if (tmrEl) {
-      if (strip && strip._stale) {
+      if (strip && strip._boot) {
+        tmrEl.innerHTML = "";   /* BOOTCLEAR1 */
+      } else if (strip && strip._stale) {
         tmrEl.innerHTML = '<li class="leaveby-empty">Nothing yet</li>';
       } else if (!tmr.items || !tmr.items.length) {
         tmrEl.innerHTML = '<li class="leaveby-empty">Clear on glass</li>';
@@ -1036,7 +1042,9 @@
     /* time is already big on the left · drop echoed "leave 5:40 · 6:00" / "· 8:25" tails and Free/HOLD chrome */
     out = out.replace(/\s*·\s*leave\s+\d{1,2}:\d{2}.*$/i, "")
       .replace(/^Free\s*[·—-]\s*/i, "")
-      .replace(/\s*·\s*HOLD\b.*$/i, "");
+      .replace(/\s*·\s*HOLD\b.*$/i, "")
+      /* DAYTIME1 (Prism, Dec 2): the big time already shows, so drop an echoed "· 8:28" clock tail */
+      .replace(/\s*·\s*\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?\s*$/i, "");
     return out || s;
   }
 
@@ -1124,7 +1132,8 @@
     }
     html += "</div>";
     if (!stops.length) {
-      html += '<div class="lb-day-stop is-next"><span class="lb-day-t">Clear</span><span class="lb-day-what">Clear tonight</span></div>';
+      /* DAYEMPTY1 (Atlas fix 6, Dec 2): the Day card's empty state reads "Nothing next", never blank and never "Clear Clear tonight". */
+      html += '<div class="lb-day-stop is-next lb-day-empty"><span class="lb-day-what">Nothing next</span></div>';
     }
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
     html += '<div class="lb-day-tmr"><b>' + esc(tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow") + "</b>";

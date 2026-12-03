@@ -1164,3 +1164,14 @@ art/cinema/xmas-2026/xmas-hero-loop-1920x1080-25s.mp4
 art/cinema/xmas-2026/xmas-hero-plate-1920x1080-ungraded.png
 # window-pane-alpha 41280f2f (Prism pane mask, Nov 23 2026: black and white shapes only, opened by Wright on the box)
 art/cinema/xmas-2026/window-pane-alpha-1920x1080.png
+# DECHUB1 (Prism December hub slots, Dec 2 2026: painted snow-village hub windows and person tiles; HARRISNIGHT1 is a crop of the shipped night wall; opened by Wright on the box)
+assets/month-theme/december/hub/hub-window-dusk-900x864.webp
+assets/month-theme/december/hub/hub-window-frost-900x864.webp
+assets/month-theme/december/hub/hub-window-night-900x864.webp
+assets/month-theme/december/hub/kidtile-ainsley-438x420.webp
+assets/month-theme/december/hub/kidtile-dad-438x420.webp
+assets/month-theme/december/hub/kidtile-harris-438x420.webp
+assets/month-theme/december/hub/kidtile-harris-night-438x420.webp
+assets/month-theme/december/hub/kidtile-hayes-438x420.webp
+# MARK1 (Dec 2 2026: the WardOS wordmark at 1x 256x64, Lanczos from tracked wardos-mark.png)
+wardos-mark-256x64.png

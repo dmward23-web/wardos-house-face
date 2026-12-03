@@ -127,6 +127,8 @@
       pack.wall = file;
       pack.phone = file;
       pack.coverPhase = sun;
+      /* DECHUB1: December hub window is Prism's snow village, never the November window. */
+      pack.hub = "assets/month-theme/december/hub/hub-window-" + (sun === "night" || sun === "dusk" ? sun : "frost") + "-900x864.webp";
     }
     return pack;
   }

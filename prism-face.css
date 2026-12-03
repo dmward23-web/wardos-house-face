@@ -1659,3 +1659,6 @@ html:not(#hf-wall-off) body.lights-offline #lights-offline-say {
 
 /* HUBCHIP1 · "Radar" fits its 64px chip at 24px (was 65 > 62 and clipped) */
 html body .leaveby .leaveby-chip { letter-spacing: -0.02em !important; }
+
+/* KIDJAR2 · the stage jar card is a tap that opens the saves list */
+html[data-wardos-stage] body .prism-jar[data-jar-opens-saves] { cursor: pointer; }

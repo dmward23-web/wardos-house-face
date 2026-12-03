@@ -1091,6 +1091,12 @@
 <script id="prism-face-js" src="prism-face.js"></script>
 <style id="pass1-r2-month-wall">
 @media (min-width: 1400px) {
+  /* MONTHFIT1 · shorter rows early in the month: compact item lines so a day keeps 2-3 items before "+N more" */
+  html:not(#hf-wall-off) body .panel .month-grid.mf-tight .day .blocks { gap: 2px !important; }
+  html:not(#hf-wall-off) body .panel .month-grid.mf-tight .day .blk { padding: 2px 8px !important; line-height: 1.15 !important; }
+  html:not(#hf-wall-off) body .panel .month-grid.mf-tight .day { padding-top: 4px !important; padding-bottom: 4px !important; }
+  html:not(#hf-wall-off) body .panel .month-grid.mf-tight .day .blk { padding-top: 1px !important; padding-bottom: 1px !important; }
+  html:not(#hf-wall-off) body .panel .month-grid.mf-tight .day .blk.more { padding: 0 8px !important; line-height: 1 !important; }
   html body .panel.panel {
     overflow: visible !important; max-height: none !important; height: auto !important;
   }
@@ -1109,10 +1115,68 @@
       el.style.setProperty("max-height", "none", "important");
     });
   }
-  fitMonth();
-  window.addEventListener("load", fitMonth);
-  [400, 1600, 3200].forEach(function (ms) { window.setTimeout(fitMonth, ms); });
+  /* MONTHFIT1 (Dec 2 2026) · early in a month (Dec 1-5 for example) no week is past yet, so all 5-6 weeks show and the
+     150 px rows ran to y=1148 on the 1920x1080 wall. Rows now share the room down to the y=1032 safe line, and a day that
+     can't hold its items folds the extra ones into its "+N more" line (the day still opens Today for all of them). */
+  var fitting = false;
+  function fitWeeks() {
+    if (!window.matchMedia("(min-width: 1400px)").matches) return;
+    var grid = document.querySelector(".month-grid");
+    if (!grid || fitting) return;
+    var days = [].slice.call(grid.querySelectorAll(".day")).filter(function (d) { return getComputedStyle(d).display !== "none"; });
+    if (!days.length) return;
+    fitting = true;
+    try {
+      var weeks = Math.ceil(days.length / 7);
+      var gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      var top = grid.getBoundingClientRect().top;
+      var rowH = Math.floor((1032 - top - gap * (weeks - 1)) / weeks);
+      if (rowH >= 150) { grid.style.removeProperty("grid-auto-rows"); grid.classList.remove("mf-tight"); return; }
+      rowH = Math.max(96, rowH);
+      grid.classList.add("mf-tight");
+      grid.style.setProperty("grid-auto-rows", rowH + "px", "important");
+      days.forEach(function (d) {
+        d.style.setProperty("overflow", "hidden", "important");
+        var box = d.querySelector(".blocks");
+        if (!box) return;
+        var more = box.querySelector(".blk.more");
+        var base = more ? (parseInt(more.getAttribute("data-fit-base") || more.textContent.replace(/[^0-9]/g, ""), 10) || 0) : 0;
+        if (more) more.setAttribute("data-fit-base", String(base));
+        var items = [].slice.call(box.querySelectorAll(".blk:not(.more)"));
+        items.forEach(function (b) { b.style.removeProperty("display"); });
+        var hidden = 0;
+        function setMore() {
+          var n = base + hidden;
+          if (!n) { if (more && !base) more.remove(); return; }
+          if (!more) { more = document.createElement("div"); more.className = "blk more"; more.setAttribute("data-fit-base", "0"); box.appendChild(more); }
+          more.textContent = "+" + n + " more";
+        }
+        for (var i = items.length - 1; i >= 0 && d.scrollHeight > d.clientHeight + 1; i--) {
+          items[i].style.setProperty("display", "none", "important");
+          hidden += 1;
+          setMore();
+        }
+      });
+    } finally { fitting = false; }
+  }
+  function fitAll() { fitMonth(); fitWeeks(); }
+  fitAll();
+  window.addEventListener("load", fitAll);
+  window.addEventListener("resize", fitAll);
+  [400, 1600, 3200].forEach(function (ms) { window.setTimeout(fitAll, ms); });
+  var mg = document.querySelector(".month-grid");
+  if (mg && window.MutationObserver) new MutationObserver(function () { if (!fitting) window.requestAnimationFrame(fitWeeks); }).observe(mg, { childList: true });
 })();
 </script>
+<!-- MARK1 (Atlas item 7, Dec 2): the WardOS mark is locked chrome on the hub and Month; top bar, inside the 48 px safe area, never tappable. -->
+<img id="wardos-mark" class="wardos-mark-chrome" src="wardos-mark-256x64.png" width="256" height="64" alt="WardOS" style="position:fixed;left:1180px;top:56px;width:256px;height:64px;pointer-events:none;z-index:45;margin:0;padding:0;border:0" data-chrome="MARK1">
+<style>/* MONTHCHIP1 (Atlas item 8, Dec 2): Month chips wear the kid colors (the kid-chip hues: Ainsley #8a6394, Hayes #3f8b71, Harris #42679a, shared wheat #c4b49a per Prism; slate retired, it reads as Harris blue) on dark glass.
+   heat-v3's generic .blk glass had flattened every chip to grey. */
+html body .month-grid .day .blk.ain:not(.more){background:rgba(138,99,148,.42)!important;border:1px solid rgba(138,99,148,.9)!important;border-left:5px solid #b48cc0!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .month-grid .day .blk.hay:not(.more){background:rgba(63,139,113,.42)!important;border:1px solid rgba(63,139,113,.9)!important;border-left:5px solid #6cc4a2!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .month-grid .day .blk.har:not(.more){background:rgba(66,103,154,.45)!important;border:1px solid rgba(66,103,154,.9)!important;border-left:5px solid #7fa6dc!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .month-grid .day .blk.shr:not(.more),html body .month-grid .day .blk.dan:not(.more){background:rgba(196,180,154,.30)!important;border:1px solid rgba(196,180,154,.7)!important;border-left:5px solid #c4b49a!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html:not(#hf-glass-off) body .panel .legend .leg.shr i,html body .legend .leg.shr i{background:#c4b49a!important;border-color:#c4b49a!important}
+</style>
 </body>
 </html>

@@ -572,7 +572,12 @@
     this.cam = { x: new Spring(0, 7, 0.95), y: new Spring(0, 7, 0.95) }; this.ptr = null;
     this.zoom = new Spring(1, 16, 0.9); this.scroll = new Spring(0, 9, 0.92); this.scrollMax = o.scrollWidth || 0;
     this.objects = []; this.fx = []; this.sparks = []; this.btns = {};
-    try { if (this.cfg.renderer === "canvas") throw new Error("canvas requested"); this.S = new Scene(this.cv, { preserve: !!o.preserve, alpha: o.alpha != null ? !!o.alpha : host.getAttribute("data-ori-alpha") === "1" }); }
+    try { if (this.cfg.renderer === "canvas") throw new Error("canvas requested"); this.S = new Scene(this.cv, { preserve: !!o.preserve, alpha: o.alpha != null ? !!o.alpha : host.getAttribute("data-ori-alpha") === "1" }); 
+      /* ORISOFT1 (Dec 2, after SOFTGL1 in night/scene.html): a software rasterizer (SwiftShader / llvmpipe, i.e. the headless test box) blocks the page for ~0.7 s per frame.
+         There the scene draws at low resolution and a few frames a second. A real GPU never matches, so the wall is unchanged. ?gl=soft keeps the full scene (review captures). */
+      try { var gx = this.S.gl, di = gx.getExtension("WEBGL_debug_renderer_info"), rn = String(di ? gx.getParameter(di.UNMASKED_RENDERER_WEBGL) : gx.getParameter(gx.RENDERER) || "");
+        this.softGL = /swiftshader|llvmpipe|softpipe|software/i.test(rn) && !/(?:\?|&)gl=soft(?:&|$)/.test(location.search || ""); } catch (eSG) { this.softGL = false; }
+      if (this.softGL) { try { host.setAttribute("data-ori-softgl", "1"); } catch (eSG2) {} } }
     catch (e) { this.S = null; this.fallback(String(e && e.message || e)); return; }
     this.S.onLost = function () { self.fallback("context lost"); };
     if (o.icons !== false) this.S.loadIcons(glyphAtlas());
@@ -597,7 +602,7 @@
   WP.layoutName = function () { var r = this.host.getBoundingClientRect(), a = r.width / Math.max(1, r.height); return this.o.pickLayout ? this.o.pickLayout(a, this) : (a < 0.8 ? "phone" : "single"); };
   WP.resize = function () {
     if (!this.S) return; var r = this.host.getBoundingClientRect(), dpr = Math.min(this.cfg.dprMax, global.devicePixelRatio || 1);
-    var rs = dpr * (this.saver ? 0.7 : 1) * (this.cfg.renderScale || 1);
+    var rs = dpr * (this.saver ? 0.7 : 1) * (this.cfg.renderScale || 1) * (this.softGL ? 0.35 : 1);
     this.cssW = Math.max(2, r.width); this.cssH = Math.max(2, r.height); this.rs = rs;
     this.S.size(this.cssW * rs, this.cssH * rs); this.cv.style.width = this.cssW + "px"; this.cv.style.height = this.cssH + "px";
     var ln = this.layoutName(); if (ln !== this.lname) { this.lname = ln; this.B = this.layouts[ln]; if (this.platesReady) this.loadPlates(); if (this.onLayout) this.onLayout(ln); }
@@ -665,7 +670,7 @@
   WP.kick = function (force) { var self = this; if (force) this.dirty = true; if (this.raf || !this.S) return; this.raf = global.requestAnimationFrame(function () { self.raf = 0; self.tick(); }); };
   WP.tick = function () {
     if (!this.S || this.S.lost || this.dead || this.paused) return; if (document.hidden) return;
-    var t = now(), cap = this.saver ? this.cfg.saverFps : this.cfg.fpsCap, red = this.reduced();
+    var t = now(), cap = this.softGL ? 2 : this.saver ? this.cfg.saverFps : this.cfg.fpsCap, red = this.reduced();
     if (!red && this.last && t - this.last < 1 / cap - 0.004) { this.kick(); return; }
     var dt = this.last ? clamp(t - this.last, 0, 0.05) : 1 / 60; this.frameGap = this.last ? (t - this.last) : 0; this.last = t;
     var busy = red && (this.dirty || this.trans);

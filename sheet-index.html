@@ -4121,6 +4121,13 @@ animation:atlasPulse 2.4s ease-in-out infinite;}
 [data-nov-phase="night"] .tile.hayes, [data-nov-phase="night"] .kid-flip.hayes { background-image: url("month-theme/hub/kidtile-hayes-night-438x420.webp") !important; }
 [data-nov-phase="night"] .tile.harris, [data-nov-phase="night"] .kid-flip.harris { background-image: url("month-theme/hub/kidtile-harris-night-438x420.webp") !important; }
 [data-nov-phase="night"] .tile.dan { background-image: url("month-theme/hub/kidtile-dad-night-438x420.webp") !important; background-repeat: no-repeat !important; background-size: 438px 420px !important; background-position: left top !important; }
+/* DECHUB1 (Prism, Dec 2): December person tiles = the snow-village slots, one per person for every phase; beats the November phase rules above. */
+html[data-month-theme="12"] .tile.ainsley, html[data-month-theme="12"] .kid-flip.ainsley { background-image: url("assets/month-theme/december/hub/kidtile-ainsley-438x420.webp") !important; }
+html[data-month-theme="12"] .tile.hayes, html[data-month-theme="12"] .kid-flip.hayes { background-image: url("assets/month-theme/december/hub/kidtile-hayes-438x420.webp") !important; }
+html[data-month-theme="12"] .tile.harris, html[data-month-theme="12"] .kid-flip.harris { background-image: url("assets/month-theme/december/hub/kidtile-harris-438x420.webp") !important; }
+/* HARRISNIGHT1 (Prism, Dec 2): December night Harris tile, crop of the shipped night wall, 1x */
+html[data-month-theme="12"][data-nov-phase="night"] .tile.harris, html[data-month-theme="12"][data-nov-phase="night"] .kid-flip.harris { background-image: url("assets/month-theme/december/hub/kidtile-harris-night-438x420.webp") !important; }
+html[data-month-theme="12"] .tile.dan { background-image: url("assets/month-theme/december/hub/kidtile-dad-438x420.webp") !important; }
 .hub-home {
   position: absolute; z-index: 30; left: 14px; top: calc(12px + env(safe-area-inset-top));
   width: 44px; height: 44px; border-radius: 50%;
@@ -4303,7 +4310,7 @@ html body .pf-flag--pair { display: none !important; }
  <a href="sheet-win.html">Trips</a>
  </nav>
 
- <figure class="hub-window" aria-hidden="true"><img src="month-theme/november/hub-window-night-900x864.webp" width="900" height="864" alt=""></figure>
+ <figure class="hub-window" aria-hidden="true"><img width="900" height="864" alt=""><script>/* DECHUB1: pick the real month's window before first paint, so December never fetches November art. */(function(){var i=document.currentScript&&document.currentScript.previousElementSibling;if(!i)return;var s="month-theme/november/hub-window-night-900x864.webp";try{if(window.HouseScene&&HouseScene.plates)s=HouseScene.plates().hub||s;}catch(e){}i.setAttribute("src",s);})();</script></figure>
 
  <section class="who-up" data-who-up="1" aria-label="Who's up next">
  <div class="who-up-accent" aria-hidden="true"></div>
@@ -4660,5 +4667,7 @@ html[data-wardos-stage]:not(#hf-wall-off) body .leaveby-switch {
 </style>
 <script src="hub-compose.js?v=ACERFIX1"></script>
 <script id="prism-face-js" src="prism-face.js"></script>
+<!-- MARK1 (Atlas item 7, Dec 2): the WardOS mark is locked chrome on the hub and Month; top bar, inside the 48 px safe area, never tappable. -->
+<img id="wardos-mark" class="wardos-mark-chrome" src="wardos-mark-256x64.png" width="256" height="64" alt="WardOS" style="position:fixed;left:1180px;top:56px;width:256px;height:64px;pointer-events:none;z-index:45;margin:0;padding:0;border:0" data-chrome="MARK1">
 </body>
 </html>

@@ -161,7 +161,11 @@
         if (fig.setAttribute) fig.setAttribute("data-sun-phase", phase);
         var img = fig.querySelector("img");
         if (!img) { img = document.createElement("img"); img.alt = ""; img.width = 900; img.height = 864; fig.appendChild(img); }
-        var hub = "month-theme/november/hub-window-" + winPhase + "-900x864.webp";
+        /* DECHUB1: follow the real month, never a November hardcode. */
+        var isDec = document.documentElement.getAttribute("data-month-theme") === "12";
+        var hub = isDec
+          ? "assets/month-theme/december/hub/hub-window-" + (winPhase === "day" ? "frost" : winPhase) + "-900x864.webp"
+          : "month-theme/november/hub-window-" + winPhase + "-900x864.webp";
         var cur = img.getAttribute ? img.getAttribute("src") : img.src;
         if (cur !== hub) img.src = hub;
       }
@@ -205,6 +209,8 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 
   function mountCoat(sp) {
+    /* DECHUB1: mark the month at once so first paint already uses the December tiles; the coat layer can wait for its host, the art can't. */
+    document.documentElement.setAttribute("data-month-theme", sp.id === "december" ? "12" : "11");
     function place(L) {
       var kw = document.querySelector(".kw-canvas"), fr = document.querySelector("iframe.night52-scene"), fx = document.getElementById("fx");
       var mode = kw ? "kid" : fr ? "scene" : "board";
@@ -230,7 +236,10 @@
           fig.setAttribute("data-sun-phase", phase);
           var img = fig.querySelector("img");
           if (!img) { img = document.createElement("img"); img.alt = ""; img.width = 900; img.height = 864; fig.appendChild(img); }
-          var hub = "month-theme/november/hub-window-" + winPhase + "-900x864.webp";
+          /* DECHUB1 (Prism, Dec 2): December hub window = the snow-village porch slots (frost by day, dusk, night). Never November art in December. */
+          var hub = sp.id === "december"
+            ? "assets/month-theme/december/hub/hub-window-" + (winPhase === "day" ? "frost" : winPhase) + "-900x864.webp"
+            : "month-theme/november/hub-window-" + winPhase + "-900x864.webp";
           if (img.getAttribute("src") !== hub) img.setAttribute("src", hub);
         }
         document.querySelectorAll(".tile").forEach(function (el) { if (el && el.setAttribute) el.setAttribute("data-sun-phase", phase); });

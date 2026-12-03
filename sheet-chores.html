@@ -1419,12 +1419,14 @@ document.addEventListener("DOMContentLoaded", function () {
       var iconW = 64;
       var dayGap = 16;
       var side = 12;
-      var circle = Math.floor((content - side * 2 - iconW - dayGap * 7) / 7);
-      if (!(circle > 0)) circle = 1;
       var wall = window.matchMedia && window.matchMedia("(min-width: 1400px)").matches;
-      var labelH = 32;
+      /* CHORES64 (Atlas ruling B, Dec 2 2026) · on the wall the chore icon moves onto the title line,
+         so the seven day circles get the full card width: 64 px circles with 16 px gaps. Off-wall layout unchanged. */
+      var circle = wall ? Math.min(64, Math.floor((content - side * 2 - dayGap * 6) / 7)) : Math.floor((content - side * 2 - iconW - dayGap * 7) / 7);
+      if (!(circle > 0)) circle = 1;
+      var labelH = wall ? iconW : 32;
       if (wall && col.getAttribute("data-show-all") !== "1") {
-        var cardNeed = labelH + 8 + circle;
+        var cardNeed = labelH + (wall ? 0 : 8) + circle;
         var fit = 0;
         var used = 0;
         for (var fi = 0; fi < cards.length; fi++) {
@@ -1437,7 +1439,7 @@ document.addEventListener("DOMContentLoaded", function () {
         showAll = false;
       }
       var daysW = circle * 7 + dayGap * 6;
-      var spare = content - iconW - dayGap - daysW;
+      var spare = wall ? (content - daysW) : (content - iconW - dayGap - daysW);
       if (spare < side * 2) spare = side * 2;
       var left = Math.floor(spare / 2);
       var mid = dayGap;
@@ -1457,16 +1459,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (wallPaging) ensureChoreWeekTaps(card);
         if (!wallPaging) card.style.setProperty("display", "grid", "important");
-        card.style.setProperty("grid-template-columns", left + "px " + iconW + "px " + mid + "px " + daysW + "px " + right + "px", "important");
+        card.style.setProperty("grid-template-columns", wall ? (left + "px 0px 0px " + daysW + "px " + right + "px") : (left + "px " + iconW + "px " + mid + "px " + daysW + "px " + right + "px"), "important");
         card.style.setProperty("grid-template-rows", (wall ? (labelH + "px " + circle + "px") : (Math.max(64, rowH) + "px")), "important");
         card.style.setProperty("column-gap", "0", "important");
-        card.style.setProperty("row-gap", "4px", "important");
+        card.style.setProperty("row-gap", wall ? "0px" : "4px", "important");
         card.style.setProperty("align-content", "center", "important");
         card.style.setProperty("width", "100%", "important");
         card.style.setProperty("position", "relative", "important");
         card.style.setProperty("align-items", "center", "important");
         card.style.setProperty("box-sizing", "border-box", "important");
-          var cardH = wall ? (labelH + 8 + circle) : Math.max(64, rowH);
+          var cardH = wall ? (labelH + circle) : Math.max(64, rowH);
           card.style.setProperty("height", cardH + "px", "important");
           card.style.setProperty("min-height", cardH + "px", "important");
           card.style.setProperty("max-height", cardH + "px", "important");
@@ -1475,8 +1477,8 @@ document.addEventListener("DOMContentLoaded", function () {
         card.style.setProperty("margin", "0", "important");
         var ico = card.querySelector(".chore-ico");
         if (ico) {
-          ico.style.setProperty("grid-column", "2", "important");
-          ico.style.setProperty("grid-row", wall ? "1 / 3" : "1", "important");
+          ico.style.setProperty("grid-column", wall ? "4" : "2", "important");
+          ico.style.setProperty("grid-row", "1", "important");
           ico.style.setProperty("align-self", "center", "important");
           ico.style.setProperty("width", iconW + "px", "important");
           ico.style.setProperty("height", iconW + "px", "important");
@@ -1484,7 +1486,7 @@ document.addEventListener("DOMContentLoaded", function () {
           ico.style.setProperty("min-height", iconW + "px", "important");
           ico.style.setProperty("max-width", iconW + "px", "important");
           ico.style.setProperty("max-height", iconW + "px", "important");
-          ico.style.setProperty("justify-self", "center", "important");
+          ico.style.setProperty("justify-self", wall ? "start" : "center", "important");
           ico.style.setProperty("align-self", "center", "important");
           ico.style.setProperty("overflow", "visible", "important");
           var svg = ico.querySelector("svg");
@@ -1506,7 +1508,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (what) {
           what.style.setProperty("grid-column", "4", "important");
           what.style.setProperty("grid-row", "1", "important");
-          what.style.setProperty("align-self", wall ? "end" : "center", "important");
+          what.style.setProperty("align-self", "center", "important");
           what.style.setProperty("z-index", "auto", "important");
           what.style.setProperty("pointer-events", "none", "important");
           if (wall) {
@@ -1519,7 +1521,10 @@ document.addEventListener("DOMContentLoaded", function () {
           }
           what.style.setProperty("justify-self", "start", "important");
           what.style.setProperty("width", "100%", "important");
-          what.style.setProperty("padding-left", "0", "important");
+          what.style.setProperty("padding-left", wall ? (iconW + dayGap) + "px" : "0", "important");
+          if (wall) what.style.setProperty("box-sizing", "border-box", "important");
+          if (wall) what.style.setProperty("padding-right", (48 + dayGap) + "px", "important");
+          if (wall) what.style.setProperty("text-overflow", "ellipsis", "important");
           what.style.setProperty("font-size", "24px", "important");
           what.style.setProperty("margin", "0", "important");
           what.style.setProperty("white-space", "nowrap", "important");
@@ -1562,14 +1567,15 @@ document.addEventListener("DOMContentLoaded", function () {
         var ring = card.querySelector(".ring");
         if (ring) {
           ring.style.setProperty("display", "flex", "important");
-          ring.style.setProperty("grid-column", "1", "important");
-          ring.style.setProperty("grid-row", wall ? "1 / 3" : "1", "important");
+          /* CHORES64 · on the wall the ring sits at the right end of the title line; it used to overlap the icon or the Sa circle */
+          ring.style.setProperty("grid-column", wall ? "4" : "1", "important");
+          ring.style.setProperty("grid-row", "1", "important");
           ring.style.setProperty("width", "48px", "important");
           ring.style.setProperty("height", "48px", "important");
           ring.style.setProperty("min-width", "48px", "important");
           ring.style.setProperty("min-height", "48px", "important");
           ring.style.setProperty("align-self", "center", "important");
-          ring.style.setProperty("justify-self", "start", "important");
+          ring.style.setProperty("justify-self", wall ? "end" : "start", "important");
         }
         var hint = card.querySelector(".hint");
         if (hint) hint.style.setProperty("display", "none", "important");

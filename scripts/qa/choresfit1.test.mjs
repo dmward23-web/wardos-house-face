@@ -32,8 +32,11 @@ test("R3 chores rows end above the more chip and every day-tap hits at centre, t
   }
   const hayes = cols.find((c) => /Hayes/.test(c.name));
   const harris = cols.find((c) => /Harris/.test(c.name));
-  assert.equal(hayes.chip, "+4 more", JSON.stringify(hayes));
-  assert.equal(harris.chip, "+4 more", JSON.stringify(harris));
+  /* CHORES64 (Atlas ruling B, Dec 2 2026): 64 px circles make each card taller (64 title line + 64 circles = 128 px, no row gap),
+     so page 1 holds 5 of the 10 fixture cards instead of 6. The pin moves from +4 to +5; rows on page 1 must still be at least 5. */
+  assert.ok(hayes.rows >= 5 && harris.rows >= 5, "page 1 rows " + hayes.rows + " / " + harris.rows);
+  assert.equal(hayes.chip, "+5 more", JSON.stringify(hayes));
+  assert.equal(harris.chip, "+5 more", JSON.stringify(harris));
 });
 
 test("R3 chores pages cover every card once, and +K is the cards not on page 1", SKIP, () => {
