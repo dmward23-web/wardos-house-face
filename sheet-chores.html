@@ -1520,14 +1520,23 @@ document.addEventListener("DOMContentLoaded", function () {
             what.style.setProperty("-webkit-text-fill-color", "#f4efe6", "important");
           }
           what.style.setProperty("justify-self", "start", "important");
-          what.style.setProperty("width", "100%", "important");
+          /* RINGCLEAR1 (Dec 3): on the wall the title box stops before the ring, so the ring never sits on the text box */
+          what.style.setProperty("width", wall ? "calc(100% - " + (48 + dayGap) + "px)" : "100%", "important");
           what.style.setProperty("padding-left", wall ? (iconW + dayGap) + "px" : "0", "important");
           if (wall) what.style.setProperty("box-sizing", "border-box", "important");
-          if (wall) what.style.setProperty("padding-right", (48 + dayGap) + "px", "important");
+          if (wall) what.style.setProperty("padding-right", "0", "important");
           if (wall) what.style.setProperty("text-overflow", "ellipsis", "important");
           what.style.setProperty("font-size", "24px", "important");
           what.style.setProperty("margin", "0", "important");
           what.style.setProperty("white-space", "nowrap", "important");
+          if (wall) {
+            /* TITLEWRAP1 (Dec 3): a long wall title wraps to a second 28px line inside the 64px row instead of clipping */
+            what.style.setProperty("white-space", "normal", "important");
+            what.style.setProperty("line-height", "28px", "important");
+            what.style.setProperty("display", "flex", "important");
+            what.style.setProperty("align-items", "center", "important");
+            what.style.setProperty("overflow-wrap", "anywhere", "important");
+          }
           if (!wall) {
             what.style.setProperty("line-height", "24px", "important");
             what.style.setProperty("height", "24px", "important");

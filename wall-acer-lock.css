@@ -9,6 +9,7 @@ html[data-month-theme] body:not([data-kid-world]) {
   overflow: hidden !important;
   background-color: #07080b !important;
   background-image: none !important;
+  background-size: auto !important; /* BODYAUTO1 (Dec 3): the body paints no image, so month-overlay cover never applies a runtime resize */
 }
 html body .wardos-stage,
 html body .panel.panel {
