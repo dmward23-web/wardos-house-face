@@ -119,6 +119,9 @@ test("Acer wall spec report lists asset dimensions and does not resize them", { 
   assert.equal(layout.panel.h, 1080);
   assert.equal(layout.scroll, 1080);
   assert.equal(layout.bg, "auto");
+  /* Atlas 2a-B (Dec 3): every launcher button hit box is >= 64x64 and is its own tap target. */
+  assert.ok(layout.icon.n >= 1, "no launcher buttons measured " + JSON.stringify(layout.icon));
+  assert.ok(layout.icon.allHit, "a launcher button is covered " + JSON.stringify(layout.icon));
   assert.ok(layout.icon.w >= 64 && layout.icon.h >= 64, JSON.stringify(layout.icon));
   const slot = (name, x, y, w, h) => {
     const b = layout.slots[name];
@@ -136,7 +139,8 @@ test("Acer wall spec report lists asset dimensions and does not resize them", { 
   assert.equal(layout.windowImg.cssW, 900);
   assert.equal(layout.windowImg.cssH, 864);
   assert.match(layout.kidArt, /kidtile-ainsley-438x420\.webp/);
-  assert.match(layout.dadArt, /kidtile-dad\.webp/);
+  /* Atlas 2b (Dec 3): the probe is date-pinned to Dec 4 and accepts the dated December dad tile. */
+  assert.match(layout.dadArt, /month-theme\/december\/hub\/kidtile-dad-438x420\.webp/);
   assert.deepEqual(report.pendingArt, []);
   /* The event band is 140px and sits on the tile's bottom border. */
   assert.equal(layout.dadStage.h, 140);

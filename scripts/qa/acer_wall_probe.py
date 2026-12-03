@@ -10,7 +10,9 @@ class Q(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-base = "http://127.0.0.1:%d/sheet-index.html" % srv.server_address[1]
+# WALLSPEC date pin (Atlas ruling 2b, Dec 3): measure the launch-day December set, not the box clock.
+NOW = os.environ.get("WALLSPEC_NOW", "2026-12-04T12:30:00-06:00")
+base = "http://127.0.0.1:%d/sheet-index.html?now=%s" % (srv.server_address[1], NOW)
 PROBE = """() => {
   const panel = document.querySelector('.panel');
   const pr = panel.getBoundingClientRect();
@@ -44,16 +46,21 @@ PROBE = """() => {
     const r = el.getBoundingClientRect();
     if (r.width < 64 || r.height < 64) smallHit.push({ t: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height) });
   }
-  /* WALLSPEC icon re-point (Atlas ruling A, Dec 3): the hub hides its Home key by design, so the icon probe reads the first hub launcher glyph */
-  const home = document.querySelector('.hub-launch a svg, .hub-launch a img');
-  const hr = home ? home.getBoundingClientRect() : { width: 0, height: 0 };
+  /* WALLSPEC launcher (Atlas ruling 2a-B, Dec 3): the 64px floor is the tap target, the whole labeled launcher
+     button, not its glyph. Measure every visible launcher button's hit box and keep the smallest. */
+  const launch = [...document.querySelectorAll('.hub-launch a, .hub-launch button')].filter(vis).map(el => {
+    const r = el.getBoundingClientRect();
+    const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { t: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height), hit: !!(at && el.contains(at)) };
+  });
+  const minW = launch.length ? Math.min(...launch.map(l => l.w)) : 0, minH = launch.length ? Math.min(...launch.map(l => l.h)) : 0;
   const bg = getComputedStyle(document.body).backgroundSize;
   return {
     panel: { w: Math.round(pr.width), h: Math.round(pr.height), pad: cs.paddingTop, colGap: cs.columnGap, cols: cs.gridTemplateColumns },
     scroll: document.documentElement.scrollHeight,
     tiles, slots: { header: box('header.hdr'), window: box('.hub-window'), ainsley: box('.tile.ainsley'), hayes: box('.tile.hayes'), harris: box('.tile.harris'), dad: box('.tile.dan') },
     smallText, safe: safe.slice(0, 30), smallHit: smallHit.slice(0, 40), bg,
-    icon: { w: Math.round(hr.width), h: Math.round(hr.height) },
+    icon: { w: minW, h: minH, n: launch.length, allHit: launch.every(l => l.hit), launch },
     windowImg: (() => { const img = document.querySelector('.hub-window img'); if (!img) return null; const r = img.getBoundingClientRect();
       return { src: img.getAttribute('src'), naturalW: img.naturalWidth, naturalH: img.naturalHeight, cssW: Math.round(r.width), cssH: Math.round(r.height) }; })(),
     kidArt: getComputedStyle(document.querySelector('.tile.ainsley')).backgroundImage,
