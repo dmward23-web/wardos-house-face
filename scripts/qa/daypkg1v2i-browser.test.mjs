@@ -42,6 +42,8 @@ test("DAYPKG1 v2i browser: sheet-allowance weekly figure reads '" + D + "N wk' (
 for (const page of ["kid-hayes", "sheet-chores"]) test("DAYPKG1 v2i browser: midnight rollover on " + page + " within 30 s (fake clock 23:59:40 CT)", SKIP, () => {
   const o = run("midnight", page);
   assert.ok(o.state.fresh, JSON.stringify(o.state));
+  /* Atlas Dec 3 ruling 3: secondsAfterMidnight is the fresh= stamp the product wrote, minus midnight. */
+  assert.match(o.state.reloadedTo, /[?&]fresh=\d+/, JSON.stringify(o.state));
   assert.ok(o.state.secondsAfterMidnight != null && o.state.secondsAfterMidnight >= 0 && o.state.secondsAfterMidnight <= 30, JSON.stringify(o.state));
 });
 for (const page of ["kid-hayes", "kid-harris", "sheet-chores", "sheet-allowance"]) test("DAYPKG1 v2i browser: header / Home tap on " + page + " lands on sheet-index", SKIP, () => {

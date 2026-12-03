@@ -107,7 +107,13 @@ with sync_playwright() as p:
                     try: landed = pg.evaluate("Date.now()")
                     except Exception: landed = None
                     break
-            out["state"] = {"reloadedTo": pg.url.replace(base, ""), "secondsAfterMidnight": None if landed is None else round((landed - mid) / 1000, 1), "fresh": "fresh=" in pg.url}
+            # Atlas Dec 3 ruling 3: measure from the fresh= stamp the product wrote at reload time (its own Date.now()),
+            # not from Date.now() after the reloaded page finishes loading (a slow box load inflated that to 150 s).
+            import re as _re
+            mstamp = _re.search(r"[?&]fresh=(\d+)", pg.url)
+            stamp = int(mstamp.group(1)) if mstamp else None
+            out["state"] = {"reloadedTo": pg.url.replace(base, ""), "secondsAfterMidnight": None if stamp is None else round((stamp - mid) / 1000, 1),
+                            "landedAfterMidnight": None if landed is None else round((landed - mid) / 1000, 1), "fresh": stamp is not None}
         else:
             pg.clock.install(time=NOW)
             pg.goto(base + "/" + page + ".html" + q, wait_until="load", timeout=120000)
