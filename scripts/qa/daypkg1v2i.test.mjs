@@ -152,10 +152,12 @@ test("DAYPKG1 v2i guard (b): order in source: carry copy (blind move) before the
   assert.match(s, /var LEDGER_PURGE_FROM = Date\.parse\("2026-11-06T00:00:00-06:00"\);/);
 });
 
-/* Pin is 510a193b's private-feed.js (hash16 576921a0d706ca06). The three intended changes inside those bytes:
-   law() fails closed; R53AR feed retry with status on error; data-pair-banner 401 flag. */
-test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes, untouched", () => {
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "576921a0d706ca06");
+/* Pin was 510a193b's private-feed.js (hash16 576921a0d706ca06). The three intended changes inside those bytes:
+   law() fails closed; R53AR feed retry with status on error; data-pair-banner 401 flag.
+   Re-pinned in 0010 (Atlas F4): PFCHIP1 wall-scales the pairing chip on staged boards and removes the unreachable status chip
+   (its max-width:700 phone placement), nothing else. */
+test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, untouched otherwise", () => {
+  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "476d147f0d62953e");
 });
 
 function feedBox(fetchImpl) {

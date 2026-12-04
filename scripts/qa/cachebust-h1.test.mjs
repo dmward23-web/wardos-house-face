@@ -32,6 +32,7 @@ const STALE = [
   ["night/night-host.css", "MERGE1C"],
   ["private-feed.js", "CAMREST2"],
   ["private-feed.js", "FOLLOWUP6"],
+  ["private-feed.js", "R53AR1"], /* PFCHIP1 (0010) · the pairing chip moved into the stage and the dead status chip left */
   ["school-names.js", "SCHOOLNAMES1"],
   /* H1P2D3 · wg-assets changed in the range after the kid pages' LIVEWX2B and the hub's HALLOWEEN1; the delta-3 files move off their old tokens */
   ["wg-assets.js", "LIVEWX2B"],

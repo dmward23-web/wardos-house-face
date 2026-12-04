@@ -47,6 +47,31 @@ const OUTBOUND_AUTH_RE = new RegExp([
    the loopback stand-in for https://dmward23-web.github.io/wardos-house-face/). Non-house targets that must stay: none. */
 const OFFSITE_ALLOW = [];
 
+/* CLOSURE18 (0010): the kid-reachable closure measured at 440, 1280 and 1920 on 4011179b was 17 pages. WALLSEED1 restores
+   wall.html (house-home.js homeFile(): the Home of every wall session since 6ba6e7a06; fe6936fb dropped it with no cut law)
+   as a crawl seed, so the exact closure is 18. */
+const CLOSURE18 = ["kid-ainsley", "kid-harris", "kid-hayes", "mercury-run", "month", "sheet-chores", "sheet-google-home", "sheet-groceries",
+  "sheet-index", "sheet-lights", "sheet-load-day", "sheet-pack", "sheet-spotify", "sheet-today", "sheet-us", "sheet-weekend", "sheet-win", "wall"].map((n) => n + ".html");
+/* CLOSURE_DROPS (0010, Atlas F1): every page in the 4557b0d2 kid closure (27 at 1280, wall.html seeded) that is not in
+   CLOSURE18, with the base edge that reached it, the commit that cut that edge, and the cut law that commit cites.
+   cut "" = no cut law traced: listed for Atlas, not restored (Atlas 8:36 PM Dec 3). */
+const CLOSURE_DROPS = [
+  ["sheet-status", "footer chips on 13 boards", "0b8bb553f 2026-11-17 (6d755adf6 for sheet-lights)", "dev status page off family screens (0b8bb553f: footer chips no longer open the dev status page)"],
+  ["month-chat", "sheet-status only", "0b8bb553f", "follows sheet-status"],
+  ["sheet-gallery-hero", "sheet-status only", "0b8bb553f", "follows sheet-status"],
+  ["sheet-gallery", "sheet-status, sheet-gallery-hero", "0b8bb553f", "follows sheet-status"],
+  ["sheet-dinner", "sheet-status, sheet-gallery", "0b8bb553f", "follows sheet-status"],
+  ["sheet-countdowns", "sheet-gallery only", "0b8bb553f", "follows sheet-status"],
+  ["sheet-desk-gate", "sheet-status, sheet-gallery, sheet-us card", "76c7f1e0f 2026-11-17 (sheet-us card, house-links .desk-note rule)", ""],
+  ["nest-webrtc", "sheet-google-home camera tap (house-nest.js)", "76c7f1e0f 2026-11-17", ""],
+  ["index", "kid-world.js door (index.html#from=)", "de8978125 2026-11-11 (door retargeted to sheet-index.html)", ""],
+].map(([page, via, commit, cut]) => ({ page: page + ".html", via, commit, cut }));
+test("CLOSURE_DROPS static: the drop list and CLOSURE18 are disjoint, cover the 4557b0d2 closure, and untraced drops are flagged", () => {
+  const base27 = [...CLOSURE18, ...CLOSURE_DROPS.map((d) => d.page)].sort();
+  assert.equal(new Set(base27).size, 27, "18 kept + 9 dropped = the 27-page 4557b0d2 closure");
+  for (const d of CLOSURE_DROPS) assert.ok(!CLOSURE18.includes(d.page), d.page + " is both kept and dropped");
+  assert.deepEqual(CLOSURE_DROPS.filter((d) => !d.cut).map((d) => d.page), ["sheet-desk-gate.html", "nest-webrtc.html", "index.html"]);
+});
 /* One viewport per file. Two viewports in this file miss the suite's 240s file cap. */
 /* CRAWL1920 (0009, Alfred final-aa23 partial 2): the wall lane. The crawl ran only at 440 and 1280, never at the 1920 canvas
    the kids actually touch; CRAWL_ONLY=1920 runs the same asserts (outbound sign-in / authorize hrefs included) at 1920x1080. */
@@ -59,14 +84,17 @@ for (const [w, h] of SIZES) {
     const o = JSON.parse(r.stdout.trim().split("\n").pop());
     if (process.env.V2J_CRAWL_OUT_DIR) { try { fs.writeFileSync(path.join(process.env.V2J_CRAWL_OUT_DIR, "crawl-" + w + ".json"), JSON.stringify(o)); } catch (e) {} } /* ADULTCUT2: crawl tables for the gate request */
     const names = Object.keys(o.pages);
-    assert.ok(o.count >= 26, "closure " + o.count + ": " + names.join(","));
+    /* CLOSURE18 (0010, Alfred 0009 P1 / Atlas F1): the closure is the exact measured set, not a floor. The drops since
+       4557b0d2 are listed with their cut in CLOSURE_DROPS; a page that appears or disappears turns this RED. */
+    assert.deepEqual([...names].sort(), CLOSURE18, "closure " + o.count + ": " + names.join(","));
+    assert.equal(o.count, CLOSURE18.length, "closure count");
     assert.ok(names.includes("sheet-groceries.html"), "groceries reached");
     assert.deepEqual(o.dad_edges, [], "no kid page links a Dad page");
     for (const b of BOARDS) assert.ok((o.edges[b] || []).includes("sheet-index.html"), b + " reaches sheet-index: " + JSON.stringify(o.edges[b]));
     assert.ok(!("mint200" in o.api), "mint never 200");
     /* DESKCUT1 (Atlas): no kid-reachable page links to, opens, navigates or sets location to any wardos-desk-face host */
     assert.deepEqual(o.desk, [], "wardos-desk-face hits " + JSON.stringify(o.desk));
-    assert.ok(o.desk_checks.links > 0 && o.desk_checks.navs > 0 && o.desk_checks.markup_pages >= 26, "desk checks ran: " + JSON.stringify(o.desk_checks));
+    assert.ok(o.desk_checks.links > 0 && o.desk_checks.navs > 0 && o.desk_checks.markup_pages === CLOSURE18.length, "desk checks ran: " + JSON.stringify(o.desk_checks));
     /* ADULTCUT1 (Atlas): no dev, admin, billing or account surface in any href, window.open, navigation, request or markup */
     assert.equal(o.adult_re, ADULT_DENY_RE.source, "crawl applied the test's denylist");
     assert.deepEqual(o.adult, [], "adult-surface hits " + JSON.stringify(o.adult));
@@ -83,7 +111,7 @@ for (const [w, h] of SIZES) {
        HouseSpotify.setup() call on a kid page refuses (dad_only), sends nothing and stores nothing */
     assert.deepEqual(o.spotify_cred, [], "Spotify credential field / save path on a kid page " + JSON.stringify(o.spotify_cred));
     assert.deepEqual(o.spotify_setup_requests, [], "a kid page POSTed /api/spotify/setup " + JSON.stringify(o.spotify_setup_requests));
-    assert.ok(o.spotify_checks.pages >= 26 && o.spotify_checks.probes >= 2, "Spotify checks ran: " + JSON.stringify(o.spotify_checks));
+    assert.ok(o.spotify_checks.pages === CLOSURE18.length && o.spotify_checks.probes >= 2, "Spotify checks ran: " + JSON.stringify(o.spotify_checks));
     assert.ok(!names.includes("sheet-spotify-setup.html"), "the Spotify setup sheet is not kid-reachable");
     /* positive controls (Dad pages, own context): the read sentinels and the DOM hooks see '$' on sheet-allowance, and CRED
        sees the Client ID field on sheet-spotify-setup, so the zeros above are real zeros */
@@ -100,13 +128,16 @@ for (const [w, h] of SIZES) {
 /* ADULTCUT2 (Atlas 9:07) · the two new crawl asserts, shared by the crawl tests above and the c5295884 RED control below:
    0 outbound sign-in / OAuth links and 0 tappable targets off the house origin, in the main crawl AND in the AUTHPROBE pass
    (Spotify mocked at need_auth so its sign-in would show), with the Dad-only control proving the probe sees an authorize nav. */
-function adultcut2Asserts(o, tag) {
+/* LANEGUARD1 (0010) · `closure` is the page count the crawled tree must reach: CLOSURE18 for this tree. The c5295884 RED control
+   crawls its own older tree, whose closure is 27 pages (sheet-status and its gallery pages were still linked then), so it passes
+   27; before 0010 this was a loose >= 26 that the 1920 lane never ran, and the exact count made the control red for the wrong reason. */
+function adultcut2Asserts(o, tag, closure = CLOSURE18.length) {
   assert.equal(o.auth_re, OUTBOUND_AUTH_RE.source, tag + ": crawl applied the test's outbound-auth regex");
   assert.ok(o.tap_checks.targets > 100, tag + ": tappable targets checked " + JSON.stringify(o.tap_checks));
   assert.deepEqual(o.outbound_auth, [], tag + ": outbound sign-in / OAuth targets on kid pages " + JSON.stringify(o.outbound_auth));
   assert.deepEqual(o.offsite, [], tag + ": tappable targets off the house origin " + JSON.stringify(o.offsite));
   const ap = o.authprobe;
-  assert.ok(ap && Object.keys(ap.pages).length >= 26, tag + ": authprobe ran on the closure " + (ap && Object.keys(ap.pages).length));
+  assert.ok(ap && Object.keys(ap.pages).length === closure, tag + ": authprobe ran on the closure " + (ap && Object.keys(ap.pages).length));
   for (const [n, p] of Object.entries(ap.pages)) assert.ok(!p.err, tag + ": authprobe " + n + " " + p.err);
   assert.ok(ap.need_auth_pages.includes("sheet-spotify.html") && ap.need_auth_pages.includes("sheet-index.html"), tag + ": Spotify reached need_auth on the player and the hub " + JSON.stringify(ap.need_auth_pages));
   assert.ok(ap.tap_checks.targets > 100, tag + ": authprobe tappables checked " + JSON.stringify(ap.tap_checks));
@@ -164,7 +195,7 @@ test("SENSICUT static: house-sensi.js carries no connect helper, web login, app-
 const KID_REACHABLE = ["kid-hayes", "kid-harris", "kid-ainsley", "mercury-run", "sheet-index", "index", "month", "month-chat", "sheet-chores",
   "sheet-today", "sheet-lights", "sheet-google-home", "sheet-groceries", "sheet-spotify", "sheet-weekend", "sheet-win", "sheet-status",
   "sheet-us", "sheet-load-day", "sheet-pack", "nest-webrtc", "sheet-desk-gate", "sheet-dinner", "sheet-gallery-hero", "sheet-gallery",
-  "sheet-countdowns"].map((n) => n + ".html");
+  "sheet-countdowns", "wall"].map((n) => n + ".html"); /* WALLSEED1 (0010): wall.html back in the kid-reachable scan set */
 function kidFiles() {
   const files = new Set();
   for (const f of KID_REACHABLE) {
@@ -178,7 +209,7 @@ const DESK_RE = /wardos-desk-face|desk-face|desk-index/i; /* ADULTCUT1 P3 (Alfre
 test("DESKCUT1 static: no kid-reachable page or the local js/css it loads names wardos-desk-face, desk-face or desk-index", () => {
   for (const u of ["https://dmward23-web.github.io/wardos-desk-face/", "desk-face.html", "desk-index.html"]) assert.ok(DESK_RE.test(u), "desk grep bites " + u);
   assert.ok(!DESK_RE.test("sheet-desk-gate.html"), "desk grep spares sheet-desk-gate.html");
-  assert.equal(KID_REACHABLE.length, 26);
+  assert.equal(KID_REACHABLE.length, 27);
   const files = kidFiles();
   assert.ok(files.size > 40, "scanned " + files.size);
   const hits = [];
@@ -249,6 +280,7 @@ test("SPOTCUT static: no Spotify credential field or save path on any kid-reacha
   });
 });
 
+const C5295884_CLOSURE = 27; /* LANEGUARD1: the control tree's own kid closure (crawled 0010 at 1280 and 1920) */
 /* ADULTCUT2 RED control (Atlas 9:07): the SAME crawl and the SAME two asserts, pointed at a c5295884 tree (V2J_AC1_ROOT, made with
    git archive), must go RED, from the kid Connect Spotify button (the sheet-index tile and the sheet-spotify gate). */
 /* CRAWL1920: the RED control also runs on the 1920 lane (CRAWL_ONLY=1920), so the wall lane is proven able to fail. */
@@ -261,7 +293,7 @@ test("ADULTCUT2 RED control @" + CW + ": the same crawl on c5295884 fails the ou
   assert.equal(r.status, 0, "control crawl exit " + r.status + " " + String(r.stderr).slice(-600));
   const o = JSON.parse(r.stdout.trim().split("\n").pop());
   if (process.env.V2J_CONTROL_OUT) { try { fs.writeFileSync(process.env.V2J_CONTROL_OUT, JSON.stringify({ count: o.count, outbound_auth: o.outbound_auth, offsite: o.offsite, authprobe: o.authprobe })); } catch (e) {} }
-  let red = null; try { adultcut2Asserts(o, "c5295884"); } catch (e) { red = e; }
+  let red = null; try { adultcut2Asserts(o, "c5295884", C5295884_CLOSURE); } catch (e) { red = e; }
   assert.ok(red && /outbound sign-in/.test(red.message), "c5295884 goes RED on the outbound sign-in assert: " + (red ? red.message.slice(0, 300) : "it passed"));
   const hits = o.authprobe.outbound_auth;
   assert.ok(hits.some((x) => x[0] === "sheet-spotify.html" && /Connect Spotify/.test(x[1]) && /accounts\.spotify\.com\/authorize/.test(x[2])), "RED from the sheet-spotify Connect Spotify button " + JSON.stringify(hits).slice(0, 600));
