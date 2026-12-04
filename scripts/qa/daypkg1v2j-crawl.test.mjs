@@ -62,7 +62,7 @@ const CLOSURE_DROPS = [
   ["sheet-gallery", "sheet-status, sheet-gallery-hero", "0b8bb553f", "follows sheet-status"],
   ["sheet-dinner", "sheet-status, sheet-gallery", "0b8bb553f", "follows sheet-status"],
   ["sheet-countdowns", "sheet-gallery only", "0b8bb553f", "follows sheet-status"],
-  ["sheet-desk-gate", "sheet-status, sheet-gallery, sheet-us card", "76c7f1e0f 2026-11-17 (sheet-us card, house-links .desk-note rule)", ""],
+  ["sheet-desk-gate", "sheet-status, sheet-gallery, sheet-us card", "76c7f1e0f 2026-11-17 (sheet-us card, house-links .desk-note rule)", "relinked from Dad's seat sheet-dan (DESKLINK1, Dan 3:31 PM Dec 4: RELINK, don't cut); an adult page, out of the kid closure"],
   ["nest-webrtc", "sheet-google-home camera tap (house-nest.js)", "76c7f1e0f 2026-11-17", ""],
   ["index", "kid-world.js door (index.html#from=)", "de8978125 2026-11-11 (door retargeted to sheet-index.html)", ""],
 ].map(([page, via, commit, cut]) => ({ page: page + ".html", via, commit, cut }));
@@ -70,7 +70,7 @@ test("CLOSURE_DROPS static: the drop list and CLOSURE18 are disjoint, cover the 
   const base27 = [...CLOSURE18, ...CLOSURE_DROPS.map((d) => d.page)].sort();
   assert.equal(new Set(base27).size, 27, "18 kept + 9 dropped = the 27-page 4557b0d2 closure");
   for (const d of CLOSURE_DROPS) assert.ok(!CLOSURE18.includes(d.page), d.page + " is both kept and dropped");
-  assert.deepEqual(CLOSURE_DROPS.filter((d) => !d.cut).map((d) => d.page), ["sheet-desk-gate.html", "nest-webrtc.html", "index.html"]);
+  assert.deepEqual(CLOSURE_DROPS.filter((d) => !d.cut).map((d) => d.page), ["nest-webrtc.html", "index.html"]);
 });
 /* One viewport per file. Two viewports in this file miss the suite's 240s file cap. */
 /* CRAWL1920 (0009, Alfred final-aa23 partial 2): the wall lane. The crawl ran only at 440 and 1280, never at the 1920 canvas

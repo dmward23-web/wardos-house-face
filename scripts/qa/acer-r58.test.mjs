@@ -40,7 +40,8 @@ test("r58 no wall route leads to the dev status page", () => {
     if (f === "sheet-status.html" || f === "sheet-desk-gate.html" || f === "nest-webrtc.html") continue;
     const html = read(f);
     assert.equal(html.includes('href="sheet-status.html"'), false, f);
-    assert.equal(html.includes('href="sheet-desk-gate.html"'), false, f);
+    /* DESKLINK1 (0011, Dan 3:31 PM Dec 4: RELINK) · the Desk gate hangs off Dad's own seat only; every other page stays unlinked */
+    assert.equal(html.includes('href="sheet-desk-gate.html"'), f === "sheet-dan.html", f);
     assert.equal(html.includes('href="nest-webrtc.html"'), false, f);
   }
   void pages;

@@ -317,6 +317,22 @@ FS_SCAN = r"""(ctl) => { const SG = new RegExp(%s), BR = new RegExp(%s); const d
 # holding '(?<!' or '(?<=' and otherwise builds the native RegExp (prototype, instanceof and flags unchanged). house-face-law.js
 # then takes MONEY_LB_FALLBACK (MONEY_LB_OK false, asserted). Regex literals are not swapped: the static test proves the four
 # glass files hold no lookbehind literal (a literal would be a parse error on that engine).
+# GOTO2 (0011, Alfred 0010 #2 / Atlas 3:31 PM Dec 4) · every crawl/authprobe/control goto waits for domcontentloaded (not
+# the full load event), then gives the load event up to 20 s more without failing on it, then the caller's own settle wait.
+# A goto timeout on a page is retried ONCE and recorded in GOTO_FLAKES; the same page timing out twice raises, so that page
+# carries err and the lane goes RED. Any other goto error raises at once (no retry).
+GOTO_FLAKES = []
+def goto2(pg, url, tag):
+    for attempt in (1, 2):
+        try:
+            pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+            try: pg.wait_for_load_state("load", timeout=20000)
+            except Exception: GOTO_FLAKES.append([tag, "load-late", attempt])
+            return
+        except Exception as e:
+            if "Timeout" not in type(e).__name__ and "Timeout" not in str(e)[:80]: raise
+            GOTO_FLAKES.append([tag, "goto-timeout", attempt])
+            if attempt == 2: raise
 FS_NOLB = r"""(() => { const R = window.RegExp, LB = /\(\?<[!=]/; window.__fsLbThrows = 0;
   const W = function RegExp(src, fl) { const s = src instanceof R ? src.source : String(src);
     if (LB.test(s)) { window.__fsLbThrows++; throw new SyntaxError("Invalid regular expression: invalid group specifier name"); }
@@ -339,12 +355,12 @@ if MODE in ("facestrip", "facestrip-nolb"):
                 if os.environ.get("FS_NOW"): pg.clock.install(time=fs_ct_now().timestamp())  # FACESTRIP1DATE1 · page 'today' = ctNow
                 rec = {"loaded": False}
                 try:
-                    pg.goto(base + PRE + pgname + "?pfBase=" + base, wait_until="load", timeout=60000); pg.wait_for_timeout(3500)
+                    goto2(pg, base + PRE + pgname + "?pfBase=" + base, "facestrip:" + pgname); pg.wait_for_timeout(3500)
                     rec.update(pg.evaluate(FS_SCAN, FS_CONTROLS)); rec["loaded"] = True
                 except Exception as e: rec["error"] = str(e)[:160]
                 rec["errors"] = errs[:5]; fso["pages"][pgname] = rec; ctx.close()
         finally: b.close()
-    fso["api"] = api; srv.shutdown(); print(json.dumps(fso)); sys.exit(0)
+    fso["api"] = api; fso["goto_flakes"] = GOTO_FLAKES; srv.shutdown(); print(json.dumps(fso)); sys.exit(0)
 cur = {"page": None}
 t0 = time.time()
 with sync_playwright() as p:
@@ -391,7 +407,7 @@ with sync_playwright() as p:
             rec = {"loaded": False}
             try:
                 cap["on"] = False; cur["page"] = pgname
-                pg.goto(base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), wait_until="load", timeout=60000)
+                goto2(pg, base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), "crawl:" + pgname)
                 pg.wait_for_timeout(700)  # suite file cap is 240s; the $ observer is already installed
                 landed = page_of(pg.url); rec["landed"] = landed; rec["loaded"] = True
                 targets = set(pg.evaluate(LINKS))
@@ -495,7 +511,7 @@ with sync_playwright() as p:
             pg = actx.new_page(); pg.on("dialog", lambda d: d.dismiss()); prec = {}
             try:
                 acap["on"] = False; acap["seen"] = []; cur["page"] = "authprobe:" + pgname
-                pg.goto(base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), wait_until="load", timeout=60000)
+                goto2(pg, base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), "authprobe:" + pgname)
                 pg.wait_for_timeout(700)  # suite file cap is 240s; the $ observer is already installed
                 prec["phase"] = pg.evaluate("() => window.HouseSpotify ? HouseSpotify.get().phase : null")
                 if prec["phase"] == "need_auth" and pgname not in ap["need_auth_pages"]: ap["need_auth_pages"].append(pgname)
@@ -554,7 +570,7 @@ with sync_playwright() as p:
             cp = cctx.new_page(); cp.on("dialog", lambda d: d.dismiss()); crec = {}
             try:
                 cur["page"] = "control:" + cname
-                cp.goto(base + PRE + cname + "?pfBase=" + base, wait_until="load", timeout=60000); cp.wait_for_timeout(700)
+                goto2(cp, base + PRE + cname + "?pfBase=" + base, "control:" + cname); cp.wait_for_timeout(700)
                 cst = cp.evaluate(STATE)
                 crec = {"reads": cst["reads"], "dom": len(cst["dom"]), "transient": len(cst["transient"]), "cred": cp.evaluate(CRED)}
                 # offline the Dad page paints no figure, so one '$' text node is appended and the same STATE scan must see it
@@ -571,6 +587,6 @@ with sync_playwright() as p:
     finally:
         b.close()
 srv.shutdown(); srv.server_close()
-out["api"] = api; out["secs"] = round(time.time() - t0, 1); out["closure"] = sorted(out["pages"]); out["count"] = len(out["pages"])
+out["api"] = api; out["goto_flakes"] = GOTO_FLAKES; out["secs"] = round(time.time() - t0, 1); out["closure"] = sorted(out["pages"]); out["count"] = len(out["pages"])
 out["outside"] = out["outside"][:20]; out["outbound_auth"] = out["outbound_auth"][:60]; out["offsite"] = out["offsite"][:60]
 print(json.dumps(out))

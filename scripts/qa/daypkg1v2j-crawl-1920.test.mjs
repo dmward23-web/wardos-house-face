@@ -6,12 +6,13 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { runLane, laneGuard } from "./crawl-lane.mjs";
+import { runLane, laneGuard, CRAWL_LANE_MS } from "./crawl-lane.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const browser = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";
 
-test("DAYPKG1 v2j browser crawl @1920 lane", browser ? { timeout: 260000 } : { skip: "SKIP no playwright (QA_NO_BROWSER)" }, () => {
-  const r = runLane({ root: ROOT, file: "scripts/qa/daypkg1v2j-crawl.test.mjs", pattern: "browser crawl @1920", size: 1920, innerTimeoutMs: 220000, crawl: true });
+/* LANEBUDGET1 (0011): the inner budget is CRAWL_LANE_MS (420 s, Alfred 0010 #3: 1920 took 255 s under load) */
+test("DAYPKG1 v2j browser crawl @1920 lane", browser ? { timeout: CRAWL_LANE_MS + 40000 } : { skip: "SKIP no playwright (QA_NO_BROWSER)" }, () => {
+  const r = runLane({ root: ROOT, file: "scripts/qa/daypkg1v2j-crawl.test.mjs", pattern: "browser crawl @1920", size: 1920, innerTimeoutMs: CRAWL_LANE_MS, crawl: true });
   assert.equal(laneGuard({ tag: "1920 crawl", ...r }), "");
 });

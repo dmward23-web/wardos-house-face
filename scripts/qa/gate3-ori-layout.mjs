@@ -907,13 +907,16 @@ async function main() {
         try {
         await page.goto("http://127.0.0.1:" + PORT + "/" + file, { waitUntil: "domcontentloaded", timeout: 90000 }); await new Promise((r) => setTimeout(r, 3000)); /* HALLOWEEN1 G3LOAD: wall sheet-status/today never fire load */
         await new Promise((r) => setTimeout(r, 3000));
+        /* PFFLAG2 (0011, Alfred 0010 #6 / Atlas 3:31 PM Dec 4): the three notice probes (cover sweep, chip-to-badge gap, open
+           drawer) looked for [data-private-feed-flag], which nothing writes (0 on every route), so they measured nothing. They
+           now look at the one chip private-feed.js builds, .pf-flag--pair (the PFCHIP1 chip; there is no #wardos-pair-chip id). */
         const probe = () => page.evaluate(() => {
           /* FOLLOWUP6 · paint-order probe. With every element taking hits for a moment, elementsFromPoint gives the
              full stack at a point, top first. On a grid over the notice (every 6px), anything painted BELOW the notice
              that is content counts as covered: a text box at that point (any visible text, tap-through or not) or a
              control (button, link, input, image). Hidden content (display:none, visibility:hidden, opacity 0, clipped
              away by an ancestor) is skipped; background canvases are not content. */
-          const c = document.querySelector("[data-private-feed-flag]");
+          const c = document.querySelector(".pf-flag--pair");
           if (!c || getComputedStyle(c).display === "none") return { chip: false, hits: [] };
           const cr = c.getBoundingClientRect();
           if (cr.width < 2 || cr.height < 2) return { chip: false, hits: [] };
@@ -1015,7 +1018,7 @@ async function main() {
           /* report the visible gap between the in-flow chip and the fixed badge at the bottom of the page (margin is not the gap) */
           await page.evaluate((v) => new Promise((ok) => { scrollTo(0, v); requestAnimationFrame(() => requestAnimationFrame(ok)); }), res.max);
           const gap = await page.evaluate(() => {
-            const c = document.querySelector("[data-private-feed-flag]");
+            const c = document.querySelector(".pf-flag--pair");
             const b = [...document.querySelectorAll("body *")].find((e) => getComputedStyle(e).position === "fixed" && /this device only/.test(e.textContent || ""));
             if (!c || !b || getComputedStyle(c).position === "fixed" || getComputedStyle(b).display === "none") return null;
             return Math.round(b.getBoundingClientRect().top - c.getBoundingClientRect().bottom);
@@ -1028,7 +1031,12 @@ async function main() {
            that does not report unpaired is a failure too. */
         const fst = await page.evaluate(() => document.documentElement.getAttribute("data-feed-status"));
         if (KID_PAGES.includes(file) && fst !== "unpaired") failures.push("kid page not reporting unpaired " + size.name + " " + file + " (" + fst + ")");
-        if (res.chipSeen) failures.push("WGQUIET1 pill visible " + size.name + " " + file);
+        /* PFFLAG2 (0011) · with the probes now real, the rule is the shipped one: WGQUIET1 (d8701b024, Oct 23) keeps every kid
+           board silent, and HUBPAIR1 (433899614, Oct 24, "Dad screens say Needs pairing") shows the pairing chip on non-kid
+           screens only (private-feed.js needsPairing() is false on a kid board). So a visible chip fails on a KID_PAGES board;
+           on any other page it is the HUBPAIR1 nudge and must cover nothing (the cover sweeps above and below still fail it). */
+        if (res.chipSeen && KID_PAGES.includes(file)) failures.push("WGQUIET1 pill visible " + size.name + " " + file);
+        else if (res.chipSeen) console.log("  HUBPAIR1 chip shown (non-kid page)", size.name, file);
         if (res.hits.length) for (const h of res.hits) { noticeCovers++; failures.push("kid chip covers " + size.name + " " + file + " :: " + h); }
         else if (!res.chipSeen) console.log("  no notice", size.name, file);
         else console.log("  clean kid chip", size.name, file, res.onScreen ? "" : "(notice below a board that does not scroll: not on screen)");
@@ -1038,7 +1046,7 @@ async function main() {
           await new Promise((r) => setTimeout(r, 600));
           const dr = await page.evaluate(() => {
             const d = document.getElementById("kw-cal");
-            const c = document.querySelector("[data-private-feed-flag]");
+            const c = document.querySelector(".pf-flag--pair");
             if (!d || d.hidden) return { open: false };
             if (!c || getComputedStyle(c).display === "none") return { open: true, over: false };
             const a = d.getBoundingClientRect(), b = c.getBoundingClientRect();

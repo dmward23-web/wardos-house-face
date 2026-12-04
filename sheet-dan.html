@@ -130,6 +130,7 @@ html body .panel .ds-day{position:static!important;width:auto!important;max-widt
 html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206!important}
 .ds-pair-qr svg{width:220px;height:220px;background:#fff;border-radius:12px;display:block}
 .ds-pair-st{font-size:14px;color:#d8c9a8;margin-top:8px}
+.ds-music .ds-desk-link{margin-left:12px}
 .ds-sec{background:rgba(14,13,11,.86);border:1px solid rgba(255,200,80,.28);border-radius:22px;padding:18px 20px}
 .ds-hd{font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffe080;margin-bottom:10px}
 .ds-hd span{font-size:15px;letter-spacing:.06em;color:rgba(232,220,180,.55);margin-left:10px;text-transform:none}
@@ -223,6 +224,8 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-pair:not([hidden]) { grid-area: music !important; justify-self: end !important; align-self: center !important; padding: 0 !important; background: none !important; border: 0 !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-hd { display: none !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-pair-btn { margin: 0 !important; font-size: 24px !important; }
+  /* DESKLINK1 (0011): Spotify setup and Desk gate sit side by side in the music cell, 16 px apart */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music { display: flex !important; gap: 16px !important; align-items: center !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .kids-row { grid-area: kids !important; align-self: center !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-foot { grid-area: foot !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-grid) {
@@ -532,6 +535,8 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
  <section class="ds-sec ds-music">
  <div class="ds-hd">Spotify setup <span>once, for every screen</span></div>
  <a class="ds-pair-btn" href="sheet-spotify-setup.html" style="display:inline-block;text-decoration:none">Set up or connect Spotify</a>
+ <!-- DESKLINK1 (0011, Dan 3:31 PM Dec 4: RELINK, don't cut) · the Desk PIN gate hangs off Dad's own seat; no kid-reachable page links it -->
+ <a class="ds-pair-btn ds-desk-link" href="sheet-desk-gate.html" data-desk-link style="display:inline-block;text-decoration:none" aria-label="Desk gate, Dad only">Desk gate</a>
  </section>
  <div class="ds-foot" data-ds-foot></div>
  </main>
