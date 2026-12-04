@@ -2,7 +2,9 @@
    scrolled) and the "This week" list must be fully visible. Real browser on the real Dec 4 fixture (scripts/qa/dadfit1080.py),
    day (12:00) and night (21:30) frozen clocks.
    Can fail: drop the DADFIT1080 block in sheet-dan.html and scrollHeight goes to 2796 with the week running to y=2541;
-   drop only the world-bleed rule and scrollHeight is 1088. */
+   drop only the world-bleed rule and scrollHeight is 1088.
+   DADX0 / DADTYPE24 (0009, Alfred final-aa23 #4): no side scroll (drop the DADX0 rule and scrollWidth is 1928), every
+   Dad-seat text >= 24 px (drop the DADTYPE24 rule and 74 labels and rows read 16 to 22 px), 7/7 week cards whole, 0 clipped text. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -37,6 +39,11 @@ for (const k of ["day", "night"]) {
     assert.ok(r.rows >= 15, k + " week rows " + r.rows);
     assert.ok(r.week.t >= 0 && r.week.l >= 0 && r.week.r <= 1920 && r.week.b <= 1032, k + " week box " + JSON.stringify(r.week));
     assert.deepEqual(r.cut, [], k + " cut " + JSON.stringify(r.cut.slice(0, 5)));
+    assert.equal(r.scrollW, r.clientW, k + " document scrollWidth " + r.scrollW + " vs clientWidth " + r.clientW);
+    assert.ok(r.bodyScrollW <= 1920, k + " body scrollWidth " + r.bodyScrollW);
+    assert.equal(r.nSmall, 0, k + " Dad text under 24 px " + JSON.stringify(r.small));
+    assert.equal(r.dayWhole, 7, k + " whole week cards " + r.dayWhole + "/7");
+    assert.equal(r.nClipped, 0, k + " clipped text " + JSON.stringify(r.clipped));
     assert.equal(r.nOffText, 0, k + " off-canvas text " + JSON.stringify(r.offText.slice(0, 5)));
   });
 }

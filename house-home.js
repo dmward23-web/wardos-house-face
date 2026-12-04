@@ -249,7 +249,11 @@
   function parkClock() {
     if (onHub() || /sheet-weekend\.html$/i.test(file()) || /sheet-google-home\.html$/i.test(file())) return;
     document.querySelectorAll(".live-clock-host").forEach(function (host) {
-      if (document.body && host.parentNode !== document.body) document.body.appendChild(host);
+      /* CANVASJS1: on the stage the clock parks inside the 1920 canvas (fixed in a transformed stage = canvas px), so it
+         scales with the wall below 1920 and the 390 Home never sits on it. */
+      var st = document.documentElement.getAttribute("data-wardos-stage") === "1" ? document.querySelector(".wardos-stage") : null;
+      var dest = st || document.body;
+      if (dest && host.parentNode !== dest) dest.appendChild(host);
       ["position", "fixed", "right", "64px", "top", "48px", "left", "auto", "width", "auto", "max-width", "420px", "z-index", "40"].forEach(function (v, i, a) {
         if (i % 2 === 0) host.style.setProperty(a[i], a[i + 1], "important");
       });

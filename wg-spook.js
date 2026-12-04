@@ -66,7 +66,7 @@
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var C = window.WGSpookCore, html = document.documentElement;
   var PERM = "wg-spook:cam";   /* remembered once per screen: "ok" | "no" */
-  function phone() { return html.classList.contains("lh-phone") || matchMedia("(max-width: 600px)").matches || /[?&]phone=1/.test(location.search); }
+  function phone() { return html.classList.contains("lh-phone") || (!(html.getAttribute && html.getAttribute("data-wardos-stage") === "1") && matchMedia("(max-width: 600px)").matches) || /[?&]phone=1/.test(location.search); }
   function reduced() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
   function muted() { try { return !!(window.HouseSound && !window.HouseSound.isOn()); } catch (e) { return true; } }
   var pol = new C.Policy(), layer = null;
@@ -81,7 +81,7 @@
   var gv = null;
   function ghostArt() {
     var A = window.WGArt; if (!A || !layer || gv) return;
-    var ph = innerWidth / innerHeight < 0.8, k = "overlays/ghost-black-" + (ph ? "phone" : "wall"), poster = A.have[k + "-poster.webp"] ? A.base + k + "-poster.webp" : "";
+    var ph = !(html.getAttribute && html.getAttribute("data-wardos-stage") === "1") && innerWidth / innerHeight < 0.8, k = "overlays/ghost-black-" + (ph ? "phone" : "wall"), poster = A.have[k + "-poster.webp"] ? A.base + k + "-poster.webp" : "";
     if (A.video && A.have[k + ".mp4"]) {
       gv = document.createElement("video"); gv.className = "sp-ghostv"; gv.muted = true; gv.playsInline = true; gv.loop = false; gv.preload = "auto";
       gv.setAttribute("muted", ""); gv.setAttribute("playsinline", ""); if (poster) gv.poster = poster; gv.src = A.base + k + ".mp4";

@@ -360,7 +360,11 @@ with sync_playwright() as p:
             except Exception as e:  # ADULTCUT3: a tap can fire a navigation for a frame that is not created yet (or already
                 # gone); Playwright then refuses continue/abort with this error and re-raises it at the page's next call, which
                 # dropped sheet-spotify's whole record (box + cloud). That request has no frame to land in, so drop it.
-                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e): out["desk_checks"]["frameless"] = out["desk_checks"].get("frameless", 0) + 1; return None
+                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e):
+                    out["desk_checks"]["frameless"] = out["desk_checks"].get("frameless", 0) + 1
+                    try: route.abort("aborted")  # ADULTCUTH1: settle the route so it is not left pending
+                    except Exception: pass
+                    return None
                 raise
         def gate_(route):
             req = route.request; u = urlparse(req.url)
@@ -461,6 +465,16 @@ with sync_playwright() as p:
         CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Content-Type": "application/json"}
         acap = {"on": False, "frame": None, "seen": []}
         def agate(route):
+            try: return agate_(route)
+            except Exception as e:  # ADULTCUTH1 (0009, Atlas 7:25 #2): the auth-probe gate had no ADULTCUT3 guard, so a frameless tap
+                # navigation ("Frame for this navigation request is not available") escaped the route handler and the crawl exited null.
+                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e):
+                    ap["frameless"] = ap.get("frameless", 0) + 1
+                    try: route.abort("aborted")
+                    except Exception: pass
+                    return None
+                raise
+        def agate_(route):
             req = route.request; u = urlparse(req.url)
             if u.hostname == "hub.qa.invalid":
                 if req.method == "OPTIONS": return route.fulfill(status=204, headers=CORS, body="")  # CORS preflight on the mocked .invalid hub only

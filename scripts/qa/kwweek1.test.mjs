@@ -48,6 +48,16 @@ for (const kid of ["harris", "hayes", "ainsley"]) {
     assert.ok(d.l >= 48 && d.r <= 948 && d.t >= 168 && d.b <= 1032 && d.b <= r.path.t, kid + " drawer inside the stage and above My Week " + JSON.stringify(d));
     assert.ok(r.drawer.items >= 7, kid + " drawer items " + r.drawer.items);
     assert.deepEqual(r.drawer.small, [], kid + " drawer text under 24px");
+    /* KWX64 (Alfred final-aa23 #11, 64 px touch lock): the drawer close x is at least 64x64 canvas px and on top.
+       Can fail: min-width/min-height 40px in .cw-x (the 693c2d630 size) measures 40x40. */
+    assert.ok(r.drawer.x, kid + " drawer close x shown");
+    assert.ok(r.drawer.x.w >= 64 && r.drawer.x.h >= 64, kid + " drawer close x " + JSON.stringify(r.drawer.x));
+    assert.equal(r.drawer.x.hit, true, kid + " drawer close x on top at its centre");
+    /* KWMORE1: a list that scrolls past the drawer shows "More below"; scrolled to its end, the cue goes. */
+    if (r.drawer.overflow) {
+      assert.equal(r.drawer.cue, true, kid + " overflowing week list shows the More below cue");
+      assert.equal(r.drawerEnd && r.drawerEnd.cue, false, kid + " cue clears at the end of the list");
+    } else assert.equal(r.drawer.cue, false, kid + " no cue on a list that fits");
   });
 }
 /* Atlas 1:45 PM conditions, day and night, all three kids: nothing on the strip or My Week overlaps the schedule band or

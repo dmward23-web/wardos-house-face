@@ -1284,7 +1284,9 @@
   function mountMonthAgenda() {
     if (PAGE !== "month.html") return;
     var narrow = phoneLayout;
-    try { if (window.matchMedia && matchMedia("(max-width: 700px)").matches) narrow = true; } catch (e) {}
+    /* CANVASJS1: a staged page is the 1920 canvas at every size, so the device window never picks the agenda layout. */
+    var staged = !!document.querySelector('script[src*="wardos-stage.js"]') || document.documentElement.getAttribute("data-wardos-stage") === "1";
+    try { if (!staged && window.matchMedia && matchMedia("(max-width: 700px)").matches) narrow = true; } catch (e) {}
     if (!narrow) return;
     var grid = document.querySelector(".month-grid");
     if (!grid) return;

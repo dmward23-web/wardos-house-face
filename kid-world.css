@@ -1282,7 +1282,7 @@ body.theme-ainsley.kw-on .kw-jar-host { left: 30%; bottom: 4%; }
   font-family: system-ui, sans-serif;
 }
 .cw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cw-x { appearance: none; border: 0; background: rgba(255,255,255,0.14); color: inherit; border-radius: 999px; min-width: 40px; min-height: 40px; font-size: 20px; }
+.cw-x { appearance: none; border: 0; background: rgba(255,255,255,0.14); color: inherit; border-radius: 999px; min-width: 64px; min-height: 64px; width: 64px; height: 64px; flex: 0 0 64px; font-size: 32px; line-height: 1; touch-action: manipulation; } /* KWX64 (Alfred final-aa23 #11): 64px touch lock */
 .cw-day { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .cw-day li { display: flex; gap: 10px; font-size: 24px; }
 .cw-day li b { min-width: 64px; opacity: 0.85; }
@@ -1387,4 +1387,11 @@ body.kw-on .kw-jar-host, body.kw-on .kw-jar-host .je-jar-cv { pointer-events: no
 @media (min-width: 1400px) and (min-height: 700px) {
   html.kw-root body.kw-on #kw-cal small,
   html.kw-root body.kw-on #kw-cal .cw-brief { font-size: 24px !important; }
+}
+
+/* KWMORE1 (Alfred final-aa23 #11): a scrolling My Week list shows a "More below" cue over its cut last line. */
+html.kw-root body.kw-on #kw-cal[data-more="1"]::after {
+  content: "More below \25BE"; display: block; position: sticky; bottom: 0; margin: 0 -16px; height: 56px; line-height: 64px;
+  text-align: center; font-size: 24px; font-weight: 700; color: #fff; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0), rgba(10, 14, 20, 0.96) 55%);
 }

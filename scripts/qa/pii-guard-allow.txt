@@ -25,3 +25,5 @@ id sha16:db00de51dc7df4f6  # scripts/qa/cinema-xmas.test.mjs art pin
 id sha16:e999faef67425098  # historical int-limit fixture, not a phone
 # PIIGUARD2 · the ONLY files allowed to carry inline pii-guard allow markers (each marker is printed every run):
 marker scripts/qa/pii-guard.test.mjs
+id sha16:5393640d85785295  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 softened sky.webp, must match)
+id sha16:a576d092e64338cf  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 bolt original sky.webp, must NOT match)

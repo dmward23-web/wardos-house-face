@@ -48,7 +48,9 @@ const OUTBOUND_AUTH_RE = new RegExp([
 const OFFSITE_ALLOW = [];
 
 /* One viewport per file. Two viewports in this file miss the suite's 240s file cap. */
-const SIZES = process.env.CRAWL_ONLY === "1280" ? [[1280, 800]] : process.env.CRAWL_ONLY === "440" ? [[440, 956]] : [];
+/* CRAWL1920 (0009, Alfred final-aa23 partial 2): the wall lane. The crawl ran only at 440 and 1280, never at the 1920 canvas
+   the kids actually touch; CRAWL_ONLY=1920 runs the same asserts (outbound sign-in / authorize hrefs included) at 1920x1080. */
+const SIZES = process.env.CRAWL_ONLY === "1280" ? [[1280, 800]] : process.env.CRAWL_ONLY === "440" ? [[440, 956]] : process.env.CRAWL_ONLY === "1920" ? [[1920, 1080]] : [];
 for (const [w, h] of SIZES) {
   test("DAYPKG1 v2j browser crawl @" + w + ": all kid-reachable pages, 0 '" + D + "' in DOM, transient writes and storage", { ...SKIP, timeout: 900000 }, () => {
     const r = spawnSync("python3", [path.join(ROOT, "scripts/qa/daypkg1v2j_crawl.py"), String(w), String(h)], { encoding: "utf8", timeout: 880000, env: { ...process.env, ADULT_DENY_RE: ADULT_DENY_RE.source, OUTBOUND_AUTH_RE: OUTBOUND_AUTH_RE.source, OFFSITE_ALLOW: JSON.stringify(OFFSITE_ALLOW) } });
@@ -249,11 +251,13 @@ test("SPOTCUT static: no Spotify credential field or save path on any kid-reacha
 
 /* ADULTCUT2 RED control (Atlas 9:07): the SAME crawl and the SAME two asserts, pointed at a c5295884 tree (V2J_AC1_ROOT, made with
    git archive), must go RED, from the kid Connect Spotify button (the sheet-index tile and the sheet-spotify gate). */
-test("ADULTCUT2 RED control @1280: the same crawl on c5295884 fails the outbound sign-in assert from the kid Connect Spotify button",
+/* CRAWL1920: the RED control also runs on the 1920 lane (CRAWL_ONLY=1920), so the wall lane is proven able to fail. */
+for (const [CW, CH] of process.env.CRAWL_ONLY === "1920" ? [[1920, 1080]] : [[1280, 800]]) {
+test("ADULTCUT2 RED control @" + CW + ": the same crawl on c5295884 fails the outbound sign-in assert from the kid Connect Spotify button",
   { ...(browser && process.env.V2J_AC1_ROOT ? {} : { skip: ciOnlySkip("ADULTCUT2-crawl", true, "needs a browser and V2J_AC1_ROOT (a c5295884 tree): " + "browser + baseline tree are box-only (runner has QA_NO_BROWSER=1 and no second checkout)") || "SKIP needs a browser and V2J_AC1_ROOT (a c5295884 tree)" }), timeout: 900000 }, () => {
-  const r = spawnSync("python3", [path.join(ROOT, "scripts/qa/daypkg1v2j_crawl.py"), "1280", "800"], { encoding: "utf8", timeout: 880000,
+  const r = spawnSync("python3", [path.join(ROOT, "scripts/qa/daypkg1v2j_crawl.py"), String(CW), String(CH)], { encoding: "utf8", timeout: 880000,
     env: { ...process.env, ADULT_DENY_RE: ADULT_DENY_RE.source, OUTBOUND_AUTH_RE: OUTBOUND_AUTH_RE.source, OFFSITE_ALLOW: JSON.stringify(OFFSITE_ALLOW), V2J_CRAWL_ROOT: process.env.V2J_AC1_ROOT } });
-  if (process.env.V2J_DRIVER_LOG) { try { fs.appendFileSync(process.env.V2J_DRIVER_LOG, JSON.stringify({ control: "c5295884", w: 1280, h: 800, pid: r.pid, status: r.status, signal: r.signal }) + "\n"); } catch (e) {} }
+  if (process.env.V2J_DRIVER_LOG) { try { fs.appendFileSync(process.env.V2J_DRIVER_LOG, JSON.stringify({ control: "c5295884", w: CW, h: CH, pid: r.pid, status: r.status, signal: r.signal }) + "\n"); } catch (e) {} }
   assert.equal(r.status, 0, "control crawl exit " + r.status + " " + String(r.stderr).slice(-600));
   const o = JSON.parse(r.stdout.trim().split("\n").pop());
   if (process.env.V2J_CONTROL_OUT) { try { fs.writeFileSync(process.env.V2J_CONTROL_OUT, JSON.stringify({ count: o.count, outbound_auth: o.outbound_auth, offsite: o.offsite, authprobe: o.authprobe })); } catch (e) {} }
@@ -263,6 +267,7 @@ test("ADULTCUT2 RED control @1280: the same crawl on c5295884 fails the outbound
   assert.ok(hits.some((x) => x[0] === "sheet-spotify.html" && /Connect Spotify/.test(x[1]) && /accounts\.spotify\.com\/authorize/.test(x[2])), "RED from the sheet-spotify Connect Spotify button " + JSON.stringify(hits).slice(0, 600));
   assert.ok(hits.some((x) => x[0] === "sheet-index.html" && /sp-connect|Connect Spotify/.test(x[1]) && /accounts\.spotify\.com/.test(x[2])), "RED from the sheet-index tile Connect Spotify button " + JSON.stringify(hits).slice(0, 600));
 });
+}
 
 /* ADULTCUT2 (Atlas 9:07) · static: no kid-reachable page or the local js/css it loads names an outbound sign-in / OAuth /
    authorize URL; none of them carries a "Connect Spotify" control or calls the Spotify sign-in; need_auth reads the plain line on

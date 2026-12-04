@@ -9,7 +9,10 @@
      (LHScenePacks.forDate: the october packs, Oct 1-31 CT, from LHClock.now()). No gate loaded = no costume (fails closed to the plain plate). */
   /* KIDWORLD2 / LIVEWX2 · -costume plates only in the October pack, else the plain plate (November plates are the ambient line's NOVPACK1) */
   function costumeSeason() { var P = window.LHScenePacks, C = window.LHClock; if (!P || !P.forDate) return false; return /^october/.test(P.forDate(C && C.now ? C.now() : new Date()).id); }
-  function phone() { return innerWidth / innerHeight < 0.8; }
+  /* CANVASJS1 (0009): a staged page is the 1920 wall, scaled, so it never takes the portrait-phone art (kid pages load
+     this before kid-world.js injects the stage, so the painted-world body flag counts as staged) */
+  function staged() { var d = document, h = d.documentElement; return !!((h && h.getAttribute && h.getAttribute("data-wardos-stage") === "1") || (d.querySelector && d.querySelector('script[src*="wardos-stage.js"]')) || (d.body && d.body.hasAttribute && d.body.hasAttribute("data-kid-world"))); }
+  function phone() { return !staged() && innerWidth / innerHeight < 0.8; }
   function apply(have) {
     var els = document.querySelectorAll("[data-asset]");
     for (var i = 0; i < els.length; i++) (function (el) {

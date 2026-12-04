@@ -1,5 +1,7 @@
 // JARLABEL1 (Atlas 4:10 PM Dec 3): every jar label a kid can see is whole on all 3 kid boards, day and night, at 1920x1080,
 // 1280x800 and 1180x820. "Jar" / "Gem Jar" stay screen-reader-only (clipped 1x1) by design and are never half-shown.
+// JARSR1 can fail: override .prism-jar-label width:auto, or drop its clip+overflow, and srRect w or pw goes over 1 (controls in
+// wright-scratch/pass2/r17/jarsr-control.json, proven on one view before the 18-view run).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -33,5 +35,8 @@ test("JARLABEL1 (real browser, Dec 4 fixture): every visible jar label is whole,
       assert.equal(o.sr.length, 2, "boy jar keeps both screen-reader words: " + tag);
     }
     for (const x of o.vis) assert.ok(x.px >= 14 && x.real && !x.cut, x.t + " " + tag);
+    // JARSR1: measured, not pinned: every screen-reader jar word paints <= 1x1 px (box and painted text box)
+    assert.equal(o.srRect.length, v.startsWith("ainsley") ? 1 : 2, "screen-reader jar words found: " + tag);
+    for (const x of o.srRect) assert.ok(x.w <= 1 && x.h <= 1 && x.pw <= 1 && x.ph <= 1, "screen-reader word paints over 1x1: " + JSON.stringify(x) + " " + tag);
   }
 });

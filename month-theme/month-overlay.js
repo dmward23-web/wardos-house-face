@@ -15,7 +15,7 @@
     if (ctDate(when)[1] === 10) return;
     var html = document.documentElement;
     html.setAttribute("data-halloween", "off");
-    var phone = (window.innerWidth || 0) < 700;
+    var phone = !(document.documentElement.getAttribute("data-wardos-stage") === "1" || document.querySelector('script[src*="wardos-stage.js"]')) && (window.innerWidth || 0) < 700; /* CANVASJS1 */
     var month = ctDate(when)[1];
     var plate = month === 12
       ? base + "assets/month-theme/december/bg-wall-dec-" + novPhase(when) + ".webp"
@@ -90,7 +90,7 @@
     function go() {
       var when = seasonDate();
       var phase = novPhase(when);
-      var phone = document.documentElement.getAttribute("data-wardos-stage") !== "1" && (window.innerWidth || 0) < 700;
+      var phone = !(document.documentElement.getAttribute("data-wardos-stage") === "1" || document.querySelector('script[src*="wardos-stage.js"]')) && (window.innerWidth || 0) < 700;
       var art = phase === "night" ? "night" : phase === "dusk" ? "dusk" : "morning";
       var wallArt = phase === "night" ? "night" : phase === "dusk" ? "dusk" : "day";
       var plate = base + "month-theme/november/" + (phone ? "phone-" + art : "wall-" + wallArt) + ".webp";
@@ -281,7 +281,9 @@
       var raf = 0, t0 = 0;
       function size() {
         var dpr = Math.min(2, window.devicePixelRatio || 1);
-        var w = window.innerWidth || 1, h = window.innerHeight || 1;
+        /* CANVASJS1: inside the 1920 stage the coat covers the canvas, not a window-sized corner of it (Dad 1180 black box) */
+        var inStage = !!(L.closest && L.closest(".wardos-stage"));
+        var w = inStage ? 1920 : (window.innerWidth || 1), h = inStage ? 1080 : (window.innerHeight || 1);
         cv.width = Math.max(1, Math.round(w * dpr));
         cv.height = Math.max(1, Math.round(h * dpr));
         cv.style.width = w + "px";

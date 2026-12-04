@@ -166,7 +166,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
 </style>
 <link rel="stylesheet" href="house-scroll.css?v=SCROLL5" />
 <script src="away-filter.js?v=SUNHOME1" data-away-install data-dad-only></script><!-- SHAREDLAW2: Dad-only page, drops the "Dad: " prefix on Dan's trips -->
-<script>(function(){var h=document.documentElement;h.classList.add("ori-on");try{var sw=Math.min(screen.width||0,screen.height||0);if(sw&&sw<=600){h.classList.add("ori-phone");var v=document.querySelector('meta[name="viewport"]');if(v)v.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");}}catch(e){}})();</script>
+<script>(function(){var h=document.documentElement;h.classList.add("ori-on");try{var sw=Math.min(screen.width||0,screen.height||0);if(sw&&sw<=600){/* CANVASJS1: no phone layout; the stage scales the 1920 wall */var v=document.querySelector('meta[name="viewport"]');if(v)v.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");}}catch(e){}})();</script>
 <link rel="stylesheet" href="house-ori.css?v=WORLD23" />
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
@@ -234,6 +234,10 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
   }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day { grid-column: auto !important; padding: 10px 12px !important; gap: 4px !important; overflow: hidden !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-dh { flex-wrap: wrap !important; }
+  /* DADX0 · Alfred final-aa23 #4: the world's 8 px side bleed made the page 1928 wide; held to the 1920 canvas */
+  html:not(#hf-wall-off):not(#dadfit1080) body:has([data-dad-seat]) .ori-world { left: 0 !important; right: auto !important; width: 1920px !important; }
+  /* DADTYPE24 · Alfred final-aa23 #4, wall law body text >= 24 px at 1080: every Dad-seat label, row and footer */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] :is(.ds-kick, .ds-tag, .ds-hd, .ds-hd span, .ds-dn, .ds-dd, .ds-dc, .ds-rt, .ds-rw, .ds-more, .ds-none, .ds-foot, .ds-sw, em, a.kid-link) { font-size: 24px !important; }
 }
 /* DADTAP1 · every Dad-page control is a 64px touch target at 1920 (kid links were 53px, the Spotify button 48px) */
 html body .panel a.kid-link{min-height:64px!important}

@@ -45,7 +45,12 @@ DRAWER = """() => {
   const d = document.getElementById('kw-cal'); if (!d) return null; const r = d.getBoundingClientRect();
   const txt = [...d.querySelectorAll('*')].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
   return { shown: vis(d), box: { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }, items: txt.length,
-    small: txt.map(e => e.tagName + '.' + String(e.className).slice(0, 16) + ':' + parseFloat(getComputedStyle(e).fontSize)).filter(x => parseFloat(x.split(':').pop()) < 24).slice(0, 8) };
+    small: txt.map(e => e.tagName + '.' + String(e.className).slice(0, 16) + ':' + parseFloat(getComputedStyle(e).fontSize)).filter(x => parseFloat(x.split(':').pop()) < 24).slice(0, 8),
+    /* KWX64: the close x in canvas px and on top at its centre; KWMORE1: an overflowing list shows the cue, a list at its end does not */
+    x: (() => { const x = d.querySelector('.cw-x'); if (!x || !vis(x)) return null; const st = document.querySelector('.wardos-stage'), k = st ? st.getBoundingClientRect().width / 1920 : 1;
+      const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { w: Math.round(b.width / k), h: Math.round(b.height / k), hit: !!(t && (t === x || x.contains(t))) }; })(),
+    overflow: d.scrollHeight > d.clientHeight + 1, cue: d.getAttribute('data-more') === '1' && getComputedStyle(d, '::after').content.indexOf('More below') >= 0 };
 }"""
 
 def main():
@@ -65,6 +70,9 @@ def main():
             if r["pathShown"]:
                 pg.click(".kw-path"); pg.wait_for_timeout(1200)
             r["drawer"] = pg.evaluate(DRAWER)
+            if r["drawer"] and r["drawer"].get("overflow"):
+                pg.evaluate("() => { const d = document.getElementById('kw-cal'); d.scrollTop = d.scrollHeight; }"); pg.wait_for_timeout(300)
+                r["drawerEnd"] = pg.evaluate(DRAWER)
             if SHOTS: pg.screenshot(path=os.path.join(SHOTS, "kwweek1-%s.png" % kid))
             out[kid] = r
             ctx.close()

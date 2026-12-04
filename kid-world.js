@@ -13,6 +13,12 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
   var LOOT = ["#c5ccd4", "#5dffa0", "#59b7ff", "#c98bff", "#ffd56a"];
   var reduced = false;
   try { reduced = !!(global.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+  /* CANVASJS1 · Alfred FINAL aa23b86a / Atlas 6:58 PM Dec 3 2026: a kid board always lives on the one 1920x1080
+     stage (this file injects wardos-stage.js), so every layout choice reads the canvas, never the device window.
+     Below 1920 the board is the wall, scaled: same world, same art, same rows. */
+  var CANVAS_W = 1920, CANVAS_H = 1080;
+  function canvasW() { return CANVAS_W; }
+  function canvasH() { return CANVAS_H; }
 
   /* NIGHT52 · when the v5.2 night scene sits behind the board, the world canvas paints only the musts, labels and creature */
   function nightOn() { return kid() !== "ainsley" /* Ainsley keeps her concert venue (Alfred 10/16) */ && !/[?&]night=0(&|$)/.test(location.search) && !!document.querySelector('script[src*="night/night-host.js"]'); }
@@ -146,7 +152,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     list.style.setProperty("justify-content", "flex-start", "important");
     var oldMore = list.querySelector(".must-more, .more-chip");
     if (oldMore) oldMore.style.setProperty("display", "none", "important");
-    var wall = window.matchMedia && window.matchMedia("(min-width: 1400px)").matches;
+    var wall = canvasW() >= 1400; /* CANVASJS1: was matchMedia (min-width: 1400px) on the device window */
     var n = rows.length;
     var gap = 16;
     var show = n;
@@ -678,7 +684,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
   function parallaxNow(t, drift) {
     if (drift) return { x: Math.sin(t * 0.22) * 14, y: Math.sin(t * 0.16) * 6 };
     if (reduced) return { x: 0, y: 0 };
-    var wall = Math.max(global.innerWidth || 0, global.innerHeight || 0) >= 1000;
+    var wall = Math.max(canvasW(), canvasH()) >= 1000; /* CANVASJS1 */
     if (wall) return { x: Math.sin(t * 0.12) * 14, y: Math.sin(t * 0.08) * 6 };
     var tx = ((bg && bg.ptr != null ? bg.ptr : 0.5) - 0.5);
     var gx = gyro.on ? clamp(gyro.gamma / 30, -1, 1) : 0;
@@ -718,7 +724,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     return w > h * 1.15 ? "landscape" : "portrait";
   }
   function wallView() {
-    var w = global.innerWidth || 0, h = global.innerHeight || 0;
+    var w = canvasW(), h = canvasH(); /* CANVASJS1: was innerWidth/innerHeight */
     if (w >= 1400 && h >= 700) return true;
     return w === 1920 && h === 1080;
   }
@@ -733,7 +739,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     var me = kid();
     if (lean()) {
       worlds = [me];
-      orients = [orientFor(global.innerWidth || 440, global.innerHeight || 800)].filter(function (o) { return !leanLoaded[o]; });
+      orients = [orientFor(canvasW(), canvasH())] /* CANVASJS1 */.filter(function (o) { return !leanLoaded[o]; });
       if (!orients.length) return Promise.resolve();
       leanLoaded[orients[0]] = true;
     }
@@ -2288,8 +2294,8 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
       return;
     }
     var dpr = Math.min(2, global.devicePixelRatio || 1);
-    var w = global.innerWidth || 440;
-    var h = global.innerHeight || 800;
+    var w = canvasW(); /* CANVASJS1 */
+    var h = canvasH();
     if (Math.max(w, h) * dpr > 1800) dpr = 1800 / Math.max(w, h);
     this.dpr = dpr;
     this.cv.width = Math.max(2, Math.round(w * dpr));
@@ -2725,7 +2731,21 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
       var d = document.getElementById("kw-cal");
       if (!d) return;
       d.hidden = !d.hidden;
+      moreCue();
     });
+    /* KWMORE1 (Alfred final-aa23 #11): the week list can scroll past the drawer; a half-cut last line needs a cue. */
+    function moreCue() {
+      var d = document.getElementById("kw-cal");
+      if (!d) return;
+      var more = !d.hidden && d.scrollHeight > d.clientHeight + 1 && d.scrollTop + d.clientHeight < d.scrollHeight - 2;
+      if (more) d.setAttribute("data-more", "1"); else d.removeAttribute("data-more");
+    }
+    (function () {
+      var d = document.getElementById("kw-cal");
+      if (!d) return;
+      d.addEventListener("scroll", moreCue, { passive: true });
+      try { new MutationObserver(function () { moreCue(); }).observe(d, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); } catch (eM) {}
+    })();
     cv.addEventListener("pointerdown", function () { var d = document.getElementById("kw-cal"); if (d) d.hidden = true; }, true);
     cv.addEventListener("pointerdown", onWorldDown);
     cv.addEventListener("click", onWorldJarClick); /* JARTAP1 */

@@ -31,7 +31,14 @@ PROBE = """() => {
         if (b.b > ab.b + 1 || b.t < ab.t - 1) { cut.push({ c: String(e.className).slice(0, 30), by: String(a.className).slice(0, 30), ...b, ab }); break; } } } }
   const allTxt = [...document.querySelectorAll('[data-dad-seat] *')].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
     .map(e => ({ t: e.textContent.trim().slice(0, 24), ...box(e) })).filter(o => o.b > 1080 || o.r > 1920 || o.t < 0 || o.l < 0);
-  return { scale: k, iw: innerWidth, ih: innerHeight, scrollH: se.scrollHeight, bodyScrollH: document.body.scrollHeight,
+  /* DADTYPE24 / DADX0 (Alfred final-aa23 #4): every Dad-seat text node at >= 24 canvas px, no clipped text, no side scroll */
+  const txtEls = [...document.querySelectorAll('[data-dad-seat] *')].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+  const small = txtEls.filter(e => parseFloat(getComputedStyle(e).fontSize) < 24).map(e => ({ c: String(e.className).slice(0, 24), f: getComputedStyle(e).fontSize, t: e.textContent.trim().slice(0, 20) }));
+  const clipped = txtEls.filter(e => { const c = getComputedStyle(e); return (c.overflowX !== 'visible' || c.overflowY !== 'visible') && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1); })
+    .map(e => ({ c: String(e.className).slice(0, 24), t: e.textContent.trim().slice(0, 20), sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight }));
+  const dayWhole = days.filter(d => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1).length;
+  return { scrollW: se.scrollWidth, clientW: se.clientWidth, bodyScrollW: document.body.scrollWidth, small: small.slice(0, 10), nSmall: small.length, clipped: clipped.slice(0, 10), nClipped: clipped.length, dayWhole,
+    scale: k, iw: innerWidth, ih: innerHeight, scrollH: se.scrollHeight, bodyScrollH: document.body.scrollHeight,
     seatScrollH: (document.querySelector('[data-dad-seat]') || {}).scrollHeight || 0, weekShown: !!sec && vis(sec), week: sec ? box(sec) : null,
     days: days.length, rows: rows.length, cut, offText: allTxt.slice(0, 10), nOffText: allTxt.length };
 }"""

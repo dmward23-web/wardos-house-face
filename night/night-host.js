@@ -28,7 +28,11 @@
     return;
   }
   /* The landscape wall is 1920x1080. scene.html wall mode paints 1280x720 posters, so it does not mount on that canvas. */
-  if (innerWidth >= 1800 && innerHeight >= 1000 && innerWidth > innerHeight) {
+  /* CANVASJS1 (Alfred final-aa23 C2): a staged page IS the 1920 canvas at any viewport, so the check reads the canvas, not the
+     window. Below 1920 the old window test mounted the October porch scene behind the hub and Dad canvases in December. */
+  var de = document.documentElement, staged = !!(de && de.getAttribute && de.getAttribute("data-wardos-stage") === "1") || !!(document.querySelector && document.querySelector('script[src*="wardos-stage.js"]'));
+  var nw = staged ? 1920 : innerWidth, nh = staged ? 1080 : innerHeight;
+  if (nw >= 1800 && nh >= 1000 && nw > nh) {
     window.HouseNight = { on: false, sound: function () { return false; }, set: function () {} };
     return;
   }
@@ -43,7 +47,7 @@
   pass.set("embed", "1");
   pass.set("v", "MOON2"); /* cache-bust scene.html (MOON2 phone moon in frame, MOON1 real moon phase and horizon, SH1 band mode, LHV1 poster fallback, BGONCE1 plate uploaded only on change, SOFTGL1 poster at once with no GPU, SOFTGL2 that poster follows the real hour) */
   /* SCENEHERO1: pages with a scene-hero hook open the scene in band framing on portrait screens (night/scene-hero.js places the band) */
-  if (document.documentElement.hasAttribute("data-sh") && innerWidth / innerHeight < 0.8 && q.get("hero") !== "0") pass.set("band", "1");
+  if (document.documentElement.hasAttribute("data-sh") && !staged && innerWidth / innerHeight < 0.8 && q.get("hero") !== "0") pass.set("band", "1");
   var fr, btn, on = false, ready = false;
   function post(m) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(m, location.origin); } catch (_) {} }
   function setSnd(v, user) {

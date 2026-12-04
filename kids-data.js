@@ -373,7 +373,7 @@
     return html;
   }
   function placeWeekCue() {
-    if (dowIndexFromIso(DAY_ISO) !== 5 || document.querySelector("body > .week-ahead, .panel .cheer .week-ahead")) return;
+    if (dowIndexFromIso(DAY_ISO) !== 5 || document.querySelector("body > .week-ahead, .wardos-stage > .week-ahead, .panel .cheer .week-ahead")) return;
     var hold = document.createElement("div");
     hold.innerHTML = weekAheadLine();
     var cue = hold.firstChild;
@@ -385,7 +385,10 @@
       return;
     }
     cue.style.cssText = "position:fixed;left:800px;top:8px;height:32px;line-height:32px;font-size:24px;background:#101820;color:#f4efe6;padding:0 12px;margin:0";
-    if (document.body) document.body.appendChild(cue);
+    /* CANVASJS1: on the stage the cue lives inside the 1920 canvas (fixed inside a transformed stage = canvas px). */
+    var st = document.querySelector(".wardos-stage");
+    if (st && document.documentElement.getAttribute("data-wardos-stage") === "1") st.appendChild(cue);
+    else if (document.body) document.body.appendChild(cue);
   }
   var DOW_LONG = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

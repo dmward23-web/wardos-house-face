@@ -7,7 +7,8 @@
   "use strict";
   if (!document.body || document.body.getAttribute("data-kid") !== "hayes") return;
   /* The wall paints the 900x864 plates 1:1. This overlay scales 1280 art and breathes the canvas, so it stays off that screen. */
-  if (global.innerWidth === 1920 && global.innerHeight === 1080) return;
+  /* CANVASJS1 (0009): a staged page is the wall, scaled, so the overlay stays off at every window size, not only 1920x1080 */
+  if ((global.innerWidth === 1920 && global.innerHeight === 1080) || (!!(document.documentElement && document.documentElement.getAttribute && document.documentElement.getAttribute("data-wardos-stage") === "1") || !!(document.querySelector && document.querySelector('script[src*="wardos-stage.js"]')))) return;
   var reduced = false;
   try { reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 

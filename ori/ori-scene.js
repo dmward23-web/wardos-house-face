@@ -603,6 +603,8 @@
   WP.resize = function () {
     if (!this.S) return; var r = this.host.getBoundingClientRect(), dpr = Math.min(this.cfg.dprMax, global.devicePixelRatio || 1);
     var rs = dpr * (this.saver ? 0.7 : 1) * (this.cfg.renderScale || 1) * (this.softGL ? 0.35 : 1);
+    /* CANVASJS1: inside the scaled 1920 stage the client rect is in screen px; layout px (offset size) is the canvas size */
+    var lw = this.host.offsetWidth || 0, lh = this.host.offsetHeight || 0; if (lw > 1 && lh > 1 && this.host.closest && this.host.closest(".wardos-stage")) r = { width: lw, height: lh };
     this.cssW = Math.max(2, r.width); this.cssH = Math.max(2, r.height); this.rs = rs;
     this.S.size(this.cssW * rs, this.cssH * rs); this.cv.style.width = this.cssW + "px"; this.cv.style.height = this.cssH + "px";
     var ln = this.layoutName(); if (ln !== this.lname) { this.lname = ln; this.B = this.layouts[ln]; if (this.platesReady) this.loadPlates(); if (this.onLayout) this.onLayout(ln); }

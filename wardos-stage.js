@@ -38,6 +38,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     return s;
   }
 
+  function outsideStage(n) {
+    return n.nodeType === 1 && (n.id === "wardos-diag" || n.id === "acer-cover" || n.classList.contains("pair-screen") || n.classList.contains("chore-shortcuts") || n.classList.contains("hl-layer") || n.classList.contains("kw-clip"));
+  }
   function ensureStage() {
     if (stage && stage.isConnected) return stage;
     stage = document.querySelector(".wardos-stage");
@@ -52,7 +55,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     for (i = 0; i < kids.length; i++) {
       var n = kids[i];
       if (n === stage) continue;
-      if (n.nodeType === 1 && (n.id === "wardos-diag" || n.id === "acer-cover" || n.classList.contains("pair-screen") || n.classList.contains("chore-shortcuts") || n.classList.contains("hl-layer") || n.classList.contains("kw-clip"))) continue;
+      if (outsideStage(n)) continue;
       stage.appendChild(n);
     }
     /* The kid world canvas is created after the first place(). Fixed to the
@@ -230,6 +233,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     var m = document.querySelector('meta[name="viewport"]');
     if (!m) return;
     var c = m.getAttribute("content") || "";
+    /* CANVASJS1: a fixed layout width (width=1080 / 1170 on the sheets) made an iPad lay the Dad page out 1080 wide,
+       off-centre with k 0.5625. Every staged page takes the device width; the stage does the scaling. */
+    if (/width\s*=\s*\d+/i.test(c) && !/device-width/i.test(c)) { m.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover"); return; }
     if (!/width\s*=\s*device-width/i.test(c) || /minimum-scale/i.test(c)) return;
     m.setAttribute("content", c.replace(/[\s,]*$/, "") + ", minimum-scale=1");
   }
@@ -265,6 +271,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     node.style.zIndex = "1";
     extendCover(node, box);
     document.body.style.setProperty("background-image", "none", "important");
+    /* WMFIRST1 (Alfred final-aa23 #1): wall media first, so the type lift reads the 1920 sizes; before, a 1280 window
+       read the 16 px pre-wall size and pinned 20 px inline over the wall's 24 px (Dad Spotify button and footer). */
+    wallMedia();
     liftType();
     unclip();
     setTimeout(function () { wallMedia(); liftType(); unclip(); extendCover(node, viewport()); }, 400);

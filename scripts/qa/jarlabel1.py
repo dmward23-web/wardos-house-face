@@ -33,6 +33,20 @@ JS = r"""() => {
     const ea = els.find(e => String(e.className).slice(0, 30) === out.vis[a].cls), eb = els.find(e => String(e.className).slice(0, 30) === out.vis[b].cls);
     if (ea && eb && (ea.contains(eb) || eb.contains(ea))) continue;
     if (p[0] < q[2] - 0.5 && q[0] < p[2] - 0.5 && p[1] < q[3] - 0.5 && q[1] < p[3] - 0.5) out.bad.push({ overlap: out.vis[a].t + ' x ' + out.vis[b].t }); }
+  /* JARSR1 (Alfred final-aa23 partial 1): the screen-reader words must paint at most 1x1 css px, measured, not just pinned in CSS.
+     A partial override (width or height restored, clip or overflow dropped) grows w/h or the painted text box pw/ph. */
+  out.srRect = [];
+  /* the screen-reader words are .prism-jar-label and .bank-title; .jar-state is Ainsley's visible state line (checked in vis) */
+  for (const e of j.querySelectorAll('.prism-jar-label, .bank-title')) {
+    if (hidden(e) || !e.textContent.trim()) continue;
+    const c = getComputedStyle(e), r = e.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(e);
+    const tr = rg.getBoundingClientRect();
+    const clip0 = /rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(c.clip) || /inset\(50%\)|inset\(100%\)/.test(c.clipPath);
+    const ovh = c.overflowX !== 'visible' && c.overflowY !== 'visible';
+    const pw = clip0 ? 0 : ovh ? Math.min(tr.width, r.width) : Math.max(tr.width, r.width);
+    const ph = clip0 ? 0 : ovh ? Math.min(tr.height, r.height) : Math.max(tr.height, r.height);
+    out.srRect.push({ cls: String(e.className).slice(0, 30), t: e.textContent.trim().slice(0, 24), w: +r.width.toFixed(2), h: +r.height.toFixed(2), pw: +pw.toFixed(2), ph: +ph.toFixed(2) });
+  }
   return out; }"""
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), p1fj.H); threading.Thread(target=httpd.serve_forever, daemon=True).start()

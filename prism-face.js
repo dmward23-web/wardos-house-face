@@ -94,7 +94,11 @@
       var resting = cams.length > 0 && Array.prototype.every.call(cams, function (cam) {
         return /rest|unavailable/i.test((cam.className || "") + " " + (cam.textContent || ""));
       });
-      var wall = (global.innerWidth || 0) >= 1400 && (global.innerHeight || 0) >= 700;
+      /* CANVASJS1: the hub and kid boards always sit on the 1920x1080 stage, so the resting-camera wall test reads the
+         canvas, not the device window (an iPad or phone showed "Camera N · resting" rows the wall never shows). */
+      var staged = document.documentElement.getAttribute("data-wardos-stage") === "1" || !!document.querySelector('script[src*="wardos-stage.js"]');
+      var cw = staged ? 1920 : (global.innerWidth || 0), ch = staged ? 1080 : (global.innerHeight || 0);
+      var wall = cw >= 1400 && ch >= 700;
       deck.classList.toggle("cams-resting", !!(resting && wall));
       if (resting) {
         var labels = deck.querySelectorAll(".hub-cam-label");

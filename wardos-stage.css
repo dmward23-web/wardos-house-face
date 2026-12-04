@@ -150,3 +150,13 @@ html[data-wardos-stage] .hl-layer { max-width: none !important; }
     bottom: 232px !important;
   }
 }
+
+/* KWDOC1 (Alfred final-aa23 #1, media scope): kid-world.css pins html and body at 1920x1080 for the wall. Below 1920
+   that left the document 1920 wide behind the scaled stage (scrollWidth 1920 at a 1536 window). The stage carries the
+   1920 canvas; the document is the window. */
+html.kw-root[data-wardos-stage]:not(#hf-stage-w1):not(#hf-stage-w2),
+html.kw-root[data-wardos-stage]:not(#hf-stage-w1):not(#hf-stage-w2) > body {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+}
