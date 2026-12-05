@@ -97,7 +97,9 @@ const STALE = [
   /* KIDNEXT1 · the hub kid tiles parse "Sat · 1:05" rows, so hub-compose.js retires its token */
   ["hub-compose.js", "ACERFIX1"],
   /* HUBNOCAM1 · house-nest.js hides the deck on an unpaired camera board, so CAMREST3 retires */
-  ["house-nest.js", "CAMREST3"]
+  ["house-nest.js", "CAMREST3"],
+  /* CAMTAP1 · house-nest.js opens a playing camera full screen and drops the stub notice, so HUBNOCAM1 retires */
+  ["house-nest.js", "HUBNOCAM1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

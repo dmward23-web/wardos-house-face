@@ -265,13 +265,13 @@
     var zoneMeta = root.querySelector(".cam-zone .zone-meta");
     if (zoneMeta) {
       if (g.live && g.hasSnaps) {
-        zoneMeta.textContent = g.deviceCount + " cams · LIVE · stills";
+        zoneMeta.textContent = g.deviceCount + " cams · stills";
       } else if (g.live) {
-        zoneMeta.textContent = g.deviceCount + " cams · LIVE · still pending";
+        zoneMeta.textContent = g.deviceCount + " cams · still pending";
       } else if (g.needToken) {
         zoneMeta.textContent = "Cameras offline";
       } else {
-        zoneMeta.textContent = g.label;
+        zoneMeta.textContent = g.live ? "Cameras" : g.label;
       }
     }
 
@@ -279,12 +279,9 @@
     if (path) {
       if (g.live && g.hasSnaps) {
         path.textContent =
-          "Cameras live"; /* TEXTLAW · no dev paths on glass */
+          "Cameras online"; /* TEXTLAW · no dev paths on glass · CAMTAP1 no LIVE claim on stills */
       } else if (g.live) {
-        path.innerHTML =
-          "Nest <strong>LIVE</strong> · " +
-          g.deviceCount +
-          " cams · <strong>tap a pad for video</strong>";
+        path.textContent = g.deviceCount + " cams online · stills pending";
       } else {
         path.textContent = "Cameras offline"; /* HUBPIN1 · no dev paths on glass */
       }
@@ -294,10 +291,10 @@
     if (note) {
       if (g.live && g.hasSnaps) {
         note.innerHTML =
-          "<strong>Cameras live.</strong> Stills refresh about every minute.";
+          "<strong>Cameras online.</strong> Stills refresh about every minute.";
       } else if (g.live) {
         note.innerHTML =
-          "<strong>Cameras live.</strong> " + g.deviceCount + " cameras · tap a pad for video.";
+          "<strong>Cameras online.</strong> " + g.deviceCount + " cameras · stills pending.";
       } else if (g.needToken) {
         note.innerHTML =
           "<strong>Cameras offline.</strong> No video until the camera feed is back."; /* HUBPIN1 · plain empty state */
@@ -335,26 +332,27 @@
       var realCam = cam && !String(cam.id || "").startsWith("stub-");
 
       if (liveEl) {
+        /* CAMTAP1 · a still pad never plays frames, so it never wears LIVE */
         if (showSnap) {
-          liveEl.className = "cam-live on";
-          liveEl.innerHTML = "<i></i>LIVE";
+          liveEl.className = "cam-live stub";
+          liveEl.innerHTML = "<i></i>Still";
         } else if (g.live && realCam) {
-          liveEl.className = "cam-live on dim";
-          liveEl.innerHTML = "<i></i>LIVE · NO STILL";
+          liveEl.className = "cam-live stub";
+          liveEl.innerHTML = "<i></i>No still yet";
         } else if (g.needToken) {
           liveEl.className = "cam-live stub";
           liveEl.innerHTML = "<i></i>Offline";
         } else {
           liveEl.className = "cam-live stub";
-          liveEl.innerHTML = "<i></i>" + (g.label || "Offline");
+          liveEl.innerHTML = "<i></i>" + (g.live ? "No camera" : (g.label || "Offline")); /* CAMTAP1 · a live feed label is never a pad pill */
         }
       }
 
       if (stubEl) {
         if (showSnap) stubEl.textContent = "Still";
-        else if (g.live && realCam) stubEl.textContent = "Live";
+        else if (g.live && realCam) stubEl.textContent = "No still yet";
         else if (g.needToken) stubEl.textContent = "Cameras offline";
-        else stubEl.textContent = g.label;
+        else stubEl.textContent = g.live ? "No camera" : g.label;
       }
 
       if (feed) {
@@ -382,8 +380,8 @@
     var bannerTitle = root.querySelector(".banner-title");
     var bannerSub = root.querySelector(".banner-sub");
     if (bannerTitle) {
-      if (g.live && g.hasSnaps) bannerTitle.textContent = "Climate + Nest cams LIVE";
-      else if (g.live) bannerTitle.textContent = "Climate LIVE · Nest LIVE · still pending";
+      if (g.live && g.hasSnaps) bannerTitle.textContent = "Climate + Nest cams";
+      else if (g.live) bannerTitle.textContent = "Climate + Nest cams · stills pending";
       else bannerTitle.textContent = "Cameras offline";
     }
     wirePadClicks(root);
@@ -470,25 +468,57 @@
     return "";
   }
 
-  /** Tap-to-open live WebRTC viewer. NESTVID1: nestProxy from live JSON when LS empty. */
+  /* CAMTAP1 (0015, Atlas Dec 5) · a camera tap on the board never lands on a dead end. A tile that is really playing
+     frames opens full screen, live; anything else is a quiet no-op. No "not connected" notice exists any more. */
+  function tilePlaying(el) {
+    if (!el || !el.classList.contains("hub-cam-live")) return false;
+    var vid = el.querySelector("video.hub-cam-video");
+    return !!(vid && !vid.paused && vid.videoWidth > 0);
+  }
+  function closeFullCam(doc) {
+    doc = doc || document;
+    var t = doc.querySelector(".hub-cam.hub-cam-full");
+    if (t) { t.classList.remove("hub-cam-full"); t.removeAttribute("aria-modal"); }
+    var x = doc.querySelector(".hub-cam-full-close");
+    if (x) x.remove();
+    if (doc.body) doc.body.classList.remove("cam-full-open");
+    return !!t;
+  }
+  function openFullCam(el) {
+    if (!tilePlaying(el)) return false;
+    var doc = el.ownerDocument || document;
+    closeFullCam(doc);
+    el.classList.add("hub-cam-full");
+    el.setAttribute("aria-modal", "true");
+    var x = doc.createElement("button");
+    x.type = "button";
+    x.className = "hub-cam-full-close";
+    x.textContent = "Close";
+    x.setAttribute("aria-label", "Close camera");
+    doc.body.appendChild(x);
+    doc.body.classList.add("cam-full-open");
+    try { if (window.HouseSfx && HouseSfx.tap) HouseSfx.tap(); } catch (e) {}
+    return true;
+  }
   function openViewer(cam) {
-    var id = cam && (cam.id || cam.name) ? encodeURIComponent(cam.id || cam.name) : "";
-    ingestProxyFromLive(cachedData());
-    var proxy = proxyBaseGuess();
-    var token = proxyTokenGuess();
-    // Pages + loopback/missing proxy → NEED PROXY + still (not silent black).
-    /* The wall stays on this page. A missed camera is one calm line, with no address and no status code. */
-    var note = document.querySelector("[data-cam-calm]");
-    if (!note) {
-      note = document.createElement("div");
-      note.setAttribute("data-cam-calm", "1");
-      note.textContent = "Cameras aren't connected yet.";
-      note.style.cssText = "position:fixed;left:160px;top:176px;right:64px;z-index:30;background:#101820;color:#f4efe6;font-size:32px;line-height:1.3;padding:28px 32px;border-radius:16px";
-      document.body.appendChild(note);
-    }
-    try {
-      if (window.HouseSfx && HouseSfx.tap) HouseSfx.tap();
-    } catch (e) {}
+    var id = cam && cam.id ? String(cam.id) : "";
+    if (!id) return false;
+    var tiles = document.querySelectorAll("#hub-cam-deck.board-cam-deck .hub-cam");
+    for (var i = 0; i < tiles.length; i++) if (tiles[i].getAttribute("data-cam-id") === id) return openFullCam(tiles[i]);
+    return false;
+  }
+  if (typeof document !== "undefined" && document.addEventListener) {
+    /* capture: runs before the calm leave veil, which skips defaultPrevented clicks */
+    document.addEventListener("click", function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target : null;
+      if (!t) return;
+      if (t.closest(".hub-cam-full-close") || t.closest(".hub-cam.hub-cam-full")) { ev.preventDefault(); ev.stopPropagation(); closeFullCam(document); return; }
+      var tile = t.closest("#hub-cam-deck.board-cam-deck .hub-cam");
+      if (!tile) return;
+      ev.preventDefault();
+      openFullCam(tile);
+    }, true);
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeFullCam(document); });
   }
 
   function wirePadClicks(root) {
@@ -512,6 +542,7 @@
         }
       }
       var cam = idx >= 0 ? cams[idx] : null;
+      /* CAMTAP1 · the old still pads never play frames: a tap opens the matching live board tile if one plays, else nothing */
       if (cam && !String(cam.id || "").startsWith("stub-")) openViewer(cam);
     });
   }
@@ -1047,7 +1078,7 @@
   }
   function armHubTapToPlay(doc, el, slot) {
     var pill = el.querySelector(".hub-cam-pill");
-    if (pill) pill.textContent = "TAP FOR LIVE";
+    if (pill) pill.textContent = "TAP TO PLAY"; /* CAMTAP1 · no LIVE word until frames play */
     el._hubNeedsTap = true;
     var vid = el.querySelector("video.hub-cam-video");
     if (vid && !vid._hubTapHook) {

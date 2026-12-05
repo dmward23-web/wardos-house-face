@@ -278,6 +278,14 @@ html body #hub-cam-deck.board-cam-deck .hub-cam-label.hub-cam-label { font-size:
 html body #hub-cam-deck.board-cam-deck .hub-cam-pill { font-size: 24px; }
 html body #hub-cam-deck.board-cam-deck .hub-cam-rest-word { font-size: 24px; }
 html body #hub-cam-deck.board-cam-deck .hub-cam-live .hub-cam-pill.is-live { background: linear-gradient(180deg, rgba(40,180,120,0.55), rgba(10,80,50,0.65)); border-color: rgba(80,255,180,0.75); color: #b8ffe0; }
+/* CAMTAP1 (0015) · tapping a playing camera opens it full screen, live; Close (or a tap) returns. Nothing else opens. */
+html body #hub-cam-deck.board-cam-deck .hub-cam.hub-cam-full { position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 2147483000 !important; margin: 0 !important; border-radius: 0 !important; transform: none !important; background: #000; }
+html body #hub-cam-deck.board-cam-deck .hub-cam.hub-cam-full .hub-cam-media-wrap { flex: 1 1 auto; }
+html body #hub-cam-deck.board-cam-deck .hub-cam.hub-cam-full video.hub-cam-video { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+html body.cam-full-open #gh-home, html body.cam-full-open .wardos-home { visibility: hidden !important; pointer-events: none !important; } /* CAMTAP1 · only Close exits full screen */
+html body #hub-cam-deck.board-cam-deck .hub-cam.hub-cam-full .hub-cam-pill { position: fixed !important; top: 48px !important; left: 48px !important; right: auto !important; bottom: auto !important; font-size: 32px !important; min-height: 64px; display: inline-flex; align-items: center; padding: 0 24px; z-index: 2147483001; }
+html body #hub-cam-deck.board-cam-deck .hub-cam.hub-cam-full .hub-cam-label { position: fixed !important; left: 48px !important; bottom: 48px !important; top: auto !important; font-size: 32px !important; z-index: 2147483001; }
+html body .hub-cam-full-close { position: fixed; top: 48px; right: 48px; z-index: 2147483001; min-width: 128px; height: 96px; padding: 0 32px; font: 600 32px/1 system-ui, sans-serif; color: #f4efe6; background: rgba(10,14,22,0.82); border: 2px solid rgba(244,239,230,0.6); border-radius: 48px; cursor: pointer; }
 </style>
 
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
@@ -545,7 +553,7 @@ html body .cam-path,html body #cam-next-step{display:none!important}
 <script src="house-sfx.js?v=DAYPKG1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
 <script src="nest-webrtc-client.js?v=ACERFIX-CAM1"></script>
-<script src="house-nest.js?v=HUBNOCAM1"></script>
+<script src="house-nest.js?v=CAMTAP1"></script>
 <script src="house-lights.js?v=SUNHOME1"></script>
 <script src="house-sensi-ctl.js?v=SUNHOME1"></script>
 <script>
@@ -575,7 +583,7 @@ html body .cam-path,html body #cam-next-step{display:none!important}
     var lightsGate = L && L.gate ? L.gate() : { live: false, label: "offline", needToken: true };
     var sensiBit = sensiLive ? "Sensi LIVE" : (S && S.effectiveState ? S.effectiveState().gate.label : "Sensi");
     var nestBit = nestGate.live
-      ? (nestGate.hasSnaps ? "cams LIVE" : "cams LIVE · no still")
+      ? (nestGate.hasSnaps ? "cams online" : "cams online · no still") /* CAMTAP1 · no LIVE word on a status line */
       : (nestGate.needToken ? "Cameras offline" : "cams " + nestGate.label);
     var lightsBit = lightsGate.live ? "Lights LIVE" : (lightsGate.needToken ? "Lights needs pairing" : "Lights " + lightsGate.label);
     ftr.textContent = sensiBit + " · " + nestBit + " · " + lightsBit;
