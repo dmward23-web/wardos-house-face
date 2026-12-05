@@ -1161,6 +1161,9 @@ assets/ori/ainsley/wall-1920x1080/fg.webp
 art/cinema/xmas-2026/glass-card-9slice-192.png
 art/cinema/xmas-2026/xmas-hero-fallback-1920x1080-graded.png
 art/cinema/xmas-2026/xmas-hero-loop-1920x1080-25s.mp4
+# WALLDECK1 (Dec 5 2026): wall crf27 and phone 960x540 re-encodes of the reviewed loop above, same frames, no new content; sha256 pinned in scripts/qa/walldeck1.test.mjs
+art/cinema/xmas-2026/xmas-hero-loop-1920x1080-25s-wall.mp4
+art/cinema/xmas-2026/xmas-hero-loop-960x540-25s-phone.mp4
 art/cinema/xmas-2026/xmas-hero-plate-1920x1080-ungraded.png
 # window-pane-alpha 41280f2f (Prism pane mask, Nov 23 2026: black and white shapes only, opened by Wright on the box)
 art/cinema/xmas-2026/window-pane-alpha-1920x1080.png

@@ -27,3 +27,5 @@ id sha16:e999faef67425098  # historical int-limit fixture, not a phone
 marker scripts/qa/pii-guard.test.mjs
 id sha16:5393640d85785295  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 softened sky.webp, must match)
 id sha16:a576d092e64338cf  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 bolt original sky.webp, must NOT match)
+id sha16:98b2297afb7e3c90  # scripts/qa/walldeck1.test.mjs content pin (WALLDECK1 scene encode)
+id sha16:7610fe7139291889  # scripts/qa/walldeck1.test.mjs content pin (WALLDECK1 scene encode)
