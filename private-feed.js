@@ -199,9 +199,15 @@
     }, retryWait(step));
     if (retryT[name] && retryT[name].unref) retryT[name].unref();
   }
+  /* STALEOK1 (Dan 12/5 "never a break in the calendar", Atlas (B): calendar feeds only). PFCACHE1 v3 still holds:
+     the calendar/money feeds are NEVER written to storage. The page keeps its last good copy IN MEMORY for up to 14 days,
+     so a failed pull on a long-running wall serves that copy as "stale" instead of going offline. Gone on reload. */
+  var MEM_FEEDS = { "cal-live": 1, "cal-months": 1, "kids-week": 1 }, MEM_MAX_AGE = 14 * 24 * 3600 * 1000, memGood = {};
   function getFeed(name) {
     var cacheKey = CACHE + name;
     function fromCache(why) {
+      var mg = MEM_FEEDS[name] && memGood[name];
+      if (mg && Date.now() - mg.at < MEM_MAX_AGE) { note(name, "stale", mg.at, why); return { data: mg.data, status: "stale", at: mg.at, why: why }; }
       var c = null; if (!noCache(name)) { try { c = JSON.parse(lsGet(cacheKey) || "null"); } catch (e) { c = null; } } /* PFCACHE1 v3 · money feeds are never read from storage, any page */
       if (c && c.data && Date.now() - c.at < (DEVICE[name] ? DEVICE_MAX_AGE : MAX_AGE)) { note(name, "stale", c.at, why); return { data: c.data, status: "stale", at: c.at, why: why }; }
       note(name, "offline", 0, why);
@@ -220,6 +226,7 @@
         .then(function (d) {
           var at = Date.now();
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
+          if (MEM_FEEDS[name] && d && typeof d === "object" && !d.offline) memGood[name] = { at: at, data: d }; /* STALEOK1 · memory only */
           purgeMoneyCache();
           note(name, "live", at);
           deliverFeed(name, d);
