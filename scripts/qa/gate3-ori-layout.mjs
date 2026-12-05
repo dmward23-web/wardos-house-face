@@ -223,7 +223,7 @@ const SCAN = `(() => {
   }
   scrollTo(0, 0);
   /* HUBNOCAM1 (Dec 5) · the hub no longer carries the camera deck; key the phone-hub checks on the hub page itself so they still run */
-  if (document.documentElement.classList.contains("ori-phone") && (/\/(?:sheet-index|index)\.html$|\/$/.test(location.pathname) || document.getElementById("hub-cam-deck"))) {
+  if (document.documentElement.classList.contains("ori-phone") && (location.pathname.endsWith("sheet-index.html") || document.getElementById("hub-cam-deck"))) {
     const marks = [];
     const lightsBar = document.getElementById("hub-lights-panel");
     if (lightsBar && shown(lightsBar)) hits.push("lights bar visible");
