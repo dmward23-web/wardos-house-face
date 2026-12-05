@@ -50,9 +50,14 @@ function check(res) {
   return bad;
 }
 
+/* QA_NO_BROWSER=1 (CI no-browser lane): the six playwright cases skip cleanly; the cal-from-events case still runs.
+   Only the explicit flag skips: a missing playwright on a gate run still fails loudly in the harness. */
+const NO_BROWSER = process.env.QA_NO_BROWSER === "1";
+const SKIP = NO_BROWSER ? { skip: "SKIP QA_NO_BROWSER=1 (no playwright launch)" } : {};
+
 const ALL = ["fresh10m", "age6h1m", "age30h", "age3d", "statusStale", "midnightGap", "windowEnd", "cacheOnly4h", "reloadOutage7h"];
 
-test("stale-nobreak: every age, stale status, midnight gap, window end and failed pulls keep the calendar on glass", () => {
+test("stale-nobreak: every age, stale status, midnight gap, window end and failed pulls keep the calendar on glass", SKIP, () => {
   const res = run(ALL);
   assert.deepEqual(Object.keys(res).sort(), [...ALL].sort(), "every case ran");
   const bad = check(res);
@@ -60,7 +65,7 @@ test("stale-nobreak: every age, stale status, midnight gap, window end and faile
 });
 
 for (const [red, cases] of [["failclosed", ["age6h1m", "age30h"]], ["dropgood", ["cacheOnly4h"]], ["ended", ["fresh10m"]], ["loudnote", ["age30h"]], ["nocalx", ["reloadOutage7h"]]]) {
-  test("stale-nobreak RED control '" + red + "' must fail", () => {
+  test("stale-nobreak RED control '" + red + "' must fail", SKIP, () => {
     const bad = check(run(cases, red));
     assert.ok(bad.length > 0, "red control " + red + " passed: the test cannot fail");
   });
