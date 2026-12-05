@@ -4,7 +4,9 @@
    Panel paints today's remaining + tomorrow peek (dense list, hub-scale type).
    Never paint a past boardStrip.time/place. Never silent day-lagged kids-week.
    Glass law NOCUSTODY1 (scripts/qa/nocustody.test.mjs).
-   CAL_FRESH_MS = 6 hours — past that, or asOfIso ≠ clock day → fail-closed CAL STALE. */
+   STALEOK1 (Dan 12/5 10:01 "I don't ever want to see a break in the calendar. Ever."): CAL_FRESH_MS = 6 hours is the
+   threshold for a small grey "updated h:mm" note ONLY. Past it the strip keeps rendering the last good feed, wall-clock
+   filtered (ended events never show), and never blanks or says STALE/offline. */
 (function (global) {
   "use strict";
   /* SCHOOLNAMES1 · the school code / name never live in git: "§" = role "school" tokens, "¶" = full names, from school-names.js
@@ -371,27 +373,50 @@
     };
   }
 
+  /* STALEOK1 · usable = has an event list we can wall-clock filter. fresh = under CAL_FRESH_MS (note hidden). */
+  function calUsable(cal) {
+    if (!cal || typeof cal !== "object" || cal.offline) return false;
+    var l = cal.upcomingLeaves || cal.events;
+    if (!Array.isArray(l)) return false;
+    if (cal.status === "error" && !l.length) return false;   /* an error payload with no rows is not a calendar */
+    return true;
+  }
+  function updatedNote(cal, clock) {
+    var t = parseMs(cal && (cal.fetchedAt || cal.updatedAt));
+    if (!t) return "updated earlier";
+    var d = new Date(t), now = wallMs();
+    var tl = (global.HouseClock && HouseClock.timeLabel) ? HouseClock.timeLabel(d) : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+    var dow = "";
+    if (now - t >= 24 * 3600000) { try { dow = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(d) + " "; } catch (e) { dow = ""; } }
+    return "updated " + dow + tl;
+  }
   function calIsFresh(cal, clock) {
-    if (!cal) return { ok: false, reason: "calendar offline" };
-    if (cal.status === "error") {
-      return { ok: false, reason: "cal error: " + (cal.error || "unknown") };
-    }
-    if (cal.status === "stale") {
-      return { ok: false, reason: "cal-live status stale" };
-    }
-    if (cal.status !== "live") {
+    if (!calUsable(cal)) {
+      if (!cal) return { ok: false, reason: "calendar offline" };
+      if (cal.status === "error") return { ok: false, reason: "cal error: " + (cal.error || "unknown") };
       return { ok: false, reason: "cal-live status " + (cal.status || "unknown") };
     }
-    if (ageMs(cal) >= CAL_FRESH_MS) {
-      return { ok: false, reason: "cal-live aged out · >6h" };
+    var fresh = cal.status !== "stale" && ageMs(cal) < CAL_FRESH_MS;
+    return { ok: true, fresh: fresh, note: fresh ? "" : updatedNote(cal, clock), reason: fresh ? null : "cal-live older than 6h (note only)" };
+  }
+  /* STALEOK1 · the page keeps the last usable feed it saw; a failed or empty pull never replaces it */
+  var _lastGoodCal = null;
+  function gateCal(err, cal, clock) {
+    if (!err && calUsable(cal)) _lastGoodCal = cal;
+    var use = (!err && calUsable(cal)) ? cal : _lastGoodCal;
+    var g = calIsFresh(use, clock);
+    g.cal = use;
+    return g;
+  }
+  function stripWithNote(cal, clock, gate) {
+    var strip = pickStripFromCal(cal, clock);
+    strip._note = gate.note || "";
+    if (gate.note && !strip.time && !(strip.today && strip.today.length)) {
+      strip.place = "Nothing new on the calendar";
+      strip.detailHtml = esc(gate.note);
+      strip._emptyNote = true;
     }
-    if (cal.asOfIso && clock && cal.asOfIso !== clock.iso) {
-      return {
-        ok: false,
-        reason: "facts as-of " + cal.asOfIso + " · clock " + clock.iso
-      };
-    }
-    return { ok: true, reason: null };
+    return strip;
   }
 
   function futureLeaves(cal, nowMs, limit) {
@@ -1136,7 +1161,7 @@
     html += "</div>";
     if (!stops.length) {
       /* DAYEMPTY1 (Atlas fix 6, Dec 2): the Day card's empty state reads "Nothing next", never blank and never "Clear Clear tonight". */
-      html += '<div class="lb-day-stop is-next lb-day-empty"><span class="lb-day-what">Nothing next</span></div>';
+      html += '<div class="lb-day-stop is-next lb-day-empty"><span class="lb-day-what">' + (strip && strip._emptyNote ? "Nothing new on the calendar" : "Nothing next") + '</span></div>';
     }
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
     html += '<div class="lb-day-tmr"><b>' + esc(tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow") + "</b>";
@@ -1169,6 +1194,8 @@
     else if (mode === "peek") html = layoutPeek(strip);
     else if (mode === "radar") html = layoutRadar(strip);
     else html = layoutList(strip);
+    /* STALEOK1 · past 6 h the card keeps its calendar and carries one small grey "updated h:mm" line (24px wall law) */
+    if (strip && strip._note) html += '<div class="lb-note" data-cal-updated style="font-size:24px;line-height:1.2;font-weight:500;color:#8a8f98;margin-top:8px;white-space:nowrap">' + esc(strip._note) + "</div>";
     el.innerHTML = html; /* LAW8C1 · no "Layout · Day" debug banner on glass */
     el.setAttribute("data-layout", mode);
     syncChipUI(mode);
@@ -1428,6 +1455,7 @@
         warn.textContent = "";
       }
     }
+    if (!document.querySelector("[data-live='leaveby-layouts']")) paintNote(strip._note || "", warn, detail, strip); /* STALEOK1 · pages without the layout card */
   }
 
   /* PAIRUI1 · an unpaired Dad screen cannot load the calendar, so the schedule card had nothing to say but a second
@@ -1448,6 +1476,28 @@
 
   /* P1FIX B33 · a stale calendar collapses the full-width leave-by banner to one small, untappable chip, so the
      freed height goes back to the scene (Month, Today, Us, hub). Style is injected once; no page CSS edits needed. */
+  /* STALEOK1 · one small grey "updated h:mm" note, nothing under 6 h; no red, no STALE/offline words */
+  function paintNote(note, warn, detail, strip) {
+    try {
+      if (warn) {
+        warn.textContent = note;
+        warn.hidden = !note;
+        if (note) { warn.style.color = "#8a8f98"; warn.style.fontWeight = "500"; warn.style.fontSize = "24px"; warn.style.letterSpacing = "0"; warn.setAttribute("data-cal-updated", ""); }
+        else warn.removeAttribute("data-cal-updated");
+      }
+      if (detail && !(strip && strip._emptyNote)) {
+        var old = detail.querySelector("[data-cal-updated]");
+        if (old) old.parentNode.removeChild(old);
+        if (note && !warn) {
+          var sp = document.createElement("span");
+          sp.setAttribute("data-cal-updated", "");
+          sp.style.cssText = "display:block;font-weight:500;color:#8a8f98";
+          sp.textContent = note;
+          detail.appendChild(sp);
+        }
+      }
+    } catch (e) { /* note is decoration only */ }
+  }
   function staleChip(on) {
     try {
       if (!document.getElementById("p1fix-stale-chip")) {
@@ -1527,9 +1577,9 @@
     }, clock);
 
     loadCal(function (err, cal) {
-      var gate = calIsFresh(cal, clock);
-      if (!err && gate.ok) {
-        applyStrip(pickStripFromCal(cal, clock), clock);
+      var gate = gateCal(err, cal, clock);
+      if (gate.ok) {
+        applyStrip(stripWithNote(gate.cal, clock, gate), clock);
         return;
       }
       var reason = gate.reason || (err && err.message) || "calendar offline";
@@ -1549,8 +1599,8 @@
     if (!global.HouseClock) return;
     loadCal(function (err, cal) {
       var clock = HouseClock.now();
-      var gate = calIsFresh(cal, clock);
-      if (!err && gate.ok) applyStrip(pickStripFromCal(cal, clock), clock);
+      var gate = gateCal(err, cal, clock);
+      if (gate.ok) applyStrip(stripWithNote(gate.cal, clock, gate), clock);
     });
   }, 60 * 1000);
 
@@ -1625,9 +1675,10 @@
     if ((!tEl && !wEl) || !global.HouseClock) return;
     loadCal(function (err, cal) {
       var clock = HouseClock.now();
-      var gate = calIsFresh(cal, clock);
-      if (err || !gate.ok) return; /* leave kids-data fallback cards */
-      var strip = pickStripFromCal(cal, clock);
+      var gate = gateCal(err, cal, clock);
+      if (!gate.ok) return; /* no usable feed ever seen: leave kids-data fallback cards */
+      cal = gate.cal;
+      var strip = stripWithNote(cal, clock, gate);
       if (tEl) {
         var h = layoutDay(strip).replace('class="lb-layout lb-day"', 'class="lb-layout lb-day dan-stack"');
         h = h.replace(/<div class="lb-day-tmr">[\s\S]*<\/div><\/div>$/, "</div>");
@@ -1655,6 +1706,9 @@
     remainingToday: remainingToday,
     tomorrowPeek: tomorrowPeek,
     calIsFresh: calIsFresh,
+    calUsable: calUsable,
+    updatedNote: updatedNote,
+    gateCal: gateCal,
     staleStrip: staleStrip,
     stripFromEvent: stripFromEvent,
     applyStrip: applyStrip,

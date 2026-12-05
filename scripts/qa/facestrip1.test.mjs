@@ -222,7 +222,13 @@ test("FACESTRIP1 static: the law runs on every feed payload before any page sees
   assert.match(pf, /var MONEY_FEEDS = \{ "kids-week": 1, "cal-live": 1, "cal-months": 1 \};/);
   assert.match(pf, /\.then\(function \(res\) \{ if \(res && res\.data\) res\.data = law\(name, res\.data\); return res; \}\)/, "getJSON applies the law to live and cached data");
   assert.match(pf, /if \(!noCache\(name\)\) lsSet\(cacheKey/, "money feeds are never stored");
-  const lsSets = pf.match(/lsSet\(/g).length; assert.equal(lsSets, 3, "lsSet call sites unchanged (proxy token + school names + the noCache-guarded feed cache)");
+  /* CALX1 (PFCACHE1 v3 amendment, Atlas 12/5): exactly one new call site, the money-free cal-live extract, written only after
+     calxBlocked() refuses money / therapy / denied rows / a missing law. The count stays exact, it only names the new site. */
+  const lsSets = pf.match(/lsSet\(/g).length; assert.equal(lsSets, 4, "lsSet call sites unchanged (proxy token + school names + the noCache-guarded feed cache + the CALX1 extract)");
+  assert.equal(pf.split("lsSet(CALX_KEY, json)").length, 2, "the fourth lsSet is the CALX1 extract, under its versioned key");
+  const cw = pf.slice(pf.indexOf("function calxWrite("), pf.indexOf("lsSet(CALX_KEY, json)"));
+  assert.match(cw, /calxBlocked\(/, "the CALX1 write is behind the refusal check");
+  assert.match(cw, /kidBoard\(\)/, "the CALX1 write is behind the kid guard");
 });
 const SINKS = /\.innerHTML\s*[+]?=|\.outerHTML\s*=|\.textContent\s*=|\.innerText\s*=|\.nodeValue\s*=|insertAdjacentHTML\(|setAttribute\(|setItem\(|document\.write|\bhtml\s*\+?=/;
 function inlineScript(f, marker) { const s = read(f), i = s.indexOf(marker); assert.ok(i >= 0, f + " has " + marker); return s.slice(i, s.indexOf("</script>", i)); }

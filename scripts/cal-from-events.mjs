@@ -517,9 +517,55 @@ function patchKidsWeek(weekPath, cal, upcoming, slimAll) {
   return week;
 }
 
+/* DRSCRUB1 (Atlas 12/5, Dan's kid-surface law): no doctor or therapy names or places in any feed a kid surface can read.
+   Dad's own health rows become the neutral "Dad appt" with no place; a kid's health row keeps its kid prefix but the
+   provider name becomes "appt" (so the display law still sees a health row and Rule B still drops boy rows). Any place
+   that reads as a health office is blanked on every row. Applied in cleanCal/cleanWeek, so --reclean covers it too. */
+const DR_NAME_RE = /(^|[\s·•\-–—(:])(?:Dr\.?|Doctor)\s+[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*)?/g;
+const HEALTH_TITLE_RE = /(?:^|[^A-Za-z])Dr\.?\s+[A-Z]|\b(?:doctor|therap(?:y|ist)|counsel(?:ing|or|ling)|psych\w*|dentist|dental|orthodont\w*|pediatric\w*|physician|clinic|checkup|chiropract\w*|optometr\w*|dermatolog\w*|cardiolog\w*|allergist|urgent care|telehealth)\b/i;
+const HEALTH_PLACE_RE = /therap|counsel|psych|anxiety|clinic|medical|hospital|pediatr|dental|dentist|orthodont|physician|family medicine|behavioral|mental health|chiropract|optometr|dermatolog|urgent care|\bLPC\b|\bLCSW\b|\bM\.?D\.?\b|\bD\.?D\.?S\.?\b|\bDr\.?\s+[A-Z]/i;
+const SCRUB_TITLE_KEYS = ["summary", "what", "title", "place", "label", "where", "detailHtml", "text"];
+const SCRUB_PLACE_KEYS = ["location", "where", "loc", "address", "venue"];
+function isDadRow(o, inDan) {
+  if (inDan) return true;
+  const t = String(o.summary || o.what || o.title || o.place || "");
+  return /^(?:Leave\s*[·•\-–—]\s*)?(?:Dan|Dad)\b/i.test(t);
+}
+function scrubRow(o, inDan) {
+  const titleHit = SCRUB_TITLE_KEYS.some((k) => typeof o[k] === "string" && HEALTH_TITLE_RE.test(o[k]));
+  const placeHit = SCRUB_PLACE_KEYS.some((k) => typeof o[k] === "string" && HEALTH_PLACE_RE.test(o[k]));
+  if (!titleHit && !placeHit) return o;
+  const r = { ...o };
+  for (const k of SCRUB_PLACE_KEYS) if (typeof r[k] === "string" && (titleHit || HEALTH_PLACE_RE.test(r[k]))) r[k] = "";
+  if (titleHit) {
+    if (isDadRow(o, inDan)) {
+      for (const k of SCRUB_TITLE_KEYS) {
+        if (typeof r[k] !== "string" || !r[k]) continue;
+        if (k === "detailHtml") r[k] = r[k].replace(/(<strong>[^<]*<\/strong>\s*).*/, "$1Dad appt");
+        else if (k === "label") continue;
+        else if (SCRUB_PLACE_KEYS.includes(k)) r[k] = "";
+        else r[k] = "Dad appt";
+      }
+    } else {
+      for (const k of SCRUB_TITLE_KEYS) if (typeof r[k] === "string") r[k] = r[k].replace(DR_NAME_RE, "$1appt");
+    }
+  }
+  return r;
+}
+export function drScrub(o, inDan, key) {
+  if (Array.isArray(o)) return o.map((v) => drScrub(v, inDan, key));
+  if (o && typeof o === "object") {
+    const base = scrubRow(o, inDan);
+    const r = {};
+    for (const k of Object.keys(base)) r[k] = drScrub(base[k], inDan || (key === "kids" && k === "dan") || k === "dan", k);
+    return r;
+  }
+  return o;
+}
+
 /* PRIVFEED3 · kids-week through the same law: dress-up / colour-day rows out (FACE_LAW.cleanFeed), then text law words */
-export function cleanWeek(week) { return cleanDeep(FACE_LAW.cleanFeed("kids-week", week)); }
-export function cleanCal(cal) { return cleanDeep(FACE_LAW.cleanFeed("cal-live", cal)); }
+export function cleanWeek(week) { return drScrub(cleanDeep(FACE_LAW.cleanFeed("kids-week", drScrub(week, false, ""))), false, ""); }
+export function cleanCal(cal) { return drScrub(cleanDeep(FACE_LAW.cleanFeed("cal-live", drScrub(cal, false, ""))), false, ""); }
 
 /* TEXTLAW3-style --reclean for the PRIVATE copies (words + dress rows only; no fetch, ids/times/custody untouched; idempotent) */
 function reclean() {
@@ -575,7 +621,12 @@ function main() {
       },
       error: String(err.message || err),
     };
-    writeJson(args.outPath, errPayload);
+    /* STALEOK1 (Dan 12/5 "never a break in the calendar"): a bad dump never replaces a good calendar. If the current
+       file is a live calendar with rows, leave it as is (the wall keeps it and shows "updated h:mm"); rc 1 still alerts. */
+    let keep = false;
+    try { const cur = JSON.parse(fs.readFileSync(args.outPath, "utf8")); keep = !!(cur && cur.status === "live" && Array.isArray(cur.upcomingLeaves) && cur.upcomingLeaves.length); } catch (_) { keep = false; }
+    if (keep) console.error("cal-from-events: bad dump, kept the last good cal-live (" + args.outPath + ")");
+    else writeJson(args.outPath, errPayload);
     console.error("cal-from-events ERROR:", err.message || err);
     process.exit(1);
   }
