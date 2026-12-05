@@ -158,9 +158,12 @@ test("DAYPKG1 v2i guard (b): order in source: carry copy (blind move) before the
    (its max-width:700 phone placement), nothing else.
    Re-pinned in 0013 (Alfred 27dc7bc0 F1): HUBPAIR1e (0012) adds imgUnder() so shown images count as occupied chip space, nothing else.
    Re-pinned in 0014 (Alfred 95fbe44d P1): HUBPAIR1f skips full-bleed backdrop images (half the screen or more) in imgUnder() and
-   re-places the chip when any image finishes loading, nothing else. */
-test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, HUBPAIR1e and HUBPAIR1f, untouched otherwise", () => {
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "132a703d124c6fcd");
+   re-places the chip when any image finishes loading, nothing else.
+   Re-pinned in STALEOK1 (Dan 10:01 "never a break in the calendar"; Atlas Q1 (B) hardened, PFCACHE1 v3 amendment):
+   STALEOK1 adds the in-memory 14-day last-good copy, and CALX1 adds the money-free cal-live extract in localStorage
+   (adult/hub only, refused on money or therapy, purged on unpair and version mismatch), nothing else. */
+test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, HUBPAIR1e, HUBPAIR1f and STALEOK1/CALX1, untouched otherwise", () => {
+  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "fc76fa3c0defd363");
 });
 
 function feedBox(fetchImpl) {

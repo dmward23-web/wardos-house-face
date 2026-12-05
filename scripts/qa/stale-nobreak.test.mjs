@@ -46,10 +46,11 @@ function check(res) {
   if (res.statusStale) { need("statusStale", /Swim/.test(strip("statusStale")), "status stale still shows"); need("statusStale", /^updated /.test(note("statusStale")), "status stale carries the note"); }
   if (res.windowEnd) { need("windowEnd", /Nothing new on the calendar/.test(strip("windowEnd")), "empty past the window says so, got " + strip("windowEnd").slice(0, 120)); need("windowEnd", /^updated Fri /.test(note("windowEnd")), "and carries the note"); }
   if (res.cacheOnly4h) { need("cacheOnly4h", /Bluefield library/.test(strip("cacheOnly4h")), "failed pulls keep the last good calendar, got " + strip("cacheOnly4h").slice(0, 120)); need("cacheOnly4h", !/Swim/.test(strip("cacheOnly4h")), "the swim that ended while offline drops"); }
+  if (res.reloadOutage7h) { need("reloadOutage7h", /Bluefield library/.test(strip("reloadOutage7h")), "a reload during a hub outage keeps the stored extract on glass, got " + strip("reloadOutage7h").slice(0, 120)); need("reloadOutage7h", /^updated \d{1,2}:\d{2} [AP]M$/.test(note("reloadOutage7h")), "grey note on the cached copy, got '" + note("reloadOutage7h") + "'"); }
   return bad;
 }
 
-const ALL = ["fresh10m", "age6h1m", "age30h", "age3d", "statusStale", "midnightGap", "windowEnd", "cacheOnly4h"];
+const ALL = ["fresh10m", "age6h1m", "age30h", "age3d", "statusStale", "midnightGap", "windowEnd", "cacheOnly4h", "reloadOutage7h"];
 
 test("stale-nobreak: every age, stale status, midnight gap, window end and failed pulls keep the calendar on glass", () => {
   const res = run(ALL);
@@ -58,7 +59,7 @@ test("stale-nobreak: every age, stale status, midnight gap, window end and faile
   assert.deepEqual(bad, [], bad.join("\n"));
 });
 
-for (const [red, cases] of [["failclosed", ["age6h1m", "age30h"]], ["dropgood", ["cacheOnly4h"]], ["ended", ["fresh10m"]], ["loudnote", ["age30h"]]]) {
+for (const [red, cases] of [["failclosed", ["age6h1m", "age30h"]], ["dropgood", ["cacheOnly4h"]], ["ended", ["fresh10m"]], ["loudnote", ["age30h"]], ["nocalx", ["reloadOutage7h"]]]) {
   test("stale-nobreak RED control '" + red + "' must fail", () => {
     const bad = check(run(cases, red));
     assert.ok(bad.length > 0, "red control " + red + " passed: the test cannot fail");

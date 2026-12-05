@@ -57,6 +57,51 @@
   purgeMoneyCache();
   try { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", purgeMoneyCache, { once: true }); } catch (e) { /* */ }
 
+  /* CALX1 · PFCACHE1 v3 amendment (Atlas 12/5, STALEOK1 Q1 (B) hardened). ONE allowed stored calendar copy: a money-free
+     extract of cal-live (upcomingLeaves rows with summary/start/end/allDay/busy/us only, plus fetchedAt and status) under
+     the versioned key below, for at most 14 days, on adult and hub pages only. A kid path or kid board never writes, reads
+     or touches the key. The write is REFUSED (nothing stored, nothing stripped) when MONEY_RE, a '$', the therapy law or a
+     denied row matches anything, or when the law is not loaded. Purged on unpair (no device key), on a key-version
+     mismatch, and when it is older than 14 days. Every other money feed rule of PFCACHE1 v3 stands. */
+  var CALX_PREFIX = "wardos-calx:", CALX_KEY = CALX_PREFIX + "v1", CALX_MAX_AGE = 14 * 24 * 3600 * 1000;
+  var CALX_FIELDS = ["summary", "start", "end", "allDay", "busy", "us"];
+  function calxDel(k) { try { if (ls) ls.removeItem(k); } catch (e) { /* */ } }
+  function calxPurge(all) {
+    if (!ls || kidPath()) return;
+    var keys = [];
+    try { for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf(CALX_PREFIX) === 0) keys.push(k); } } catch (e) { return; }
+    keys.forEach(function (k) { if (all || k !== CALX_KEY) calxDel(k); });
+  }
+  function calxBlocked(json, rows) {
+    if (MONEY_RE.test(json) || json.indexOf("$") >= 0) return "money";
+    var L = g.HouseFaceLaw, D = g.HouseEventDisplay;
+    if (!L || typeof L.isTherapy !== "function" || typeof L.rowTherapy !== "function") return "no-law";
+    if (L.MONEY_RE) { try { L.MONEY_RE.lastIndex = 0; if (L.MONEY_RE.test(json)) return "money"; L.MONEY_RE.lastIndex = 0; } catch (e) { return "no-law"; } }
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (L.isTherapy(String(r.summary || "")) || L.rowTherapy(r)) return "therapy";
+      if (D && typeof D.isDenied === "function" && D.isDenied(r)) return "denied";
+    }
+    return "";
+  }
+  function calxWrite(d, at) {
+    if (!ls || kidBoard() || !token() || !d || typeof d !== "object" || !Array.isArray(d.upcomingLeaves)) return "skip";
+    var rows = d.upcomingLeaves.map(function (r) { var o = {}; CALX_FIELDS.forEach(function (f) { if (r && r[f] !== undefined) o[f] = r[f]; }); return o; });
+    var ex = { v: 1, at: at, fetchedAt: d.fetchedAt || null, status: d.status || null, upcomingLeaves: rows };
+    var json = JSON.stringify(ex), why = calxBlocked(json, rows);
+    if (why) { calxDel(CALX_KEY); return why; }   /* refuse: never strip-and-store; an older copy is dropped too */
+    lsSet(CALX_KEY, json); return "ok";
+  }
+  function calxRead() {
+    if (!ls || kidBoard() || !token()) return null;
+    var c = null; try { c = JSON.parse(lsGet(CALX_KEY) || "null"); } catch (e) { c = null; }
+    if (!c || c.v !== 1 || !Array.isArray(c.upcomingLeaves) || !(Date.now() - c.at < CALX_MAX_AGE)) { if (c) calxDel(CALX_KEY); return null; }
+    if (calxBlocked(JSON.stringify(c), c.upcomingLeaves)) { calxDel(CALX_KEY); return null; }
+    return c;
+  }
+  if (!kidPath()) { calxPurge(false); if (!token()) calxPurge(true); }
+  try { g.addEventListener && g.addEventListener("storage", function (e) { if (!kidPath() && e && TOKEN_KEYS.indexOf(e.key) >= 0 && !token()) calxPurge(true); }); } catch (e) { /* */ }
+
   /* PRIVFEED3 · a pairing seed is stored once (16+ chars, same rule as the server), then stripped from the address bar */
   /* SEEDGUARD1 · a legacy ?lightsProxyToken= / ?nestProxyToken= seed is saved ONLY when this screen holds no device key yet, so a crafted link can never replace (unpair) a paired screen's key. The param is still stripped. */
   function noDeviceKey() { var ks = ["wardos-lights-proxy-token", "wardosNestProxyToken", "wardos-private-feed-token"]; for (var i = 0; i < ks.length; i++) { if (lsGet(ks[i])) return false; } return true; }
@@ -208,6 +253,8 @@
     function fromCache(why) {
       var mg = MEM_FEEDS[name] && memGood[name];
       if (mg && Date.now() - mg.at < MEM_MAX_AGE) { note(name, "stale", mg.at, why); return { data: mg.data, status: "stale", at: mg.at, why: why }; }
+      if (name === "cal-live") { var cx = calxRead(); if (cx) { var cd = { status: "stale", fetchedAt: cx.fetchedAt, upcomingLeaves: cx.upcomingLeaves, calx: 1 };
+        note(name, "stale", cx.at, why); return { data: cd, status: "stale", at: cx.at, why: why }; } }   /* CALX1 · reload during a hub outage */
       var c = null; if (!noCache(name)) { try { c = JSON.parse(lsGet(cacheKey) || "null"); } catch (e) { c = null; } } /* PFCACHE1 v3 · money feeds are never read from storage, any page */
       if (c && c.data && Date.now() - c.at < (DEVICE[name] ? DEVICE_MAX_AGE : MAX_AGE)) { note(name, "stale", c.at, why); return { data: c.data, status: "stale", at: c.at, why: why }; }
       note(name, "offline", 0, why);
@@ -227,6 +274,7 @@
           var at = Date.now();
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
           if (MEM_FEEDS[name] && d && typeof d === "object" && !d.offline) memGood[name] = { at: at, data: d }; /* STALEOK1 · memory only */
+          if (name === "cal-live" && d && typeof d === "object" && !d.offline) calxWrite(d, at); /* CALX1 · refused on any money/therapy/denied match */
           purgeMoneyCache();
           note(name, "live", at);
           deliverFeed(name, d);

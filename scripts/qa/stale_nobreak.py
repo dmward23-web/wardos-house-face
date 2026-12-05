@@ -17,10 +17,14 @@ MUT = os.environ.get("STALENOBREAK_RED", "")
 SRC_MUT = {
   "failclosed": ("house-board-strip.js", "  function calIsFresh(cal, clock) {\n    if (!calUsable(cal)) {",
                  "  function calIsFresh(cal, clock) {\n    if (cal && ageMs(cal) >= CAL_FRESH_MS) return { ok: false, reason: \"red\" };\n    if (!calUsable(cal)) {"),
-  # both last-good layers off (the strip's page copy and private-feed's in-memory copy): failed pulls must then break
+  # every last-good layer off (the strip's page copy, private-feed's in-memory copy and, since CALX1, the stored
+  # money-free extract): failed pulls must then break
   "dropgood": [("house-board-strip.js", "    var use = (!err && calUsable(cal)) ? cal : _lastGoodCal;", "    var use = cal;"),
-               ("private-feed.js", "      if (mg && Date.now() - mg.at < MEM_MAX_AGE) {", "      if (false) {")],
+               ("private-feed.js", "      if (mg && Date.now() - mg.at < MEM_MAX_AGE) {", "      if (false) {"),
+               ("private-feed.js", '    lsSet(CALX_KEY, json); return "ok";', '    return "ok";')],
   "ended": ("house-board-strip.js", "      if (ms > nowMs) future.push(ev);\n    }\n    future.sort", "      future.push(ev);\n    }\n    future.sort"),
+  # CALX1 (Q1 hardened): the stored money-free extract off, so a reload during a hub outage must break
+  "nocalx": ("private-feed.js", '    lsSet(CALX_KEY, json); return "ok";', '    return "ok";'),
   "loudnote": ("house-board-strip.js", "    return \"updated \" + dow + tl;", "    return \"STALE \" + dow + tl;"),
 }
 FAIL = [False]
@@ -83,6 +87,7 @@ CASES = [  # name, pin (Chicago), feed age minutes, options
   ("midnightGap", "2026-12-06T00:10:00-06:00", 20, {}),
   ("windowEnd", "2026-12-05T09:40:00-06:00", 30 * 60, {"ended_only": True}),
   ("cacheOnly4h", "2026-12-05T09:40:00-06:00", 10, {"fail_after": 4}),
+  ("reloadOutage7h", "2026-12-05T09:40:00-06:00", 10, {"reload_after": 7}),   # CALX1: hub down, page reloaded 7 h later
 ]
 
 def main():
@@ -131,6 +136,13 @@ def main():
                 FAIL[0] = True
                 pg.clock.fast_forward(opt["fail_after"] * 3600000); pg.clock.run_for(70000)
                 pg.wait_for_timeout(1500)
+            if opt.get("reload_after"):  # CALX1 · in-memory copy gone; only the stored money-free extract can keep the calendar up
+                FAIL[0] = True
+                pg.clock.fast_forward(opt["reload_after"] * 3600000)
+                pg.reload(wait_until="domcontentloaded")
+                try: pg.wait_for_function("() => { const l = document.querySelector('.leaveby'); return l && /\\S/.test(l.textContent); }", timeout=30000)
+                except Exception: pass
+                pg.wait_for_timeout(2500)
             r = pg.evaluate(READ); r["errs"] = errs; r["fetched"] = ISO(fetched)
             if os.environ.get("STALENOBREAK_SHOTS"): pg.screenshot(path=str(Path(os.environ["STALENOBREAK_SHOTS"]) / ("stalenb-%s.png" % name)))
             res[name] = r; c.close(); srv.shutdown(); shutil.rmtree(fx, ignore_errors=True)
