@@ -743,7 +743,8 @@
     if (!deck) return;
     var paired = false;
     try { paired = !!(global.PrivateFeed && PrivateFeed.pairState && PrivateFeed.pairState() === "paired"); } catch (eP) {}
-    if (!paired && /sheet-index\.html$/.test((doc.defaultView || window).location.pathname || "")) deck.hidden = true;
+    /* HUBNOCAM1 · the deck lives on the camera board now; an unpaired board keeps its pairing pads, never resting tiles */
+    if (!paired && /sheet-(?:index|google-home)\.html$/.test((doc.defaultView || window).location.pathname || "")) deck.hidden = true;
     else deck.hidden = false;
     ingestProxyFromLive(cachedData());
     /* NODATA1 · never show broken copy: stale/stub camera tiles hide; the deck hides when none is left.

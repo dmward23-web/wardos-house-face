@@ -73,6 +73,11 @@ with sync_playwright() as p:
     out["t0"] = pg.evaluate(SNAP)
     pg.wait_for_timeout(2500)  # a later repaint must not bring the card or the switches back
     out["t1"] = pg.evaluate(SNAP)
+    if scenario == "paired":
+        # HUBNOCAM1 (Dec 5): the camera deck lives on the camera board; read the paired outage there too
+        pg.goto(base + "sheet-google-home.html", wait_until="load")
+        pg.wait_for_timeout(4500)
+        out["board"] = pg.evaluate(SNAP)
     ctx.close(); b.close()
 srv.shutdown()
 print(json.dumps(out))

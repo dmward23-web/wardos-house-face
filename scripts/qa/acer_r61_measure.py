@@ -100,12 +100,16 @@ HUB = r"""() => {
   const chips = [...document.querySelectorAll('.leaveby-chip')].map(el => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return { t: (el.textContent || '').trim(), w: r.width, h: r.height, fs: parseFloat(cs.fontSize) || 0 };
+    return { t: (el.textContent || '').trim(), w: r.width, h: r.height, fs: parseFloat(cs.fontSize) || 0,
+      vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 1 && r.height > 1,
+      cycle: el.getAttribute('data-dayfit-cycle') === '1', tab: el.getAttribute('tabindex'), cur: el.getAttribute('aria-pressed') === 'true' || el.classList.contains('is-on') };
   });
   const gaps = [];
-  for (let i = 1; i < chips.length; i++) {
-    const a = document.querySelectorAll('.leaveby-chip')[i - 1].getBoundingClientRect();
-    const b = document.querySelectorAll('.leaveby-chip')[i].getBoundingClientRect();
+  /* DAYFIT1 · gaps between the chips the wall actually shows */
+  const shown = [...document.querySelectorAll('.leaveby-chip')].filter((el) => { const r = el.getBoundingClientRect(); return getComputedStyle(el).display !== 'none' && r.width > 1 && r.height > 1; });
+  for (let i = 1; i < shown.length; i++) {
+    const a = shown[i - 1].getBoundingClientRect();
+    const b = shown[i].getBoundingClientRect();
     if (Math.abs(a.top - b.top) < 8) gaps.push(b.left - a.right);
   }
   const hdr = document.querySelector('.leaveby-mode-label');

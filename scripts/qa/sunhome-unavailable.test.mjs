@@ -20,12 +20,14 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
 test("unpaired family hub starts with cameras and lights unavailable", () => {
   const hub = read("sheet-index.html");
-  assert.match(hub, /id="hub-cam-deck" hidden/);
+  /* HUBNOCAM1 (Dec 5, Dan's Nov 14 rule): the home face has no camera deck at all; the camera board's deck starts hidden */
+  assert.doesNotMatch(hub, /id="hub-cam-deck"|class="hub-cam[ "]/);
+  assert.match(read("sheet-google-home.html"), /id="hub-cam-deck" hidden/);
   assert.match(hub, /id="hub-lights-panel" hidden/);
   const nest = read("house-nest.js");
   const cam = nest.slice(nest.indexOf("function paintHubCamDeck"), nest.indexOf("function paintHubCamDeck") + 700);
   assert.ok(cam.includes("pairState() === \"paired\""));
-  assert.ok(cam.includes("sheet-index"));
+  assert.ok(cam.includes("sheet-(?:index|google-home)"), "HUBNOCAM1 · the unpaired hub rule (sheet-index) now also covers the camera board");
   assert.ok(cam.includes("deck.hidden = true"));
   assert.ok(cam.includes("deck.hidden = false"));
   const lights = read("house-lights.js");

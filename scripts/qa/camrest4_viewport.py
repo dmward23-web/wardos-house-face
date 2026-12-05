@@ -133,12 +133,12 @@ with sync_playwright() as p:
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token',%s)}catch(e){}" % json.dumps(REVOKED))
     if scenario == "lightsC":
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token',%s)}catch(e){}" % json.dumps(KEY))
-    if scenario == "restPair":
+    if scenario in ("restPair", "restPairHub"):
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token','qa-fake-key-0123456789abcdef');localStorage.setItem('wardos-lights-proxy',%s);}catch(e){}" % json.dumps(O))
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: out["errors"].append(str(e)[:200]))
     pg.clock.install(time=datetime.now(timezone.utc))
-    page = "sheet-lights.html" if scenario.startswith("lights") else "sheet-index.html" if scenario in ("rest", "restPair") else ("kid-" + scenario[4:] + ".html" if scenario.startswith("ctl-") else "kid-harris.html")
+    page = "sheet-lights.html" if scenario.startswith("lights") else "sheet-index.html" if scenario == "restPairHub" else "sheet-google-home.html" if scenario in ("rest", "restPair") else ("kid-" + scenario[4:] + ".html" if scenario.startswith("ctl-") else "kid-harris.html")
     if scenario == "kidC":
         pg.goto(O + "/" + page + "?pfBase=" + PF + "#pair=" + CODE, wait_until="load")
         try:
