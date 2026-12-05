@@ -155,9 +155,10 @@ test("DAYPKG1 v2i guard (b): order in source: carry copy (blind move) before the
 /* Pin was 510a193b's private-feed.js (hash16 576921a0d706ca06). The three intended changes inside those bytes:
    law() fails closed; R53AR feed retry with status on error; data-pair-banner 401 flag.
    Re-pinned in 0010 (Atlas F4): PFCHIP1 wall-scales the pairing chip on staged boards and removes the unreachable status chip
-   (its max-width:700 phone placement), nothing else. */
-test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, untouched otherwise", () => {
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "476d147f0d62953e");
+   (its max-width:700 phone placement), nothing else.
+   Re-pinned in 0013 (Alfred 27dc7bc0 F1): HUBPAIR1e (0012) adds imgUnder() so shown images count as occupied chip space, nothing else. */
+test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1 and HUBPAIR1e, untouched otherwise", () => {
+  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "5b555370dafc96af");
 });
 
 function feedBox(fetchImpl) {

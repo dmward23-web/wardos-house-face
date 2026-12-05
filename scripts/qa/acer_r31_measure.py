@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """1920x1080@1 boxes for the four round-31 defects. Prints one JSON object."""
-import json, threading, sys
+import json, threading, sys, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
@@ -299,15 +299,36 @@ def main():
                   }
                   return {n: all.length, hidden: hidden, w: b ? b.width : 0, h: b ? b.height : 0, left: b ? b.left : 0, top: b ? b.top : 0, right: b ? b.right : 0, bottom: b ? b.bottom : 0, hit: hit};
                 }""")
+                # R31SETTLE1 (0013, Alfred 27dc7bc0 F3): the stage re-places on the async resize event, so a fixed 200 ms read
+                # could catch the 1280-scale rect on a loaded runner. Wait (cap 2 s) for a 1920 resize event to reach the page
+                # (this listener runs after the stage's own), two frames, then two equal reads 100 ms apart. The wait never
+                # compares against `before`, so a Home that settles in the wrong place still fails the assert below.
+                page.evaluate("() => { window.__r59w = 0; addEventListener('resize', () => { window.__r59w = innerWidth; }); }")
                 page.set_viewport_size({"width": 1280, "height": 720})
                 page.wait_for_timeout(80)
                 page.set_viewport_size({"width": 1920, "height": 1080})
-                page.wait_for_timeout(200)
-                after = page.evaluate("""() => {
+                rect_js = """() => {
                   const el = document.querySelector('a.wardos-home');
                   const b = el ? el.getBoundingClientRect() : null;
                   return b ? {left: b.left, top: b.top, w: b.width, h: b.height} : null;
-                }""")
+                }"""
+                settle = {"event": False, "stable": False, "ms": 0}
+                t0 = time.time()
+                try:
+                    page.wait_for_function("() => window.__r59w === 1920 && innerWidth === 1920", timeout=2000, polling=25)
+                    settle["event"] = True
+                except Exception:
+                    pass
+                page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                after = page.evaluate(rect_js)
+                while (time.time() - t0) < 2.0:
+                    page.wait_for_timeout(100)
+                    nxt = page.evaluate(rect_js)
+                    if nxt == after:
+                        settle["stable"] = True
+                        break
+                    after = nxt
+                settle["ms"] = int((time.time() - t0) * 1000)
                 reached = None
                 if route not in ("sheet-index.html", "index.html") and not before.get("hidden"):
                     try:
@@ -320,7 +341,7 @@ def main():
                             reached = True
                             break
                         page.wait_for_timeout(100)
-                homes[route] = {"before": before, "after": after, "reached": reached}
+                homes[route] = {"before": before, "after": after, "reached": reached, "settle": settle}
                 hop.close()
             out["homes"] = homes
             ctx2.close()

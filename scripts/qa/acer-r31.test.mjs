@@ -108,6 +108,8 @@ test("r59 one shared home is 96px, inside the safe edge, hit-testable, and a tap
     assert.ok(box.w >= 96 && box.h >= 96, route + " " + box.w + "x" + box.h);
     assert.ok(box.left >= 48 && box.top >= 48 && box.right <= 1920 && box.bottom <= 1080, route + " " + JSON.stringify(box));
     assert.equal(box.hit, true, route + " elementFromPoint");
+    assert.ok(row.settle && row.settle.event === true, route + " no 1920 resize event reached the page within 2 s " + JSON.stringify(row.settle));
+    assert.ok(row.settle.stable === true, route + " Home rect never settled within 2 s " + JSON.stringify(row.settle));
     assert.ok(row.after && Math.abs(row.after.left - box.left) <= 1 && Math.abs(row.after.top - box.top) <= 1, route + " moved " + JSON.stringify(row.after));
     assert.equal(row.reached, true, route + " tap");
   }
