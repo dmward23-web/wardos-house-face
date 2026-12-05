@@ -45,4 +45,4 @@ export function assertFits(m, wall, label) {
   for (const l of wall.leaves) assert.ok(l.fs >= 14, `wall: "${l.t}" is ${l.fs}px, under the 14px floor at 1920`);
 }
 /* Fixed expected word count for sheet-index.html?pfOffline=1&spook=0&now=2026-12-04T07:30 (measured Dec 3 2026 on 0007 v2). */
-export const HUB_LEAVES = 30;
+export const HUB_LEAVES = 25; /* DAYFIT1 (Dec 5): was 30; the five non-current layout chip words (Rail Who Peek Radar List) left the canvas for the one cycle pill */

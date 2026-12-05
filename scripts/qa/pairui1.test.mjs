@@ -93,7 +93,7 @@ test("PAIRUI1 · source: readyWord has no Ready, the cam word keeps Camera resti
   assert.doesNotMatch(fn.replace(/readyWord/g, ""), /ready/i, "no Ready word: " + fn);
   const N = read("house-nest.js");
   assert.match(N, /restWord = why === "pair" \? "Needs pairing" : "Camera resting"/);
-  assert.match(read("sheet-index.html"), /house-board-strip\.js\?v=WALLMEDIA1/);
+  assert.match(read("sheet-index.html"), /house-board-strip\.js\?v=DAYFIT1/); /* DAYFIT1 · re-tokened (was WALLMEDIA1) */
   assert.match(read("sheet-index.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · kid pad hides when not connected */
   assert.match(read("sheet-index.html"), /house-nest\.js\?v=CAMREST3"/); /* CAMREST3 · house-nest.js changed again */
   assert.match(read("kid-harris.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · again */

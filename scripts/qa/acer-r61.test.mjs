@@ -27,12 +27,20 @@ test("r61 hub strip rows hit the strip and chips are 64px at 24px type", SKIP, (
     assert.ok(row.b <= 1032 && row.top >= 48, JSON.stringify(row));
   }
   assert.ok(hub.hdr && hub.hdr.fs >= 24 && hub.hdr.h >= 24, "header " + JSON.stringify(hub.hdr));
-  const wanted = ["Day", "Rail", "Who"];
+  /* DAYFIT1 (Atlas 7:08 AM Dec 5, Dan "Fix this shit too"): six 64px chips plus 16px gaps need 464px and the Day card is
+     300px wide, so they ate half the card in two rows. Contract now: all six layouts stay in the switch, ONE is shown as a
+     >=64x64, 24px cycle pill naming the current layout, the other five are display:none and out of the tab order, and a
+     tap on the pill cycles through all six (dayfit1.test.mjs proves the cycle in a real browser). */
+  const wanted = ["Day", "Rail", "Who", "Peek", "Radar", "List"];
   for (const name of wanted) assert.ok(hub.chips.some((c) => c.t === name), name + " " + JSON.stringify(hub.chips));
-  for (const chip of hub.chips) {
+  const shown = hub.chips.filter((c) => c.vis);
+  assert.equal(shown.length, 1, "exactly one visible layout pill " + JSON.stringify(hub.chips));
+  for (const chip of shown) {
+    assert.equal(chip.cycle, true, "the visible chip is the cycle pill " + JSON.stringify(chip));
     assert.ok(chip.w >= 64 && chip.h >= 64, JSON.stringify(chip));
     assert.ok(chip.fs >= 24, JSON.stringify(chip));
   }
+  for (const chip of hub.chips.filter((c) => !c.vis)) assert.equal(chip.tab, "-1", "hidden chip still tabbable " + JSON.stringify(chip));
   for (const gap of hub.gaps) assert.ok(gap >= 16, "chip gap " + gap);
 });
 

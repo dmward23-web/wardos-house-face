@@ -24,14 +24,14 @@ test("WALLMEDIA1 static: the stage judges width/height media against 1920x1080 b
   for (const f of fs.readdirSync(ROOT).filter((n) => n.endsWith(".html"))) {
     const h = fs.readFileSync(path.join(ROOT, f), "utf8");
     for (const m of h.matchAll(/wardos-stage\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "WALLMEDIA1", f + " wardos-stage.js token");
-    for (const m of h.matchAll(/house-board-strip\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "WALLMEDIA1", f + " house-board-strip.js token");
+    for (const m of h.matchAll(/house-board-strip\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "DAYFIT1" /* DAYFIT1 · house-board-strip.js changed again (was WALLMEDIA1) */, f + " house-board-strip.js token");
   }
 });
 
 test("WALLMEDIA1 browser: at 440@3x and 390 the phone shows exactly the wall (words, layout switch, lights card)", { skip: FIT_SKIP, timeout: 300000 }, () => {
   const m = measureFit();
   assert.equal(m.wall.wm, null, "the 1920 wall keeps the real viewport (no media rewrite)");
-  assert.ok(m.wall.sw.vis && m.wall.sw.chips.length >= 6, "wall: leave-by layout switch shows its chips");
+  assert.ok(m.wall.sw.vis && m.wall.sw.chips.length === 1 && ["Day", "Rail", "Who", "Peek", "Radar", "List"].includes(m.wall.sw.chips[0]), "wall: leave-by layout switch shows its one cycle pill (DAYFIT1; was six chips) " + JSON.stringify(m.wall.sw.chips));
   for (const k of ["p440", "p390"]) {
     const p = m[k];
     assertFits(p, m.wall, k);

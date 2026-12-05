@@ -188,6 +188,8 @@ html body #hub-cam-deck.cams-resting .hub-cam-rest {
   max-height: 200px !important;
   overflow: clip !important;
 }
+/* CAMLIVE3 · a tile that is not resting never shows the rest overlay, whatever the deck class says (live video wins) */
+html body #hub-cam-deck .hub-cam:not(.hub-cam-resting) .hub-cam-rest { display: none !important; }
 html body .hub-lights-bulk {
   display: flex !important;
   flex-wrap: nowrap !important;
