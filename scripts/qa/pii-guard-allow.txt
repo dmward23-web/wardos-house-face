@@ -27,3 +27,5 @@ id sha16:e999faef67425098  # historical int-limit fixture, not a phone
 marker scripts/qa/pii-guard.test.mjs
 id sha16:5393640d85785295  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 softened sky.webp, must match)
 id sha16:a576d092e64338cf  # scripts/qa/hayessky1.test.mjs content pin (sha256 of Hayes wall-900x864 bolt original sky.webp, must NOT match)
+id sha16:210d72266e0c5e9c  # sheet-google-home.html CAMTAP1 full-screen camera z-index constant (CSS stacking value, not a phone)
+id sha16:0116306473f96c1c  # sheet-google-home.html CAMTAP1 close-button z-index constant (CSS stacking value, not a phone)
