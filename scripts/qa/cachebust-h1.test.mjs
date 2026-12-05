@@ -93,7 +93,9 @@ const STALE = [
   /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
   ["wardos-stage.css", "ACERFIX1"],
   /* DAYFIT1 · the Day card fit changed house-board-strip.js, so its deployed token retires */
-  ["house-board-strip.js", "WALLMEDIA1"]
+  ["house-board-strip.js", "WALLMEDIA1"],
+  /* KIDNEXT1 · the hub kid tiles parse "Sat · 1:05" rows, so hub-compose.js retires its token */
+  ["hub-compose.js", "ACERFIX1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
