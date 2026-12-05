@@ -24,7 +24,7 @@ const STALE = [
   ["house-face-law.js", "HALLOWEEN1"], ["house-face-law.js", "PRIVFEED3"], /* FACESTRIP1 · faceText strips money on every feed */
   ["house-lights.js", "FOLLOWUP6"],
   ["house-ori-calm.js", "CALM1"],
-  ["house-ori-calm.js", "SUNHOME1"], ["hub-compose.css", "ACERFIX1"], /* r15g · ORBSTAGE1 + DADFIT1 moved these to WORLD23 on the hub */
+  ["house-ori-calm.js", "SUNHOME1"], ["house-ori-calm.js", "WORLD23"] /* HUBNOCAM1 */, ["hub-compose.css", "ACERFIX1"], /* r15g · ORBSTAGE1 + DADFIT1 moved these to WORLD23 on the hub */
   ["house-spotify.js", "MERGE1C"],
   ["house-spotify.js", "ADULTCUT2"], /* ADULTCUT2B · the tile pill re-labelled SETUP */
   ["house-trips-bind.js", "PRIVFEED1"],
@@ -91,7 +91,17 @@ const STALE = [
   /* WALLMEDIA1 · phone shows the wall: the stage judges media against the canvas and the leave-by fitter band is canvas px */
   ["wardos-stage.js", "ACERFIX1"], ["house-board-strip.js", "PAIRUI1"],
   /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
-  ["wardos-stage.css", "ACERFIX1"]
+  ["wardos-stage.css", "ACERFIX1"],
+  /* DAYFIT1 · the Day card fit changed house-board-strip.js, so its deployed token retires */
+  ["house-board-strip.js", "WALLMEDIA1"],
+  /* KIDNEXT1 · the hub kid tiles parse "Sat · 1:05" rows, so hub-compose.js retires its token */
+  ["hub-compose.js", "ACERFIX1"],
+  /* HUBNOCAM1 · house-nest.js hides the deck on an unpaired camera board, so CAMREST3 retires */
+  ["house-nest.js", "CAMREST3"],
+  /* CUSTWIDE1 · the custody law widened (house-face-law.js) and the hub custody gate landed (hub-compose.js) */
+  ["house-face-law.js", "FACESTRIP1"], ["hub-compose.js", "KIDNEXT1"],
+  /* CAMTAP1 · house-nest.js opens a playing camera full screen and drops the stub notice, so HUBNOCAM1 retires */
+  ["house-nest.js", "HUBNOCAM1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
@@ -113,7 +123,7 @@ test("H1-CB · no served page loads a halloween1-changed asset with its pre-rang
   assert.deepEqual(hits, []);
 });
 /* HUBPAIR1 · a script changed again after halloween1 carries the newer token */
-const NEWER = { "house-board-strip.js": "WALLMEDIA1" /* WALLMEDIA1, was PAIRUI1 */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WORLD23" /* r15g ORBSTAGE1, was SUNHOME1 */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
+const NEWER = { "house-board-strip.js": "DAYFIT1" /* DAYFIT1, was WALLMEDIA1, was PAIRUI1 */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "HUBNOCAM1" /* HUBNOCAM1, was r15g ORBSTAGE1 WORLD23, was SUNHOME1 */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
 test("H1-CB · the six named scripts are re-tokened on the pages that load them", () => {
   const want = { "house-board-strip.js": "sheet-index.html", "house-lights.js": "sheet-lights.html", "house-ori-calm.js": "sheet-index.html",
     "house-spotify.js": "sheet-spotify.html", "house-trips-bind.js": "sheet-us.html", "school-names.js": "kid-hayes.html" };
@@ -123,7 +133,7 @@ test("H1-CB · the six named scripts are re-tokened on the pages that load them"
 test("H1-CB · the check is not a blanket pass", () => {
   assert.ok(STALE.some(([a, t]) => a === "house-lights.js" && t === "FOLLOWUP6"));
 });
-test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, load-day and livinghouse pages", () => {
+test("H1-CB · FACESTRIP1 · house-face-law.js carries its current token (CUSTWIDE1) on the month, load-day and livinghouse pages", () => {
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
-    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=FACESTRIP1"'), src + " in " + f);
+    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=CUSTWIDE1"'), src + " in " + f);
 });

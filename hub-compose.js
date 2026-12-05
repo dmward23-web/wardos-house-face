@@ -34,28 +34,70 @@
     var out = [];
     ["today", "upcoming", "school", "sports", "week", "appointments"].forEach(function (k) {
       var list = kid[k];
-      if (Array.isArray(list)) out = out.concat(list);
+      if (Array.isArray(list)) list.forEach(function (row) { out.push({ row: row, today: k === "today" }); });
     });
-    if (kid.hottest && typeof kid.hottest === "object") out.push(kid.hottest);
+    if (kid.hottest && typeof kid.hottest === "object") out.push({ row: kid.hottest, today: false });
     return out;
   }
 
+  /* KIDNEXT1 · the face law scrubs a row's when down to its clock ("Sat · 1:05" arrives as "1:05"), so a clock-only
+     row is today's only when it sits in the feed's own today list and the feed is dated today in Chicago. */
+  function feedIsToday() {
+    var d = data();
+    var as = String((d && (d.asOfIso || d.asOf)) || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(as)) return false;
+    try {
+      return as === new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(nowMs()));
+    } catch (e) { return false; }
+  }
+
+  /* CUSTWIDE1 (Alfred PR24 #1, Dec 5): KIDNEXT1 lifts today-list rows onto the wall, so every string the row carries
+     (any field, nested) runs through HouseFaceLaw.isCustody first. No law loaded = no row (fail closed). */
+  function custodyRow(row) {
+    var L = global.HouseFaceLaw;
+    if (!L || typeof L.isCustody !== "function") return true;
+    var parts = [], seen = 0;
+    (function walk(v, depth) {
+      if (seen++ > 400 || depth > 6 || v == null) return;
+      if (typeof v === "string") { parts.push(v); return; }
+      if (typeof v !== "object") return;
+      if (Array.isArray(v)) { v.forEach(function (x) { walk(x, depth + 1); }); return; }
+      Object.keys(v).forEach(function (k) { walk(v[k], depth + 1); });
+    })(row, 0);
+    for (var i = 0; i < parts.length; i++) if (L.isCustody(parts[i])) return true;
+    return L.isCustody(parts.join(" \u00b7 "));
+  }
   function viewOf(row, audience) {
     var D = global.HouseEventDisplay;
     if (!D || (row && row.dadOnly)) return null;
     return D.summarize(row, audience);
   }
 
-  function whenMs(row) {
+  function whenMs(row, inToday) {
     var direct = Date.parse((row && (row.startIso || row.start)) || "");
     if (isFinite(direct)) return direct;
     var when = String((row && row.when) || "");
-    var t = when.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
+    /* KIDNEXT1 (Dec 5): the kids feed writes "SAT · 1:05" / "Sat 5 · 1:05" with no am/pm and no startIso, so every
+       kid tile read "Nothing next". A weekday (and date) naming today in Chicago counts as today; with no am/pm,
+       7-11 is morning and 12 or 1-6 is afternoon (kid schedules have no 1-6 AM events). */
+    var t = when.match(/(\d{1,2}):(\d{2})\s*(am|pm|a|p)?\b/i);
     if (!t || /\ball day\b/i.test(when)) return NaN;
-    if (/\b(mon|tue|wed|thu|fri|sat|sun)\b/i.test(when) && !/today/i.test(when)) return NaN;
-    var h = (+t[1]) % 12;
-    if (/pm/i.test(t[3])) h += 12;
     var now = new Date(nowMs());
+    var wd = when.match(/\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?(?:\s+(\d{1,2}))?(?=\s|$|\u00b7|,)/i);
+    if (wd && !/today/i.test(when)) {
+      try {
+        var todayWd = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(now).slice(0, 3).toLowerCase();
+        var todayDom = +new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", day: "numeric" }).format(now);
+        if (wd[1].toLowerCase() !== todayWd) return NaN;
+        if (wd[2] && +wd[2] !== todayDom) return NaN;
+      } catch (e) { return NaN; }
+    } else if (!/today/i.test(when) && !(inToday && feedIsToday())) return NaN;
+    var hh = +t[1];
+    if (hh > 23) return NaN;
+    var h = hh % 12;
+    if (t[3]) { if (/^p/i.test(t[3])) h += 12; }
+    else if (hh >= 13) h = hh;
+    else if (hh === 12 || hh <= 6) h += 12;
     var day = "";
     var off = "-06:00";
     try {
@@ -64,17 +106,23 @@
       var m = tz.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
       if (m) off = m[1] + (m[2].length === 1 ? "0" : "") + m[2] + ":" + (m[3] || "00");
     } catch (e) { return NaN; }
-    return Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+    var ms = Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+    /* KIDNEXT1 PM (Alfred PR24 #4, Atlas ruling Dec 5): a 7-11 time with no am/pm takes the PM reading once the AM one
+       has passed, so an evening "Sat · 7:30" practice still counts as next at 4 PM. */
+    if (!t[3] && hh >= 7 && hh <= 11 && isFinite(ms) && ms < now.getTime() - 10 * 60000) ms += 12 * 3600000;
+    return ms;
   }
   function soonest(kid, audience, leaveOnly) {
     var best = null;
     var now = nowMs();
-    rowsOf(kid).forEach(function (row) {
+    rowsOf(kid).forEach(function (it) {
+      var row = it.row;
+      if (custodyRow(row)) return;   /* CUSTWIDE1 · every row passes the face law (isCustody via custodyRow) before it can become next */
       var view = viewOf(row, audience);
       if (!view || !view.title) return;
       if (/nothing next|nothing else/i.test(view.title)) return;
       if (leaveOnly && !LEAVE[view.title]) return;
-      var ms = whenMs(row);
+      var ms = whenMs(row, it.today);
       if (!isFinite(ms) || ms < now - 10 * 60000) return;
       if (!view.time) {
         var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
@@ -83,6 +131,17 @@
       if (!best || ms < best.ms) best = { ms: ms, view: view };
     });
     return best ? best.view : null;
+  }
+
+  /* KIDNEXT1 · on a kid's own tile the kid's name is implied: "Hayes basketball · Ninjas @ Pyle (away)" reads
+     "Basketball · Pyle". Anything that does not match the game shape keeps its full title. */
+  function tileTitle(title, name) {
+    var t = String(title || "");
+    var lead = new RegExp("^" + name + "(?:'s)?\\s+", "i");
+    if (lead.test(t)) { t = t.replace(lead, ""); t = t.charAt(0).toUpperCase() + t.slice(1); }
+    var g = t.match(/^(.+?)\s+\u00b7\s+.*?\s(?:@|vs\.?|at)\s+(.+?)(?:\s*\((?:away|home)\))?$/i);
+    if (g) t = g[1] + " \u00b7 " + g[2];
+    return t;
   }
 
   function setText(parent, cls, text) {
@@ -97,6 +156,7 @@
     var kid = data() && data().kids ? data().kids[id] || data().kids[id === "dan" ? "dad" : id] : null;
     var audience = id === "ainsley" || id === "dan" ? "shared" : id;
     var view = soonest(kid, audience, false);
+    if (view && view.title && id !== "dan") view = { title: tileTitle(view.title, spec[0]), time: view.time };
     while (anchor.firstChild) anchor.removeChild(anchor.firstChild);
     var name = document.createElement("span");
     name.className = "roster-name";
@@ -163,7 +223,8 @@
     if (week && week.kids) {
       Object.keys(NAMES).forEach(function (id) {
         var kid = week.kids[id];
-        rowsOf(kid).forEach(function (row) {
+        rowsOf(kid).forEach(function (it) {
+          var row = it.row;
           var view = viewOf(row, "shared");
           if (!view || !LEAVE[view.title]) return;
           var ms = Date.parse(row.startIso || row.start || "");
@@ -289,6 +350,9 @@
       new MutationObserver(paintOffline).observe(document.documentElement, { attributes: true, attributeFilter: ["data-pair-banner"] });
     }
   }
+
+  /* KIDNEXT1 · read-only hooks for scripts/qa/kidnext1.test.mjs and custwide1.test.mjs (node vm; no DOM needed) */
+  global.HubComposeKidNext = { whenMs: whenMs, custodyRow: custodyRow, soonest: soonest };
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

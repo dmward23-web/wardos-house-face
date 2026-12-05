@@ -222,7 +222,8 @@ const SCAN = `(() => {
     scanHere("y" + y);
   }
   scrollTo(0, 0);
-  if (document.documentElement.classList.contains("ori-phone") && document.getElementById("hub-cam-deck")) {
+  /* HUBNOCAM1 (Dec 5) · the hub no longer carries the camera deck; key the phone-hub checks on the hub page itself so they still run */
+  if (document.documentElement.classList.contains("ori-phone") && (location.pathname.endsWith("sheet-index.html") || document.getElementById("hub-cam-deck"))) {
     const marks = [];
     const lightsBar = document.getElementById("hub-lights-panel");
     if (lightsBar && shown(lightsBar)) hits.push("lights bar visible");
@@ -1035,7 +1036,9 @@ async function main() {
            board silent, and HUBPAIR1 (433899614, Oct 24, "Dad screens say Needs pairing") shows the pairing chip on non-kid
            screens only (private-feed.js needsPairing() is false on a kid board). So a visible chip fails on a KID_PAGES board;
            on any other page it is the HUBPAIR1 nudge and must cover nothing (the cover sweeps above and below still fail it). */
-        if (res.chipSeen && KID_PAGES.includes(file)) failures.push("WGQUIET1 pill visible " + size.name + " " + file);
+        /* GATE3KID1 (0015, Alfred PR22 P2c via Atlas Dec 5): sheet-dan is Dad's screen, not a kid board, so it keeps the
+           HUBPAIR1 chip (KIDCHIP4); it stays in KID_PAGES for the phone cover sweeps and the unpaired check only */
+        if (res.chipSeen && KID_PAGES.includes(file) && file !== "sheet-dan.html") failures.push("WGQUIET1 pill visible " + size.name + " " + file);
         else if (res.chipSeen) console.log("  HUBPAIR1 chip shown (non-kid page)", size.name, file);
         if (res.hits.length) for (const h of res.hits) { noticeCovers++; failures.push("kid chip covers " + size.name + " " + file + " :: " + h); }
         else if (!res.chipSeen) console.log("  no notice", size.name, file);

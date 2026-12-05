@@ -82,6 +82,10 @@ test("r53 the wall shows Music, one offline line, and no lights bar", { skip: br
     assert.ok(node.w >= 64 && node.h >= 64, JSON.stringify(node));
     assert.ok(node.y <= 1032 && node.x >= 48, JSON.stringify(node));
   }
+  /* HUBNOCAM1: no camera tile on the home face; the Cameras board button is the tappable way in */
+  assert.equal(o.camButton.tiles, 0, JSON.stringify(o.camButton));
+  assert.equal(o.camButton.hit, true, JSON.stringify(o.camButton));
+  assert.ok(o.camButton.w >= 64 && o.camButton.h >= 64, JSON.stringify(o.camButton));
   assert.equal(o.cam.navigated, true, JSON.stringify(o.cam));
   assert.ok(o.cam.ms <= 300, "cam request " + JSON.stringify(o.cam));
   assert.ok(o.home.request <= 300, "home request " + JSON.stringify(o.home));

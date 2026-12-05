@@ -16,12 +16,20 @@ test("RPFCAM1 · hub camera deck: the resting-wall state is the 1920 wall's at 1
   const p = spawnSync("python3", [path.join(ROOT, "scripts/qa/rpfcam1.py")], { encoding: "utf8", timeout: 280000, maxBuffer: 1 << 22 });
   assert.equal(p.status, 0, "rpfcam1.py exit " + p.status + " " + String(p.stderr).slice(-600));
   const r = JSON.parse(p.stdout.trim().split("\n").pop());
-  const ref = r["sheet-index@1920"];
-  assert.ok(ref && ref.cams >= 1, "no hub camera deck at 1920");
+  const ref = r["board@1920"];
+  /* HUBNOCAM1 (Dec 5) · the deck moved to the camera board (sheet-google-home.html, which loads prism-face.js);
+     the home face must carry no deck and no tile at any size */
+  for (const s of ["1920", "ipad1180", "p430"]) {
+    const h = r["hub@" + s];
+    assert.equal(h.deck, null, s + ": home face still carries the camera deck");
+    assert.equal(h.tiles, 0, s + ": home face still carries a camera tile");
+    assert.deepEqual(h.errors, [], s + ": hub page errors");
+  }
+  assert.ok(ref && ref.cams >= 1, "no camera deck on the camera board at 1920");
   assert.equal(ref.resting, true, "fixture precondition: the 1920 wall shows the resting deck");
   for (const s of ["ipad1180", "p430"]) {
-    const o = r["sheet-index@" + s];
-    assert.equal(o.stageAttr, "1", s + ": hub is not staged");
+    const o = r["board@" + s];
+    assert.equal(o.stageAttr, "1", s + ": camera board is not staged");
     assert.deepEqual(o.errors, [], s + ": page errors");
     assert.equal(o.cams, ref.cams, s + ": camera count differs from the wall");
     assert.equal(o.resting, ref.resting, s + ": cams-resting is " + o.resting + ", the wall's is " + ref.resting + " (device window read instead of the canvas)");

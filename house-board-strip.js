@@ -563,6 +563,8 @@
       lastPickAt = now;
       try { if (ev.cancelable) ev.preventDefault(); } catch (ePrev) { /* ok */ }
       try { if (global.HouseSfx && HouseSfx.tap) HouseSfx.tap(); } catch (e3) { /* ok */ }
+      /* DAYFIT1 · the one visible pill names the current layout; tapping it steps to the next */
+      if (btn.getAttribute("data-dayfit-cycle") === "1" && id === getLayout()) { cycleLayout(1); return; }
       setLayout(id);
     }
     /* pointerdown first on Elo/touch · click as fallback */
@@ -995,7 +997,8 @@
     ".lb-day-tmr{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;font-size:24px;color:#d8d2c6}",
     ".lb-day-tmr b{font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:#ffe080;margin-right:2px}",
     ".lb-day-tchip{display:block;background:rgba(255,255,255,.06);border-radius:8px;padding:2px 7px;font-size:24px;line-height:1.2}",
-    ".lb-day-tchip strong{color:#f2eee6;margin-right:4px}"
+    ".lb-day-tchip strong{color:#f2eee6;margin-right:4px}",
+    ".leaveby-chip[data-dayfit-cycle='1']::after{content:'\\203A';margin-left:8px;opacity:.75}" /* DAYFIT1 · the pill steps on */
   ].join("\n");
 
   function ensureDayCss() {
@@ -1174,6 +1177,70 @@
     setTimeout(fitStripRows, 60);
   }
 
+  /* DAYFIT1 (Dan, Dec 5: "Fix this shit too") · the wall Day card gave half its height to six 64px round layout chips
+     in two rows, so the time read "1:0", the title cut mid-word and Tomorrow showed a bare header over "+2 more".
+     Now the switch is ONE row: the label plus ONE 64px pill naming the current layout; a tap on it steps to the
+     next layout (Day > Rail > Who > Peek > Radar > List > Day), so all six stay one tap-chain away and the touch
+     law (64x64, 24px type) holds. Each stop shows its whole time on one line and its whole title wrapped (never
+     clipped mid-word). Inline !important because six stylesheets fight over these nodes. */
+  function setImp(el, k, v) { if (el) el.style.setProperty(k, v, "important"); }
+  function dayFit(host, canvas) {
+    host.setAttribute("data-dayfit", "1");
+    var sw = host.querySelector("[data-live='leaveby-switch']");
+    var chipsBox = host.querySelector(".leaveby-chips");
+    var cur = getLayout();
+    if (sw) {
+      setImp(sw, "display", "flex"); setImp(sw, "flex-direction", "row"); setImp(sw, "flex-wrap", "nowrap");
+      setImp(sw, "align-items", "center"); setImp(sw, "justify-content", "space-between"); setImp(sw, "gap", "16px");
+      setImp(sw, "height", "auto"); setImp(sw, "min-height", "64px"); setImp(sw, "max-height", "none");
+    }
+    if (chipsBox) {
+      setImp(chipsBox, "display", "flex"); setImp(chipsBox, "flex-wrap", "nowrap"); setImp(chipsBox, "gap", "0px");
+      setImp(chipsBox, "width", "auto"); setImp(chipsBox, "height", "64px"); setImp(chipsBox, "flex", "0 0 auto");
+      setImp(chipsBox, "margin", "0"); setImp(chipsBox, "padding", "0");
+    }
+    [].forEach.call(host.querySelectorAll(".leaveby-chip"), function (chip) {
+      var id = chip.getAttribute("data-layout");
+      if (id !== cur) { setImp(chip, "display", "none"); chip.setAttribute("tabindex", "-1"); return; }
+      var nxt = LAYOUTS[(LAYOUTS.indexOf(id) + 1) % LAYOUTS.length];
+      chip.style.removeProperty("display");
+      chip.removeAttribute("tabindex");
+      chip.setAttribute("data-dayfit-cycle", "1");
+      chip.setAttribute("aria-label", (LAYOUT_LABELS[id] || id) + " layout. Tap for " + (LAYOUT_LABELS[nxt] || nxt));
+      setImp(chip, "width", "auto"); setImp(chip, "max-width", "none"); setImp(chip, "border-radius", "32px"); setImp(chip, "padding", "0 22px");
+      setImp(chip, "white-space", "nowrap"); setImp(chip, "aspect-ratio", "auto");
+    });
+    if (!canvas || canvas.getAttribute("data-layout") !== "day") return;
+    var stops = canvas.querySelectorAll(".lb-day-stop");
+    [].forEach.call(stops, function (st) {
+      setImp(st, "display", "grid"); setImp(st, "grid-template-columns", "max-content minmax(0,1fr)");
+      setImp(st, "column-gap", "10px"); setImp(st, "align-items", "baseline"); setImp(st, "height", "auto");
+      setImp(st, "max-height", "none"); setImp(st, "overflow", "visible"); setImp(st, "white-space", "normal");
+      var t = st.querySelector(".lb-day-t"), w = st.querySelector(".lb-day-what");
+      if (t) {
+        setImp(t, "white-space", "nowrap"); setImp(t, "overflow", "visible"); setImp(t, "width", "auto");
+        setImp(t, "max-width", "none"); setImp(t, "min-width", "max-content"); setImp(t, "text-overflow", "clip"); setImp(t, "font-size", "24px");
+        setImp(t, "line-height", "1.2");
+      }
+      if (w) {
+        setImp(w, "white-space", "normal"); setImp(w, "overflow", "visible"); setImp(w, "text-overflow", "clip");
+        setImp(w, "overflow-wrap", "break-word"); setImp(w, "word-break", "normal"); setImp(w, "max-height", "none");
+        setImp(w, "height", "auto"); setImp(w, "width", "auto"); setImp(w, "margin-top", "0"); setImp(w, "font-size", "24px");
+        setImp(w, "line-height", "1.2"); setImp(w, "display", "block");
+      }
+      if (t && !w) setImp(t, "grid-column", "1 / -1");
+      if (w && !t) setImp(w, "grid-column", "1 / -1");
+      [].forEach.call(st.querySelectorAll(".lb-day-tags, .lb-day-prep"), function (x) { setImp(x, "grid-column", "1 / -1"); });
+    });
+    [].forEach.call(canvas.querySelectorAll(".lb-day-tchip"), function (c) {
+      setImp(c, "white-space", "normal"); setImp(c, "overflow", "visible"); setImp(c, "height", "auto");
+      setImp(c, "max-height", "none"); setImp(c, "overflow-wrap", "break-word"); setImp(c, "text-overflow", "clip");
+    });
+    [].forEach.call(canvas.querySelectorAll(".lb-day-tmr, .lb-day-cols, .lb-day-col, .lb-day"), function (c) {
+      setImp(c, "height", "auto"); setImp(c, "max-height", "none"); setImp(c, "overflow", "visible");
+    });
+  }
+
   /* Rows that would paint under Music are replaced by a visible count. */
   function fitStripRows() {
     var host = document.querySelector(".leaveby.leaveby--hot");
@@ -1190,6 +1257,7 @@
       chip.style.setProperty("min-height", "64px", "important");
       chip.style.setProperty("height", "64px", "important");
     });
+    dayFit(host, canvas);
     var old = canvas.querySelector(".lb-more");
     if (old) old.remove();
     var rows = [].slice.call(canvas.querySelectorAll(".lb-day-stop, .lb-list-row, .lb-day-tchip, .lb-day-part, .lb-day-tmr"));
@@ -1225,6 +1293,15 @@
       bad.style.setProperty("display", "none", "important");
       hidden += 1;
     }
+    /* DAYFIT1 · a Tomorrow header with none of its rows showing is not drawn; its rows are in the +N count */
+    [].forEach.call(canvas.querySelectorAll(".lb-day-tmr"), function (tm) {
+      if (tm.style.display === "none") return;
+      var kids = tm.querySelectorAll(".lb-day-tchip");
+      if (!kids.length) return;
+      var shown = 0;
+      for (var q = 0; q < kids.length; q++) if (kids[q].style.display !== "none") shown++;
+      if (!shown) { tm.style.setProperty("display", "none", "important"); }
+    });
     var anyWhat = false;
     for (var w = 0; w < rows.length; w++) {
       if (rows[w].style.display === "none") continue;

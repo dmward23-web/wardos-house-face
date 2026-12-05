@@ -79,12 +79,16 @@ with sync_playwright() as p:
         launch: box(document.querySelector(".hub-launch"))
       };
     }"""))
-    page.evaluate("""() => { const deck = document.getElementById("hub-cam-deck"); if (deck) deck.hidden = false; }""")
+    # HUBNOCAM1 (Dan, Nov 14 + Dec 5): the home face has no camera tiles; the first camera tap is the Cameras board button.
     cam_box = page.evaluate("""() => {
-      const a = document.querySelector("a.hub-cam");
+      const tiles = document.querySelectorAll("#hub-cam-deck, .hub-cam, a.hub-cam").length;
+      const a = Array.from(document.querySelectorAll(".hub-launch a")).find(el => el.getAttribute("href") === "sheet-google-home.html");
       const r = a.getBoundingClientRect();
-      return { cx: r.left + r.width / 2, cy: r.top + Math.min(24, r.height / 2) };
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const top = document.elementFromPoint(cx, cy);
+      return { cx, cy, w: r.width, h: r.height, tiles, hit: !!(top && (top === a || a.contains(top))) };
     }""")
+    out["camButton"] = cam_box
     t_cam = time.perf_counter()
     with page.expect_request("**/sheet-google-home.html", timeout=8000):
         page.mouse.click(cam_box["cx"], cam_box["cy"], delay=0)

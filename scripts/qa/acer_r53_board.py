@@ -182,12 +182,24 @@ with sync_playwright() as p:
         return { x: r.x, y: r.y, w: r.width, h: r.height, overlap };
       });
     }""")
+    # HUBNOCAM1 (Dan, Nov 14 + Dec 5): no camera tile on the home face, so none can sit under the offline line
+    assert cams == [], cams
+    assert page.evaluate("() => document.querySelectorAll('#hub-cam-deck, .hub-cam').length") == 0
+    page.screenshot(path=str(OUT / "paired-offline-1920.png"))
+    # the resting cameras now live on the camera board: one row, same top, spaced, inside the 1032 safe area
+    page.goto(base + "sheet-google-home.html?now=2026-11-15T12:30:00-06:00", wait_until="domcontentloaded", timeout=20000)
+    page.wait_for_function("() => document.querySelectorAll('#hub-cam-deck:not([hidden]) .hub-cam').length === 3", timeout=8000)
+    page.wait_for_timeout(600)
+    cams = page.evaluate("""() => Array.from(document.querySelectorAll('#hub-cam-deck .hub-cam')).map(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom };
+      })""")
     assert len(cams) == 3, cams
     assert max(c["y"] for c in cams) - min(c["y"] for c in cams) <= 1, cams  # same top
     lefts = sorted(c["x"] for c in cams)
     assert lefts[1] - lefts[0] > 40 and lefts[2] - lefts[1] > 40, cams
-    assert not any(c["overlap"] for c in cams), cams
-    page.screenshot(path=str(OUT / "paired-offline-1920.png"))
+    assert all(c["bottom"] <= 1032 and c["w"] >= 64 and c["h"] >= 64 for c in cams), cams
+    page.screenshot(path=str(OUT / "paired-offline-board-1920.png"))
     ctx.close()
 
     # Atlas Dec 3 ruling 1A: the Home tap is checked on a sub-page at 1920 (the hub is home), and the

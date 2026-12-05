@@ -92,7 +92,10 @@
     if (deck) {
       var cams = deck.querySelectorAll(".hub-cam");
       var resting = cams.length > 0 && Array.prototype.every.call(cams, function (cam) {
-        return /rest|unavailable/i.test((cam.className || "") + " " + (cam.textContent || ""));
+        /* CAMLIVE3 · resting is the tile's own state class only. The rest overlay's "Camera resting" word stays in the
+           DOM after a tile goes LIVE, so a textContent match kept the deck in cams-resting and its !important CSS drew
+           the rest overlay over live video (LIVE pill + "Camera resting", frames hidden). */
+        return !!(cam.classList && cam.classList.contains("hub-cam-resting"));
       });
       /* CANVASJS1: the hub and kid boards always sit on the 1920x1080 stage, so the resting-camera wall test reads the
          canvas, not the device window (an iPad or phone showed "Camera N · resting" rows the wall never shows). */
