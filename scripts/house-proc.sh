@@ -14,7 +14,10 @@ HP_BAD_ENV='HOUSE_NOKEY_ORIGIN|LIGHTS_PROXY_TOKEN|NEST_PROXY_TOKEN'
 
 hp_listener() { ss -ltnpH "sport = :$1" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2; }
 hp_port_free() { [ -z "$(ss -ltnH "sport = :$1" 2>/dev/null)" ]; }
-hp_is_node() { [ -n "$1" ] && [ "$(cat "/proc/$1/comm" 2>/dev/null)" = node ]; }
+# PROCNAME1: judge the binary, not /proc/<pid>/comm. Node 24 names its main thread "MainThread", so a comm check
+# refused the hub's own node on the box (node v24) while CI (node 20) passed.
+hp_exe() { local e; e=$(readlink "/proc/$1/exe" 2>/dev/null); e=${e% (deleted)}; echo "${e##*/}"; }
+hp_is_node() { [ -n "$1" ] && case "$(hp_exe "$1")" in node|nodejs) true ;; *) false ;; esac; }
 
 hp_check() {
   local name=$1 port=$2 pid
@@ -54,7 +57,7 @@ hp_stop() {
   owner=$(hp_listener "$port")
   if [ -z "$owner" ]; then rm -f "$HP_LOG_DIR/$name.pid"; echo "OK $name: :$port free (nothing was listening)"; return 0; fi
   if ! hp_ours "$owner" "$name"; then
-    echo "FAIL $name: :$port is held by pid $owner ($(cat "/proc/$owner/comm" 2>/dev/null)), not node scripts/$name.mjs; not touching it"; return 1
+    echo "FAIL $name: :$port is held by pid $owner ($(hp_exe "$owner")), not node scripts/$name.mjs; not touching it"; return 1
   fi
   [ -n "$pid" ] && [ "$pid" != "$owner" ] && echo "$name: pid file said $pid but :$port is owned by $owner; stopping the owner only"
   kill -TERM "$owner" 2>/dev/null
@@ -65,5 +68,5 @@ hp_stop() {
     fi
   fi
   if hp_port_free "$port"; then rm -f "$HP_LOG_DIR/$name.pid"; echo "OK $name: :$port free"; return 0; fi
-  echo "FAIL $name: :$port still in use by pid $(hp_listener "$port") ($(cat "/proc/$(hp_listener "$port")/comm" 2>/dev/null)); not touching it"; return 1
+  echo "FAIL $name: :$port still in use by pid $(hp_listener "$port") ($(hp_exe "$(hp_listener "$port")")); not touching it"; return 1
 }

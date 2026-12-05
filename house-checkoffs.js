@@ -327,6 +327,18 @@
       el.textContent = stats.pct + "%";
     });
 
+    document.querySelectorAll("section.col").forEach(function (col) {
+      var rows = col.querySelectorAll(".chore[data-check]:not([data-optional='1'])");
+      var nDone = 0;
+      rows.forEach(function (row) { if (row.classList.contains("done")) nDone += 1; });
+      var head = col.querySelector(".col-name");
+      if (!head || !rows.length) return;
+      /* CHORECOUNT3 (Atlas ruling, Dec 3): all three kid headers show the same "N of M" tally, Ainsley included.
+         AINSCHORE1 still keeps stars, rates and digits out of her chore rows. */
+      var tag = head.querySelector(".col-count");
+      if (!tag) { tag = document.createElement("span"); tag.className = "col-count"; head.appendChild(tag); }
+      tag.textContent = nDone >= rows.length ? " ALL CLEAR" : " " + nDone + " of " + rows.length;
+    });
     document.body.classList.toggle("house-progress-full", stats.total > 0 && stats.left === 0);
     document.body.setAttribute("data-checks-done", String(stats.done));
     document.body.setAttribute("data-checks-total", String(stats.total));
@@ -477,6 +489,12 @@
         }
         /* Daily week rows are shells — only .day-tap buttons count */
         if (el.classList.contains("daily-week") && !el.classList.contains("day-tap")) return;
+        /* CHOREFUTURE1 · a day after today CT does not toggle and does not write storage */
+        if (el.classList.contains("day-tap")) {
+          var todayIso = (window.WardKids && window.WardKids.DAY_ISO) || "";
+          var tapIso = el.getAttribute("data-day-iso") || "";
+          if (el.classList.contains("is-future") || el.getAttribute("aria-disabled") === "true" || (todayIso && tapIso > todayIso)) return;
+        }
         /* DBLTAP1 · a fumbled double tap (<800ms) must not undo the check */
         var tnow = Date.now();
         if (el.__lastToggle && tnow - el.__lastToggle < 800) return;

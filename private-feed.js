@@ -111,7 +111,15 @@
   /* name: cal-live | cal-months | kids-week → Promise<{data, status:"live"|"stale"|"offline", at}> */
   /* PRIVFEED3 · face law (house-face-law.js, loaded right after this file) on every calendar payload, live or cached */
   var LAW_FEEDS = { "cal-live": 1, "cal-months": 1, "kids-week": 1 };
-  function law(name, d) { try { return (LAW_FEEDS[name] && g.HouseFaceLaw && g.HouseFaceLaw.cleanFeed) ? g.HouseFaceLaw.cleanFeed(name, d) : d; } catch (e) { return d; } }
+  function law(name, d) {
+    try {
+      if (LAW_FEEDS[name]) {
+        if (!(g.HouseFaceLaw && typeof g.HouseFaceLaw.cleanFeed === "function")) return null;
+        return g.HouseFaceLaw.cleanFeed(name, d);
+      }
+    } catch (e) { return LAW_FEEDS[name] ? null : d; }
+    return d;
+  }
   function getJSON(name) {
     /* PRIVFEED3 · a #pair= link is redeemed first (house-pair.js), so the first fetch already carries the new key */
     var wait = (g.HousePairing && g.HousePairing.ready) || Promise.resolve();
@@ -151,6 +159,46 @@
     });
     return namesP;
   }
+  /* R53AR · calendar, lights, and thermostat retry a failed or 5xx/530 read.
+     15s, 30s, 60s, 120s, then 5 min, with a little jitter. A 401 is the pairing
+     state: show it once, do not loop, and do not touch the saved key. */
+  var RETRY_FEEDS = { "cal-live": 1, "lights-live": 1, "sensi-live": 1 };
+  var RETRY_STEPS = [15000, 30000, 60000, 120000, 300000];
+  var retryN = {}, retryT = {};
+  function retryWait(step) {
+    var base = RETRY_STEPS[Math.min(step, RETRY_STEPS.length - 1)];
+    var jitter = Math.round((Math.random() - 0.5) * 0.2 * base);
+    return Math.max(1000, base + jitter);
+  }
+  function deliverFeed(name, data) {
+    retryN[name] = 0;
+    if (retryT[name]) { clearTimeout(retryT[name]); retryT[name] = 0; }
+    try {
+      if (document.querySelector) {
+        var el = document.querySelector('[data-feed="' + name + '"]');
+        var slot = el && el.querySelector ? el.querySelector("[data-feed-value]") : null;
+        var text = data && typeof data.label === "string" ? data.label : "";
+        if (slot && text) slot.textContent = text;
+      }
+    } catch (e) {}
+    try {
+      if (typeof CustomEvent === "function") g.dispatchEvent(new CustomEvent("wardos:feed", { detail: { name: name, data: data } }));
+    } catch (e2) {}
+  }
+  function armFeedRetry(name, err) {
+    if (!RETRY_FEEDS[name]) return;
+    var code = err && err.status ? err.status : 0;
+    if (code === 401) return;
+    if (code && code < 500) return;
+    var step = retryN[name] || 0;
+    retryN[name] = step + 1;
+    if (retryT[name]) clearTimeout(retryT[name]);
+    retryT[name] = setTimeout(function () {
+      retryT[name] = 0;
+      getFeed(name);
+    }, retryWait(step));
+    if (retryT[name] && retryT[name].unref) retryT[name].unref();
+  }
   function getFeed(name) {
     var cacheKey = CACHE + name;
     function fromCache(why) {
@@ -165,15 +213,19 @@
     return hubBase().then(function (b) {
       if (!b) return fromCache("no hub");
       return tfetch(b + "/api/private/" + name + ".json", { cache: "no-store", headers: { "X-Private-Feed-Token": tok }, credentials: "omit", referrerPolicy: "no-referrer" })
-        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (r) {
+          if (!r.ok) { var err = new Error("HTTP " + r.status); err.status = r.status; throw err; }
+          return r.json();
+        })
         .then(function (d) {
           var at = Date.now();
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
           purgeMoneyCache();
           note(name, "live", at);
+          deliverFeed(name, d);
           return { data: d, status: "live", at: at };
         })
-        .catch(function (e) { return fromCache(String(e && e.message || e)); });
+        .catch(function (e) { armFeedRetry(name, e); return fromCache(String(e && e.message || e)); });
     });
   }
 
@@ -254,9 +306,25 @@
   function pairState() { var k = !!token(), h = !!hubNow(); return k && h ? "paired" : (k ? "key-no-hub" : (h ? "hub-no-key" : "none")); }
   function needsPairing() { return !forceOffline && pairState() !== "paired" && !kidBoard(); }
   var pairChip = null, pairWhy = null;
+  /* PFCHIP1 (0010, Atlas F4): on a staged board (the single 1920x1080 canvas, scaled to the device) the pairing chip lives
+     inside the stage and is sized and placed in canvas px, so a phone or iPad shows exactly the wall's chip, scaled. Before,
+     it sat on <body> in device px (92vw, innerWidth): at 430 wide it covered most of a scaled wall. */
+  function pfStage() {
+    var de = document.documentElement;
+    if (!de || de.getAttribute("data-wardos-stage") !== "1") return null;
+    return document.querySelector(".wardos-stage");
+  }
+  function pfCanvas() {
+    return pfStage() ? { w: 1920, h: 1080 } : { w: g.innerWidth || 0, h: g.innerHeight || 0 };
+  }
   function paintPairing() {
     var root = document.documentElement, ps = pairState();
     try { root.setAttribute("data-pair-state", ps); } catch (_) {}
+    try {
+      var denied = false;
+      for (var fk in state.feeds) if (/401/.test((state.feeds[fk] && state.feeds[fk].why) || "")) denied = true;
+      root.setAttribute("data-pair-banner", (!kidBoard() && (needsPairing() || denied)) ? "1" : "0");
+    } catch (eB) {}
     var on = needsPairing();
     if (!on) { if (pairChip) { pairChip.style.display = "none"; padForChip(false); } return; }
     if (!pairChip) {
@@ -275,6 +343,8 @@
     pairWhy.textContent = ps === "key-no-hub" ? "This screen has its key but lost the house address. Open a new pairing link here."
       : "Open a pairing link from Dad on this screen, then tap Pair.";
     pairChip.style.display = "block";
+    var host = pfStage();
+    if (host && pairChip.parentNode !== host) { try { host.appendChild(pairChip); } catch (_) {} }
     padForChip(true);
   }
   /* HUBPAIR1b · the chip never sits over page text. Normal-flow pages: the chip rides in the flow at the top of the page
@@ -317,6 +387,22 @@
     }
     return n;
   }
+  /* HUBPAIR1e · images are occupied space too (the WardOS mark sat under the chip on wall.html at 1080x1920): any shown <img>
+     under the chip's box (with the same 8 px margin) counts like text, so the chip takes the next free band. */
+  /* HUBPAIR1f (0014, Alfred 95fbe44d P1) · a backdrop is not occupied space: an <img> that covers half the screen or more (the
+     full-bleed classic plate, 1920x1080) sits under every band, so counting it scored every spot as taken and the chip fell back
+     to the bottom, over Family and Kids, once the plate had loaded (and stayed top on a cold load). Only content images count. */
+  function imgUnder(r) {
+    var n = 0, all = document.body.getElementsByTagName("img"), va = Math.max(1, (g.innerWidth || 0) * (g.innerHeight || 0));
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i]; if (pairChip.contains(el)) continue;
+      var cs = g.getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+      var q = el.getBoundingClientRect();
+      if (q.width * q.height >= va * 0.5) continue;
+      if (q.width && q.height && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top)) n++;
+    }
+    return n;
+  }
   function placeChip(on) {
     var b = document.body; if (!b || !b.style || !pairChip) return;
     if (!on) return;
@@ -325,11 +411,12 @@
     /* HUBPAIR1d D1 · wide screens (92vw of 640 px or more): the sub-line stays on one line (chip about 62 px tall, not 79) so it
        fits the bottom band; if the one-line text would still overflow, it wraps as before. Phones keep the 560 px two-line chip. */
     try {
-      var wide = (g.innerWidth || 0) * 0.92 >= 640;
-      st.maxWidth = wide ? "min(92vw,720px)" : "min(92vw,560px)";
+      var cv = pfCanvas(), staged = !!pfStage();
+      var wide = cv.w * 0.92 >= 640;
+      st.maxWidth = staged ? (wide ? "720px" : "560px") : (wide ? "min(92vw,720px)" : "min(92vw,560px)");
       if (pairWhy) { pairWhy.style.whiteSpace = wide ? "nowrap" : "normal"; if (wide && pairChip.scrollWidth > pairChip.clientWidth + 1) pairWhy.style.whiteSpace = "normal"; }
     } catch (_) {}
-    var fixedPage = !cs || cs.overflow === "hidden" || cs.overflowY === "hidden" || (cs.display !== "block");
+    var fixedPage = !!pfStage() || !cs || cs.overflow === "hidden" || cs.overflowY === "hidden" || (cs.display !== "block");
     if (!fixedPage) {
       st.position = "relative"; st.left = st.right = st.bottom = st.top = "auto"; st.transform = "none"; st.margin = "12px auto"; st.display = "block";
       try { if (b.firstChild !== pairChip) b.insertBefore(pairChip, b.firstChild); } catch (_) {}
@@ -357,14 +444,14 @@
       st[spot[0]] = spot[1];
     }
     try {
-      var spots = [["bottom", "18px", "c"], ["top", "12px", "c"]], vh = g.innerHeight || 0;
-      put(spots[0]); var ch = pairChip.getBoundingClientRect().height || 0;
+      var spots = [["bottom", "18px", "c"], ["top", "12px", "c"]], pc = pfCanvas(), vh = pc.h, sc = pfStage() ? (pairChip.getBoundingClientRect().width / Math.max(1, pairChip.offsetWidth) || 1) : 1;
+      put(spots[0]); var ch = (pairChip.getBoundingClientRect().height || 0) / sc;
       for (var y = 36; y + ch + 18 < vh; y += 24) spots.push(["top", y + "px", "c"]); /* first free band, scanning down */
-      if ((g.innerWidth || 0) * 0.92 >= 640) [0, 1].forEach(function (nw) { ["r", "l"].forEach(function (sd) { spots.push(["bottom", "18px", sd, nw]); spots.push(["top", "12px", sd, nw]); }); });
+      if (pc.w * 0.92 >= 640) [0, 1].forEach(function (nw) { ["r", "l"].forEach(function (sd) { spots.push(["bottom", "18px", sd, nw]); spots.push(["top", "12px", sd, nw]); }); });
       spots.some(function (spot) {
         put(spot);
         var cr = pairChip.getBoundingClientRect(), gr = { left: cr.left - GAP, right: cr.right + GAP, top: cr.top - GAP, bottom: cr.bottom + GAP };
-        var n = textUnder(gr) * 1000 + ctrlUnder(cr, false).n; /* text first (with the same 8 px margin, so a settling plank cannot creep under), then controls */
+        var n = (textUnder(gr) + imgUnder(gr)) * 1000 + ctrlUnder(cr, false).n; /* text first (with the same 8 px margin, so a settling plank cannot creep under), then controls */
         if (!best || n < best.n) best = { spot: spot, n: n };
         return n === 0;
       });
@@ -376,7 +463,10 @@
     placeChip(on);
     if (on && !placeT) { placeT = 1; try { g.addEventListener("resize", function () { if (pairChip && pairChip.style.display !== "none") placeChip(true); });
       var again = function () { if (pairChip && pairChip.style.display !== "none") placeChip(true); };
-      g.addEventListener("load", function () { [400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(again, ms); }); }); } catch (_) {} }
+      g.addEventListener("load", function () { [400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(again, ms); }); });
+      /* HUBPAIR1f · re-place as soon as any image (the plate, the mark) finishes, so the chip settles on the final layout */
+      var raf = 0; document.addEventListener("load", function (e) { if (!e || !e.target || e.target.tagName !== "IMG" || raf) return;
+        raf = 1; (g.requestAnimationFrame || setTimeout)(function () { raf = 0; again(); }); }, true); } catch (_) {} }
   }
   function paintFlag() {
     var root = document.documentElement;
@@ -392,91 +482,21 @@
     if (chip) chip.style.display = "none";
     /* HUBPAIR1 · WGQUIET1 stays for offline / stale, but a Dad screen that cannot pair is no longer masked as Ready */
     paintPairing();
-    return;
-    if (!chip) {
-      chip = document.createElement("div");
-      chip.className = "pf-flag";
-      chip.setAttribute("role", "status");
-      chip.setAttribute("data-private-feed-flag", "");
-      chip.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:2147483000;padding:8px 14px;border-radius:999px;" +
-        "font:600 13px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.92);" +
-        "background:rgba(20,24,30,.78);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .6s ease";
-      document.body.appendChild(chip);
-    }
-    var dadOnly = !!document.querySelector("[data-dad-only]") || /sheet-dan\.html$/.test(g.location.pathname);
-    var unpaired = !token() && !forceOffline; /* PRIVFEED3 · honest: this screen has no house key yet */
-    chip.textContent = unpaired ? "This screen needs pairing · ask Dad for a code"
-      : state.status === "offline"
-      ? (dadOnly && state.lastOk ? "Calendar offline since " + hm(state.lastOk) : "Calendar offline")
-      : "Calendar as of " + hm(state.lastOk);
-    chip.style.display = "block";
-    placeKidFlag();
   }
-  /* FOLLOWUP3 · kid pages are full-screen worlds: on phones the chip floats just below their header (name, sound,
-     clock) instead of in the page flow, which there would land on top of that header */
-  /* FOLLOWUP4 · only the 6 kid world pages carry data-kid-world; sheet-dan (data-kid="dan") stays in the page flow */
-  /* FOLLOWUP5 · a header inside the hidden classic list (opacity 0 / display none ancestor) is not on screen */
-  function painted(el) {
-    if (!g.getComputedStyle) return true;
-    for (var a = el; a && a !== document.documentElement; a = a.parentElement) {
-      var s = g.getComputedStyle(a);
-      if (s.display === "none" || parseFloat(s.opacity) === 0) return false;
-    }
-    return true;
-  }
-  function placeKidFlag() {
-    if (!chip || !document.body) return;
-    /* FOLLOWUP5 · only while the painted world is up (body.kw-on): if kid-world.js never ran, the classic page is
-       showing and the chip stays in the page flow, where it cannot cover anything */
-    var kid = document.body.hasAttribute && document.body.hasAttribute("data-kid-world") && document.body.classList.contains("kw-on") && typeof g.matchMedia === "function" && g.matchMedia("(max-width:700px)").matches;
-    chip.classList.toggle("pf-flag--kid", !!kid);
-    if (!kid) { chip.style.top = ""; return; }
-    var bottom = 0;
-    var heads = document.querySelectorAll(".kw-hud, header.hdr, .hdr");
-    for (var i = 0; i < heads.length; i++) {
-      var st = g.getComputedStyle ? g.getComputedStyle(heads[i]) : { display: "", visibility: "" };
-      if (st.display === "none" || st.visibility === "hidden" || !painted(heads[i])) continue;
-      var r = heads[i].getBoundingClientRect();
-      if (r.height > 0 && r.top < 320 && r.bottom > bottom) bottom = r.bottom;
-    }
-    chip.style.top = Math.round(Math.max(bottom, 0) + 10) + "px";
-  }
-  if (typeof g.addEventListener === "function") {
-    g.addEventListener("resize", placeKidFlag);
-    g.addEventListener("load", function () { placeKidFlag(); setTimeout(placeKidFlag, 800); setTimeout(placeKidFlag, 2500); });
-  }
-  if (g.ResizeObserver) {
-    document.addEventListener("DOMContentLoaded", function () {
-      if (!document.body || !document.body.hasAttribute("data-kid-world")) return;
-      var ro = new g.ResizeObserver(placeKidFlag);
-      var heads = document.querySelectorAll(".kw-hud, .hdr");
-      for (var i = 0; i < heads.length; i++) ro.observe(heads[i]);
-    });
-  }
+  /* PFCHIP1 (0010, Atlas F4): WGQUIET1 returned before the offline / stale status chip was ever built, so that chip, its
+     phone-only placement (matchMedia max-width:700 under the kid header) and its CSS could never run. They are removed; the
+     pairing chip above is the only pf-flag, and on a staged board it is sized in canvas px inside the stage. */
   var css = document.createElement("style");
   css.setAttribute("data-private-feed", "");
   /* PRIVFEED1 · offline: no kid time rows, no camera stills, no leave-by times (fail closed) */
   css.textContent = "html.pf-offline [data-mount-today-events],html.pf-offline [data-mount-sports],html.pf-offline [data-mount-school]," +
     "html.pf-offline [data-mount-appointments],html.pf-offline [data-mount-consume-next],html.pf-offline [data-mount-consume-ahead]," +
     "html.pf-offline [data-mount-dan-leave],html.pf-offline [data-mount-dan-week]{display:none!important}" +
-    "img[data-pf-offline]{visibility:hidden}" +
-    /* FOLLOWUP2 · phone widths: the status chip sits in the page flow at the end instead of floating over content */
-    /* FOLLOWUP4 · a 48px bottom margin, so at the bottom of the page the fixed "taps: this device only" badge (bottom
-       8px) sits clear of the chip; the visible gap measured there is 17px (390 wide) to 26px (440 wide).
-       FOLLOWUP5 · mid-scroll the in-flow chip still slides past the badge, so it stacks BELOW the badge (z-index 1,
-       badge 99) instead of covering it; the fixed kid-world chip keeps its own top layer */
-    /* FOLLOWUP6 · the wall too: a fixed chip over a board that scrolls always ends up on top of some row (the 'Room
-       reset' title on Chores, tiles on the hub, the footer chip on Today), so on every screen size the chip now sits in
-       the page flow at the end of the board, where it takes its own space and cannot cover anything. Only the phone
-       kid worlds (full-screen scene, JS places it under their header) keep a fixed chip. */
-    ".pf-flag[data-private-feed-flag]{position:relative!important;z-index:1!important;left:auto!important;bottom:auto!important;top:auto;display:block;width:max-content;max-width:calc(100% - 32px);margin:16px auto 48px;white-space:normal;grid-column:1/-1;flex:none;align-self:center;clear:both}" +
-    "@media (max-width:700px){.pf-flag--kid[data-private-feed-flag]{position:fixed!important;z-index:2147483000!important;bottom:auto!important;left:50%!important;transform:translateX(-50%);margin:0!important}}" +
-    /* FOLLOWUP3 · kid pages: no chip over the open My Week drawer */
-    "body:has(#kw-cal:not([hidden])) .pf-flag[data-private-feed-flag]{display:none!important}";
+    "img[data-pf-offline]{visibility:hidden}";
   (document.head || document.documentElement).appendChild(css);
   document.addEventListener("DOMContentLoaded", function () { scanImgs(document); });
   /* HUBPAIR1 · the pairing notice does not wait for a feed answer */
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { paintPairing(); }, { once: true }); else if (document.body) paintPairing();
 
-  g.PrivateFeed = { hasHub: function () { return !!(g.HouseHub && (g.HouseHub.lights() || (qs("pfBase") && g.HouseHub.okForKey(qs("pfBase"))))); }, get: getJSON, cam: getCam, needsPairing: needsPairing, pairState: pairState, canSnap: function () { return !forceOffline && !!token() && !!origFetch; }, bindSnap: function (img, url) { img.setAttribute("data-pf-snap", url); fixImg(img); }, /* PRIVFEED3 · cam stills never hit the static path */ state: function () { return state; }, names: loadNames, _hubBase: hubBase };
+  g.PrivateFeed = { hasHub: function () { return !!(g.HouseHub && (g.HouseHub.lights() || (qs("pfBase") && g.HouseHub.okForKey(qs("pfBase"))))); }, get: getJSON, cam: getCam, needsPairing: needsPairing, pairState: pairState, canSnap: function () { return !forceOffline && !!token() && !!origFetch; }, bindSnap: function (img, url) { img.setAttribute("data-pf-snap", url); fixImg(img); }, /* PRIVFEED3 · cam stills never hit the static path */ state: function () { return state; }, names: loadNames, _hubBase: hubBase, retrySteps: RETRY_STEPS };
 })(window);

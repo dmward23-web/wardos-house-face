@@ -31,7 +31,7 @@ html.ori-on,
 html.ori-on body {
   margin: 0 !important;
   background-color: #062018 !important;
-  background-image: url("ori/plates/painted/grove-sky.webp?v=ORIHOME18") !important;
+  background-image: url("ori/plates/painted/grove-sky.webp?v=WORLD23") !important;
   background-position: center center !important;
   background-size: cover !important;
   background-repeat: no-repeat !important;
@@ -192,7 +192,7 @@ html.ori-phone.ori-home .ori-life .ori-shaft-sweep {
 /* Sway the picture, not the resize host. Transforming .ori-world makes the WebGL canvas
    chase its own bounding box and leave a black gap. */
 html.ori-phone.ori-home .ori-world {
-  background: #0c2428 url("ori/plates/painted/grove-sky.webp?v=ORIHOME18") center / cover no-repeat;
+  background: #0c2428 url("ori/plates/painted/grove-sky.webp?v=WORLD23") center / cover no-repeat;
 }
 html.ori-phone.ori-home .ori-world canvas,
 html.ori-phone.ori-home .ori-fallback {
@@ -320,35 +320,35 @@ html.ori-phone .ori-world { visibility: hidden; }
   background-size: cover;
 }
 .ori-fallback.ori-painted .ori-sky {
-  background-image: url("ori/plates/painted/grove-sky.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-sky.webp?v=WORLD23");
   background-position: calc(48% + var(--ori-scroll) * 8%) center;
 }
 .ori-fallback.ori-painted .ori-soft {
-  background-image: url("ori/plates/painted/grove-soft.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-soft.webp?v=WORLD23");
   background-position: calc(48% + var(--ori-scroll) * 8%) center;
   mix-blend-mode: soft-light;
   opacity: 0.34;
   animation: ori-soft-breathe 16s ease-in-out infinite;
 }
 .ori-fallback.ori-painted .ori-rays {
-  background-image: url("ori/plates/painted/grove-rays.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-rays.webp?v=WORLD23");
   background-position: calc(48% + var(--ori-scroll) * 8%) center;
   animation: ori-ray-pulse 8s ease-in-out infinite;
 }
 .ori-fallback.ori-painted .ori-far {
-  background-image: url("ori/plates/painted/grove-far.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-far.webp?v=WORLD23");
   background-position: calc(40% + var(--ori-scroll) * 14%) center;
 }
 .ori-fallback.ori-painted .ori-mid {
-  background-image: url("ori/plates/painted/grove-mid.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-mid.webp?v=WORLD23");
   background-position: calc(34% + var(--ori-scroll) * 24%) center;
 }
 .ori-fallback.ori-painted .ori-near {
-  background-image: url("ori/plates/painted/grove-ground.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-ground.webp?v=WORLD23");
   background-position: calc(28% + var(--ori-scroll) * 34%) center;
 }
 .ori-fallback.ori-painted .ori-fore {
-  background-image: url("ori/plates/painted/grove-fore.webp?v=ORIHOME12");
+  background-image: url("ori/plates/painted/grove-fore.webp?v=WORLD23");
   background-position: calc(22% + var(--ori-scroll) * 44%) center;
 }
 html.ori-phone.ori-home .ori-fallback.ori-painted .ori-fore,

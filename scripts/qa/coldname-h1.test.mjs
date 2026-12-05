@@ -9,6 +9,7 @@ import { assertSealed } from "./temp-home.mjs";
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import http from "node:http"; import path from "node:path";
 import { createRequire } from "node:module"; import { fileURLToPath } from "node:url";
 import { artKey } from "../nest-webrtc-proxy.mjs";
+import { FIT_SKIP, measureFit, assertFits } from "./fit1920.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 test("TEMPHOME1: sealed before reading anything", () => { assertSealed(); });
 const R = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
@@ -104,13 +105,13 @@ test("COLDLOAD1 browser: a fresh-profile first load (no reload) paints the kid n
     }
   } finally { srv.close(); }
 });
-test("COLDLOAD1 browser: every index tile-micro span.md renders at 14 px or more at 440", { skip: SKIP, timeout: 120000 }, async () => {
-  const st = { delay: 0 }, { srv, base } = await serve(st), b = await pp.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
-  try {
-    const g = await b.newPage(); await g.setViewport(vp(440));
-    await g.goto(base + "/sheet-index.html?pfOffline=1", { waitUntil: "load", timeout: 90000 }); await new Promise((ok) => setTimeout(ok, 2500));
-    const m = await g.evaluate(() => [...document.querySelectorAll(".tile-micro span.md")].filter((n) => n.getClientRects().length).map((n) => parseFloat(getComputedStyle(n).fontSize)));
-    console.log("# COLDLOAD1 tile-micro span.md at 440: " + m.length + " rendered, sizes " + JSON.stringify([...new Set(m)]));
-    assert.ok(m.length >= 1, "tile-micro words render"); for (const px of m) assert.ok(px >= 14, `span.md ${px}px`);
-  } finally { await b.close(); srv.close(); }
+/* FIT1920PHONE · Atlas ruling Dec 3 2026 on Dan's Nov 9 lock (one 1920x1080 canvas, no phone/responsive hub layout): this test
+   used to assert a phone hub that reflowed the tiles and floored tile-micro at 14 px. The hub no longer has a phone layout, so
+   it is RETARGETED (not retired) to the locked behavior at 440@3x: the whole canvas stays 1920x1080 and scales to fit, no
+   horizontal scroll, nothing clipped, the tile-micro words render as on the wall and every word sits inside the scaled canvas.
+   Can-fail: freeze the wardos-stage scale at 1 and this goes red. */
+test("COLDLOAD1 browser: at 440 the hub is the whole 1920 canvas scaled to fit, tile-micro words inside it", { skip: FIT_SKIP, timeout: 300000 }, () => {
+  const m = measureFit();
+  assertFits(m.wall, m.wall, "1920 wall");
+  assertFits(m.p440, m.wall, "440@3x");
 });

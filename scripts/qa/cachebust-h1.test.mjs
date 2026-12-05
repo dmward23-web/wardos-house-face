@@ -12,6 +12,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 test("TEMPHOME1: sealed before reading anything", () => { assertSealed(); });
 const STALE = [
+  ["month-theme/month-overlay.js", "SILLFLAT1"], ["month-theme/month-overlay.js", "SUNCLOCK1"], ["month-theme/month-overlay.css", "SUNHOME2"], /* NOSPOOK1 + CINELEAF1 (Nov 23) · off-season Halloween engine hidden, cinema November leaves suppressed */
+  ["month-theme/month-overlay.js", "SUNHOME2"], /* PANEMASK1 + SILLFLAT1 (flat sill bands) · cinema coat = pane-mask snow + sill only; a wall holding SUNHOME2 would keep indoor snow, glow and trees */
+  ["month-theme/month-overlay.js", "NOSPOOK1"], ["month-theme/month-overlay.css", "NOSPOOK1"], /* PASS2X1 · December plates and cinema default */
   ["away-filter.js", "LIVEFIX2"],
   ["away-filter.js", "LIVEFIX3"],
   ["house-board-strip.js", "P1FIX"],
@@ -21,6 +24,7 @@ const STALE = [
   ["house-face-law.js", "HALLOWEEN1"], ["house-face-law.js", "PRIVFEED3"], /* FACESTRIP1 · faceText strips money on every feed */
   ["house-lights.js", "FOLLOWUP6"],
   ["house-ori-calm.js", "CALM1"],
+  ["house-ori-calm.js", "SUNHOME1"], ["hub-compose.css", "ACERFIX1"], /* r15g · ORBSTAGE1 + DADFIT1 moved these to WORLD23 on the hub */
   ["house-spotify.js", "MERGE1C"],
   ["house-spotify.js", "ADULTCUT2"], /* ADULTCUT2B · the tile pill re-labelled SETUP */
   ["house-trips-bind.js", "PRIVFEED1"],
@@ -28,6 +32,7 @@ const STALE = [
   ["night/night-host.css", "MERGE1C"],
   ["private-feed.js", "CAMREST2"],
   ["private-feed.js", "FOLLOWUP6"],
+  ["private-feed.js", "R53AR1"], /* PFCHIP1 (0010) · the pairing chip moved into the stage and the dead status chip left */
   ["school-names.js", "SCHOOLNAMES1"],
   /* H1P2D3 · wg-assets changed in the range after the kid pages' LIVEWX2B and the hub's HALLOWEEN1; the delta-3 files move off their old tokens */
   ["wg-assets.js", "LIVEWX2B"],
@@ -79,7 +84,14 @@ const STALE = [
   ["house-hub-tiles-bind.js", "MERGE1C"],
   ["house-sensi-ctl.js", "HUBPIN1"],
   ["house-sensi.js", "ADULTCUT1"],
-  ["mercury-run.js", "ORI2"]
+  ["mercury-run.js", "ORI2"],
+  /* WORLD23 · r15e/r15f art (Hayes skies, Dad grove) needs new asset tokens, so the four files that carry them move off their old page tokens */
+  ["art/world-manifest.js", "KIDWEEKLY1"], ["kid-world.js", "SUNHOME3"],
+  ["ori/plates/painted/manifest.js", "ORIHOME18"], ["ori/plates/painted/manifest.js", "SPOTIFY2"],
+  /* WALLMEDIA1 · phone shows the wall: the stage judges media against the canvas and the leave-by fitter band is canvas px */
+  ["wardos-stage.js", "ACERFIX1"], ["house-board-strip.js", "PAIRUI1"],
+  /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
+  ["wardos-stage.css", "ACERFIX1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
@@ -101,7 +113,7 @@ test("H1-CB · no served page loads a halloween1-changed asset with its pre-rang
   assert.deepEqual(hits, []);
 });
 /* HUBPAIR1 · a script changed again after halloween1 carries the newer token */
-const NEWER = { "house-board-strip.js": "PAIRUI1", "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "SUNHOME1", "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
+const NEWER = { "house-board-strip.js": "WALLMEDIA1" /* WALLMEDIA1, was PAIRUI1 */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WORLD23" /* r15g ORBSTAGE1, was SUNHOME1 */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
 test("H1-CB · the six named scripts are re-tokened on the pages that load them", () => {
   const want = { "house-board-strip.js": "sheet-index.html", "house-lights.js": "sheet-lights.html", "house-ori-calm.js": "sheet-index.html",
     "house-spotify.js": "sheet-spotify.html", "house-trips-bind.js": "sheet-us.html", "school-names.js": "kid-hayes.html" };

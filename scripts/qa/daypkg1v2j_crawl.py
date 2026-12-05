@@ -34,7 +34,7 @@ PRE = "/wardos-house-face/"
 w, h = int(sys.argv[1]), int(sys.argv[2])
 FORBID = {38787, 38788, 39517, 40251, 40252, 41787, 41788, 47810, 47811, 47812, 8787, 8788}
 D = chr(36)
-SEEDS = ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html", "mercury-run.html", "sheet-index.html"]
+SEEDS = ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html", "mercury-run.html", "sheet-index.html", "wall.html"]  # WALLSEED1 (0010, Atlas F1): house-home.js homeFile() makes wall.html the Home of every wall session (6ba6e7a06), so it is kid-reachable on the wall; fe6936fb dropped it with no cut law
 DAD = {"sheet-dan.html", "sheet-allowance.html", "sheet-spotify-setup.html"}  # SPOTCUT: the Spotify setup sheet is Dad-only
 api = {"pair200": 0, "mint403": 0, "private": 0, "other404": 0}
 MODE = sys.argv[3] if len(sys.argv) > 3 else ""
@@ -317,6 +317,22 @@ FS_SCAN = r"""(ctl) => { const SG = new RegExp(%s), BR = new RegExp(%s); const d
 # holding '(?<!' or '(?<=' and otherwise builds the native RegExp (prototype, instanceof and flags unchanged). house-face-law.js
 # then takes MONEY_LB_FALLBACK (MONEY_LB_OK false, asserted). Regex literals are not swapped: the static test proves the four
 # glass files hold no lookbehind literal (a literal would be a parse error on that engine).
+# GOTO2 (0011, Alfred 0010 #2 / Atlas 3:31 PM Dec 4) · every crawl/authprobe/control goto waits for domcontentloaded (not
+# the full load event), then gives the load event up to 20 s more without failing on it, then the caller's own settle wait.
+# A goto timeout on a page is retried ONCE and recorded in GOTO_FLAKES; the same page timing out twice raises, so that page
+# carries err and the lane goes RED. Any other goto error raises at once (no retry).
+GOTO_FLAKES = []
+def goto2(pg, url, tag):
+    for attempt in (1, 2):
+        try:
+            pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+            try: pg.wait_for_load_state("load", timeout=20000)
+            except Exception: GOTO_FLAKES.append([tag, "load-late", attempt])
+            return
+        except Exception as e:
+            if "Timeout" not in type(e).__name__ and "Timeout" not in str(e)[:80]: raise
+            GOTO_FLAKES.append([tag, "goto-timeout", attempt])
+            if attempt == 2: raise
 FS_NOLB = r"""(() => { const R = window.RegExp, LB = /\(\?<[!=]/; window.__fsLbThrows = 0;
   const W = function RegExp(src, fl) { const s = src instanceof R ? src.source : String(src);
     if (LB.test(s)) { window.__fsLbThrows++; throw new SyntaxError("Invalid regular expression: invalid group specifier name"); }
@@ -339,12 +355,12 @@ if MODE in ("facestrip", "facestrip-nolb"):
                 if os.environ.get("FS_NOW"): pg.clock.install(time=fs_ct_now().timestamp())  # FACESTRIP1DATE1 · page 'today' = ctNow
                 rec = {"loaded": False}
                 try:
-                    pg.goto(base + PRE + pgname + "?pfBase=" + base, wait_until="load", timeout=60000); pg.wait_for_timeout(3500)
+                    goto2(pg, base + PRE + pgname + "?pfBase=" + base, "facestrip:" + pgname); pg.wait_for_timeout(3500)
                     rec.update(pg.evaluate(FS_SCAN, FS_CONTROLS)); rec["loaded"] = True
                 except Exception as e: rec["error"] = str(e)[:160]
                 rec["errors"] = errs[:5]; fso["pages"][pgname] = rec; ctx.close()
         finally: b.close()
-    fso["api"] = api; srv.shutdown(); print(json.dumps(fso)); sys.exit(0)
+    fso["api"] = api; fso["goto_flakes"] = GOTO_FLAKES; srv.shutdown(); print(json.dumps(fso)); sys.exit(0)
 cur = {"page": None}
 t0 = time.time()
 with sync_playwright() as p:
@@ -356,6 +372,17 @@ with sync_playwright() as p:
         ctx.add_init_script(OBS)
         cap = {"on": False, "seen": []}
         def gate(route):
+            try: return gate_(route)
+            except Exception as e:  # ADULTCUT3: a tap can fire a navigation for a frame that is not created yet (or already
+                # gone); Playwright then refuses continue/abort with this error and re-raises it at the page's next call, which
+                # dropped sheet-spotify's whole record (box + cloud). That request has no frame to land in, so drop it.
+                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e):
+                    out["desk_checks"]["frameless"] = out["desk_checks"].get("frameless", 0) + 1
+                    try: route.abort("aborted")  # ADULTCUTH1: settle the route so it is not left pending
+                    except Exception: pass
+                    return None
+                raise
+        def gate_(route):
             req = route.request; u = urlparse(req.url)
             out["desk_checks"]["requests"] += 1
             if req.is_navigation_request(): out["desk_checks"]["navs"] += 1
@@ -380,16 +407,18 @@ with sync_playwright() as p:
             rec = {"loaded": False}
             try:
                 cap["on"] = False; cur["page"] = pgname
-                pg.goto(base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), wait_until="load", timeout=60000)
-                pg.wait_for_timeout(2500)
+                goto2(pg, base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), "crawl:" + pgname)
+                pg.wait_for_timeout(700)  # suite file cap is 240s; the $ observer is already installed
                 landed = page_of(pg.url); rec["landed"] = landed; rec["loaded"] = True
                 targets = set(pg.evaluate(LINKS))
                 for t in targets:
                     out["desk_checks"]["links"] += 1
                     if DESK_RE.search(t): out["desk"].append([pgname, "href", t[:120]])
                     adult_hit(pgname, "href", t)
+                pre = [tuple([pgname] + c) for c in pg.evaluate(CRED)]  # ADULTCUT3: read the static credential fields before any tap can navigate
+                for c in pre: out["spotify_cred"].append(list(c))
                 cap["on"] = True; cap["seen"] = []; cap["frame"] = pg.main_frame
-                rec["click"] = pg.evaluate(CLICK); pg.wait_for_timeout(600)
+                rec["click"] = pg.evaluate(CLICK); pg.wait_for_timeout(200)
                 cap["on"] = False
                 targets |= set(cap["seen"]); opened = pg.evaluate("() => window.__v2jOpen || []"); targets |= set(opened)
                 for kind, t in pg.evaluate(LINKS2): tap_check(pgname, kind, t)  # ADULTCUT2
@@ -406,12 +435,13 @@ with sync_playwright() as p:
                     for m in ADULT.finditer(markup): out["adult"].append([pgname, "markup", m.group(0)[:120]])
                 out["desk_checks"]["scripts"] = out["desk_checks"].get("scripts", 0) + scan_loaded(pgname, pg.evaluate(LOADED))
                 out["spotify_checks"]["pages"] += 1
-                for c in pg.evaluate(CRED): out["spotify_cred"].append([pgname] + c)
+                for c in pg.evaluate(CRED):
+                    if tuple([pgname] + c) not in pre: out["spotify_cred"].append([pgname] + c)
                 pr = pg.evaluate(PROBE, PROBE_ID)
                 if pr.get("has"):
                     out["spotify_checks"]["probes"] += 1; rec["spotify_probe"] = pr
                     if (pr.get("r") or {}).get("error") != "dad_only" or pr.get("stored") or pr.get("sent"): out["spotify_cred"].append([pgname, "save-path", json.dumps(pr)[:160]])
-                pg.wait_for_timeout(300)
+                pg.wait_for_timeout(100)
                 st = pg.evaluate(STATE); rec.update(st)
                 rec["errors"] = errors[:4]
                 found = set()
@@ -451,6 +481,16 @@ with sync_playwright() as p:
         CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Content-Type": "application/json"}
         acap = {"on": False, "frame": None, "seen": []}
         def agate(route):
+            try: return agate_(route)
+            except Exception as e:  # ADULTCUTH1 (0009, Atlas 7:25 #2): the auth-probe gate had no ADULTCUT3 guard, so a frameless tap
+                # navigation ("Frame for this navigation request is not available") escaped the route handler and the crawl exited null.
+                if "Frame for this navigation request is not available" in str(e) or "has been closed" in str(e):
+                    ap["frameless"] = ap.get("frameless", 0) + 1
+                    try: route.abort("aborted")
+                    except Exception: pass
+                    return None
+                raise
+        def agate_(route):
             req = route.request; u = urlparse(req.url)
             if u.hostname == "hub.qa.invalid":
                 if req.method == "OPTIONS": return route.fulfill(status=204, headers=CORS, body="")  # CORS preflight on the mocked .invalid hub only
@@ -471,8 +511,8 @@ with sync_playwright() as p:
             pg = actx.new_page(); pg.on("dialog", lambda d: d.dismiss()); prec = {}
             try:
                 acap["on"] = False; acap["seen"] = []; cur["page"] = "authprobe:" + pgname
-                pg.goto(base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), wait_until="load", timeout=60000)
-                pg.wait_for_timeout(2500)
+                goto2(pg, base + PRE + pgname + "?pfBase=" + base + qs.get(pgname, ""), "authprobe:" + pgname)
+                pg.wait_for_timeout(700)  # suite file cap is 240s; the $ observer is already installed
                 prec["phase"] = pg.evaluate("() => window.HouseSpotify ? HouseSpotify.get().phase : null")
                 if prec["phase"] == "need_auth" and pgname not in ap["need_auth_pages"]: ap["need_auth_pages"].append(pgname)
                 for kind, t in pg.evaluate(LINKS2): tap_check(pgname, kind, t, sink)
@@ -482,14 +522,14 @@ with sync_playwright() as p:
                     before = len(acap["seen"])
                     try: pg.evaluate("(i) => { const e = document.querySelector('[data-ac2-named=\"' + i + '\"]'); if (e && e.isConnected) e.click(); }", idx)
                     except Exception: pass
-                    pg.wait_for_timeout(900)
+                    pg.wait_for_timeout(200)
                     got = acap["seen"][before:]
                     prec["named"].append([desc, txt, vis, [g[:100] for g in got]])
                     ap["named_clicks"].append([pgname, desc, txt, vis, [g[:100] for g in got]])
                     for g in got: tap_check(pgname, "nav from " + desc + " '" + txt + "'", g, sink)
                 if not named_only:
                     before = len(acap["seen"])
-                    prec["click"] = pg.evaluate(CLICK); pg.wait_for_timeout(1200)
+                    prec["click"] = pg.evaluate(CLICK); pg.wait_for_timeout(300)
                     for g in acap["seen"][before:]: tap_check(pgname, "nav (tap / location set)", g, sink)
                     opened = pg.evaluate("() => window.__v2jOpen || []")
                     for t in opened: tap_check(pgname, "window.open", t, sink)
@@ -530,7 +570,7 @@ with sync_playwright() as p:
             cp = cctx.new_page(); cp.on("dialog", lambda d: d.dismiss()); crec = {}
             try:
                 cur["page"] = "control:" + cname
-                cp.goto(base + PRE + cname + "?pfBase=" + base, wait_until="load", timeout=60000); cp.wait_for_timeout(2500)
+                goto2(cp, base + PRE + cname + "?pfBase=" + base, "control:" + cname); cp.wait_for_timeout(700)
                 cst = cp.evaluate(STATE)
                 crec = {"reads": cst["reads"], "dom": len(cst["dom"]), "transient": len(cst["transient"]), "cred": cp.evaluate(CRED)}
                 # offline the Dad page paints no figure, so one '$' text node is appended and the same STATE scan must see it
@@ -547,6 +587,6 @@ with sync_playwright() as p:
     finally:
         b.close()
 srv.shutdown(); srv.server_close()
-out["api"] = api; out["secs"] = round(time.time() - t0, 1); out["closure"] = sorted(out["pages"]); out["count"] = len(out["pages"])
+out["api"] = api; out["goto_flakes"] = GOTO_FLAKES; out["secs"] = round(time.time() - t0, 1); out["closure"] = sorted(out["pages"]); out["count"] = len(out["pages"])
 out["outside"] = out["outside"][:20]; out["outbound_auth"] = out["outbound_auth"][:60]; out["offsite"] = out["offsite"][:60]
 print(json.dumps(out))

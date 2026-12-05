@@ -131,7 +131,7 @@
 
   global.HousePlates.urlFor = function (world, id, orient, standin) {
     var o = orient || "portrait";
-    var painted = "assets/ori/" + world + "/" + o + "/" + id + ".webp?v=WORLD22";
+    var painted = "assets/ori/" + world + "/" + o + "/" + id + ".webp?v=WORLD23";
     var base = ROOT + "/" + world + "/" + o + "/" + id + ".png";
     var flat = ROOT + "/" + world + "/" + id + ".png";
     return [painted, base, flat, standin];

@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <script src="house-hub.js?v=HUBPAIR1"></script>
-<script src="private-feed.js?v=HUBPAIR1D"></script>
+<script src="private-feed.js?v=PFCHIP1"></script>
 <script src="school-names.js?v=SUNHOME1"></script>
+<script>window.WardosAudience="adult";</script>
 <script src="house-face-law.js?v=FACESTRIP1"></script>
 <script src="house-pair.js?v=HUBPAIR1"></script>
 <script src="house-sound.js?v=MERGE1C"></script>
@@ -103,7 +104,15 @@
 .ds-title .name-accent{color:#ffd76a!important;opacity:1!important;text-shadow:0 0 18px rgba(255,190,60,.7)}
 .ds-title .ds-sub{font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,224,128,.7)}
 @media (max-width:600px){.ds-title{font-size:42px;gap:10px}.ds-title .ds-sub{font-size:14px}}
-.ds{display:flex;flex-direction:column;gap:16px;padding:6px 0 10px}
+.ds{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "next" "line" "kids" "hours" "week" "pair" "music" "foot";gap:16px;padding:6px 0 10px;min-width:0}
+.ds-title{grid-area:title}.ds-next{grid-area:next}.ds-line{grid-area:line}.ds .kids-row{grid-area:kids}
+.ds-sec:has(.ds-tl){grid-area:hours}.ds-sec:has(.ds-grid){grid-area:week}.ds-pair{grid-area:pair}.ds-music{grid-area:music}.ds-foot{grid-area:foot}
+html body .panel .ds,html body .panel .ds-sec,html body .panel .ds-grid,html body .panel .ds-tl,html body .panel .ds-stop,html body .panel .ds-sw{min-width:0!important;max-width:100%!important}
+html body .panel .ds-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+html body .panel .ds-day{position:static!important;width:auto!important;max-width:100%!important;grid-column:1 !important;grid-row:auto !important}
+.ds-stop{grid-template-columns:minmax(0,130px) minmax(0,1fr) auto!important}
+.ds-sw{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.ds-foot:empty,.ds-foot[hidden]{display:none!important}
 .ds-next{background:linear-gradient(155deg,rgba(40,36,28,.92),rgba(20,18,16,.94));border:1.5px solid rgba(255,200,80,.55);border-radius:26px;padding:26px 30px;box-shadow:0 0 0 1px rgba(0,0,0,.4) inset,0 0 36px rgba(255,180,40,.18)}
 .ds-kick{font-size:20px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,224,128,.78)}
 .ds-big{display:flex;align-items:baseline;gap:22px;flex-wrap:wrap;margin-top:6px}
@@ -118,8 +127,10 @@
 .ds-line{font-size:24px;font-weight:700;color:rgba(232,220,180,.85);padding:0 8px;margin-top:-4px}
 .ds .kids-row{margin:0}
 .ds-pair-btn{font:700 16px/1 Inter,system-ui,sans-serif;padding:12px 18px;border-radius:14px;border:2px solid #e8b64a;background:linear-gradient(#ffd36b,#e0a33a);color:#1b1206;margin:10px 0}
+html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206!important}
 .ds-pair-qr svg{width:220px;height:220px;background:#fff;border-radius:12px;display:block}
 .ds-pair-st{font-size:14px;color:#d8c9a8;margin-top:8px}
+.ds-music .ds-desk-link{margin-left:12px}
 .ds-sec{background:rgba(14,13,11,.86);border:1px solid rgba(255,200,80,.28);border-radius:22px;padding:18px 20px}
 .ds-hd{font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffe080;margin-bottom:10px}
 .ds-hd span{font-size:15px;letter-spacing:.06em;color:rgba(232,220,180,.55);margin-left:10px;text-transform:none}
@@ -131,7 +142,8 @@
 .ds-sd,.ds-rd{display:flex;gap:5px}
 .ds-dot{width:14px;height:14px;border-radius:50%;background:#ffd35a;box-shadow:0 0 8px rgba(255,200,80,.5)}
 .ds-dot[data-who=Ainsley]{background:#f098d4;box-shadow:0 0 8px rgba(240,152,212,.6)}.ds-dot[data-who=Hayes]{background:#5ec8e8;box-shadow:0 0 8px rgba(94,200,232,.6)}.ds-dot[data-who=Harris]{background:#7ed492;box-shadow:0 0 8px rgba(126,212,146,.6)}
-.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+/* DANTRUNC1 · one card per row inside the wall's column, so a title is not a 35px sliver of a half-card. */
+.ds-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .ds-day{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,224,128,.18);border-radius:18px;padding:14px 16px;cursor:pointer;min-width:0}
 .ds-day.is-first{grid-column:1/-1;border-color:rgba(255,224,128,.5);box-shadow:0 0 18px rgba(255,180,30,.14)}
 .ds-day.is-open{grid-column:1/-1;background:rgba(255,224,128,.06)}
@@ -139,25 +151,101 @@
 .ds-dn{font-size:22px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffe080}
 .ds-dd{font-size:22px;font-weight:800;color:#f2eee6}
 .ds-dc{margin-left:auto;font-size:16px;font-weight:800;color:rgba(232,220,180,.6)}
-.ds-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;align-items:center}
+/* DANTRUNC1 · the 4-day cards are ~190px. A side-by-side time column left the title 35px wide.
+   Time sits on its own line. The title uses the full card and stops at two lines until the day is opened. */
+.ds-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"time dots" "title title";column-gap:10px;row-gap:2px;align-items:center;min-width:0}
 .ds-row.is-aware{opacity:.55}
-.ds-rt{font-size:19px;font-weight:800;color:rgba(255,224,128,.9)}
-.ds-rw{font-size:19px;font-weight:700;color:#e8e2d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.ds-day.is-open .ds-rw{white-space:normal}
+.ds-rt{grid-area:time;font-size:19px;font-weight:800;color:rgba(255,224,128,.9);line-height:1.2}
+.ds-rd{grid-area:dots}
+.ds-rw{grid-area:title;font-size:19px;font-weight:700;color:#e8e2d6;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+.ds-day.is-open .ds-rw{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:normal}
 /* PRIVFEED3 · phone (440): rows wrap instead of clipping with an ellipsis (Alfred measured 9 clipped rows) */
-@media (max-width:600px){.ds-rw{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}}
+@media (max-width:600px){.ds-rw{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;display:block;-webkit-line-clamp:unset}}
 .ds-more{font-size:16px;font-weight:800;color:rgba(232,220,180,.6);letter-spacing:.04em}
 .ds-none{font-size:19px;color:#8d877c}
 .ds-foot{font-size:17px;font-weight:700;color:rgba(232,220,180,.7);padding:6px 10px;border-top:1px solid rgba(255,200,80,.2)}
 </style>
 <link rel="stylesheet" href="house-scroll.css?v=SCROLL5" />
 <script src="away-filter.js?v=SUNHOME1" data-away-install data-dad-only></script><!-- SHAREDLAW2: Dad-only page, drops the "Dad: " prefix on Dan's trips -->
-<script>(function(){var h=document.documentElement;h.classList.add("ori-on");try{var sw=Math.min(screen.width||0,screen.height||0);if(sw&&sw<=600){h.classList.add("ori-phone");var v=document.querySelector('meta[name="viewport"]');if(v)v.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");}}catch(e){}})();</script>
-<link rel="stylesheet" href="house-ori.css?v=ORIHOME18" />
+<script>(function(){var h=document.documentElement;h.classList.add("ori-on");try{var sw=Math.min(screen.width||0,screen.height||0);if(sw&&sw<=600){/* CANVASJS1: no phone layout; the stage scales the 1920 wall */var v=document.querySelector('meta[name="viewport"]');if(v)v.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");}}catch(e){}})();</script>
+<link rel="stylesheet" href="house-ori.css?v=WORLD23" />
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
-<link rel="stylesheet" href="month-theme/month-overlay.css?v=SUNHOME2" />
+<link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
 <script src="house-face-law.js?v=FACESTRIP1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
 <link rel="stylesheet" href="house-wall-frame.css?v=P1FIX" />
+<style>
+@media (min-width: 1400px) and (orientation: landscape) {
+  html body .panel:has([data-dad-seat]) { column-count: 1 !important; }
+  html body .panel [data-dad-seat],
+  html body .panel [data-dad-seat] .ds-sec,
+  html body .panel [data-dad-seat] .ds-grid {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  html body .panel [data-dad-seat] .ds-grid {
+    display: grid !important;
+    grid-template: none / minmax(0, 100%) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: minmax(0, 100%) !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+}
+/* DADFIT1080 · Atlas ruling Dec 3 2026 1:19 PM CT: at 1920x1080 the Dad page fits with no scroll (the wall can't be
+   scrolled) and This week is fully visible. The seat becomes the locked 1920 canvas layout (Nov 9: 48 margin, 24 gutter):
+   left column Up next and Also today, right column Next 24 hours and the kid links, This week as seven day columns
+   across the bottom band. Before: one 880 px column, document scrollHeight 2796, the week ran to y=2541. */
+@media (min-width: 1400px) and (orientation: landscape) {
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel:has([data-dad-seat]) {
+    position: absolute !important; left: 48px !important; top: 128px !important; right: auto !important; bottom: auto !important;
+    width: 1824px !important; height: 904px !important; min-height: 0 !important; max-height: 904px !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; overflow: hidden !important; column-count: 1 !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel:has([data-dad-seat]) > .ftr { display: none !important; }
+  /* the world art bleeds 8 px past the canvas (top -8, bottom 1088); held inside the 1080 canvas so the page height is 1080 */
+  html:not(#hf-wall-off):not(#dadfit1080) body:has([data-dad-seat]) .ori-world { top: 0 !important; bottom: auto !important; height: 1080px !important; overflow: hidden !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] {
+    display: grid !important; width: 1824px !important; max-width: none !important; height: 904px !important; padding: 0 !important; margin: 0 !important;
+    grid-template-columns: 900px 900px !important; column-gap: 24px !important; row-gap: 16px !important;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas: "title kids" "next hours" "line music" "week week" "foot foot" !important;
+    align-content: start !important; overflow: hidden !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-title { margin: 0 !important; font-size: 48px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-next { padding: 16px 24px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-time { font-size: 72px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-what { font-size: 32px !important; margin-top: 4px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-tl) { align-self: start !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music,
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-pair:not([hidden]) { grid-area: music !important; justify-self: end !important; align-self: center !important; padding: 0 !important; background: none !important; border: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-hd { display: none !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music .ds-pair-btn { margin: 0 !important; font-size: 24px !important; }
+  /* DESKLINK1 (0011): Spotify setup and Desk gate sit side by side in the music cell, 16 px apart */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music { display: flex !important; gap: 16px !important; align-items: center !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .kids-row { grid-area: kids !important; align-self: center !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-foot { grid-area: foot !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-grid) {
+    grid-area: week !important; align-self: stretch !important; display: flex !important; flex-direction: column !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: hidden !important; padding: 14px 16px !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-grid {
+    grid-template: none / repeat(7, minmax(0, 1fr)) !important; grid-auto-flow: column !important; grid-auto-columns: auto !important;
+    gap: 12px !important; flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: visible !important; align-items: stretch !important;
+  }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day { grid-column: auto !important; padding: 10px 12px !important; gap: 4px !important; overflow: hidden !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-dh { flex-wrap: wrap !important; }
+  /* DADX0 · Alfred final-aa23 #4: the world's 8 px side bleed made the page 1928 wide; held to the 1920 canvas */
+  html:not(#hf-wall-off):not(#dadfit1080) body:has([data-dad-seat]) .ori-world { left: 0 !important; right: auto !important; width: 1920px !important; }
+  /* DADTYPE24 · Alfred final-aa23 #4, wall law body text >= 24 px at 1080: every Dad-seat label, row and footer */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] :is(.ds-kick, .ds-tag, .ds-hd, .ds-hd span, .ds-dn, .ds-dd, .ds-dc, .ds-rt, .ds-rw, .ds-more, .ds-none, .ds-foot, .ds-sw, em, a.kid-link) { font-size: 24px !important; }
+}
+/* DADTAP1 · every Dad-page control is a 64px touch target at 1920 (kid links were 53px, the Spotify button 48px) */
+html body .panel a.kid-link{min-height:64px!important}
+html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64px!important;display:inline-flex!important;align-items:center!important}
+</style>
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
 </head>
 <body data-kid="dan" data-theme="dan">
@@ -402,7 +490,7 @@
 </svg>
 
 
-<div class="panel">
+<div class="panel" style="column-count: 1 !important; height: auto !important; max-height: none !important">
  <header class="hdr hdr--clockfirst">
  <div class="hdr-left-col">
  <div class="live-clock-host" aria-label="America/Chicago time">
@@ -447,6 +535,8 @@
  <section class="ds-sec ds-music">
  <div class="ds-hd">Spotify setup <span>once, for every screen</span></div>
  <a class="ds-pair-btn" href="sheet-spotify-setup.html" style="display:inline-block;text-decoration:none">Set up or connect Spotify</a>
+ <!-- DESKLINK1 (0011, Dan 3:31 PM Dec 4: RELINK, don't cut) · the Desk PIN gate hangs off Dad's own seat; no kid-reachable page links it -->
+ <a class="ds-pair-btn ds-desk-link" href="sheet-desk-gate.html" data-desk-link style="display:inline-block;text-decoration:none" aria-label="Desk gate, Dad only">Desk gate</a>
  </section>
  <div class="ds-foot" data-ds-foot></div>
  </main>
@@ -461,10 +551,11 @@
  </footer>
 </div>
 <script src="house-clock.js?v=LIVEWX2"></script>
-<script src="house-board-strip.js?v=PAIRUI1"></script>
+<script src="house-event-display.js?v=ACERFIX1"></script>
+<script src="house-board-strip.js?v=WALLMEDIA1"></script>
 <script src="house-tapsync.js?v=P1FIX"></script>
 <script src="kids-data.js?v=DAYPKG1"></script>
-<script src="livewx-core.js?v=LIVEWX2B"></script><script src="house-weather.js?v=LIVEWX2"></script>
+<script src="livewx-core.js?v=R53AR1"></script><script src="house-weather.js?v=R53AR1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
 <script>
 (function () {
@@ -550,13 +641,13 @@
 
 <script src="vendor/qrcode-generator-2.0.4.js"></script>
 <script src="dad-seat.js?v=MERGE1C"></script>
-<script src="house-fresh.js?v=JARTAP1D2"></script>
+<script src="house-fresh.js?v=R53AR1"></script>
 <script src="house-hdr-home.js?v=MUTEHIT1"></script>
 <script src="house-links.js?v=LINKWEB1"></script>
-<script src="ori/plates/painted/manifest.js?v=ORIHOME18"></script>
+<script src="ori/plates/painted/manifest.js?v=WORLD23"></script>
 <script src="ori/ori-scene.js?v=ORIHOME18"></script>
 <script src="house-ori-world.js?v=MERGE1C"></script>
 <script src="night/night-host.js?v=BGONCE1" defer></script>
-<script src="month-theme/season-math.js?v=SUNHOME1" defer></script><script src="month-theme/month-overlay.js?v=SUNHOME2" defer></script>
+<script src="month-theme/season-math.js?v=SUNHOME1" defer></script><script src="month-theme/month-overlay.js?v=PASS2X1" defer></script>
 </body>
 </html>
