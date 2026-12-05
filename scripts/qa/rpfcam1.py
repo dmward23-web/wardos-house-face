@@ -30,8 +30,14 @@ def main():
             errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
             pg.goto(base + "/sheet-index.html?pfBase=%s&now=%s&freeze=1" % (base, ISO), wait_until="domcontentloaded", timeout=60000)
             pg.wait_for_timeout(5000)
+            # HUBNOCAM1 (Dan, Nov 14 + Dec 5): the home face carries no camera deck at any size
+            out["hub@" + name] = {"deck": pg.evaluate(DECK), "tiles": pg.evaluate("() => document.querySelectorAll('.hub-cam').length"), "errors": list(errs)}
+            # the deck lives on the camera board, which loads the same staged guard (prism-face.js)
+            errs.clear()
+            pg.goto(base + "/sheet-google-home.html?pfBase=%s&now=%s&freeze=1" % (base, ISO), wait_until="domcontentloaded", timeout=60000)
+            pg.wait_for_timeout(5000)
             o = pg.evaluate(DECK) or {}; o["errors"] = errs
-            out["sheet-index@" + name] = o
+            out["board@" + name] = o
             ctx.close()
         br.close()
     httpd.shutdown()

@@ -31,7 +31,8 @@ test("WALLMEDIA1 static: the stage judges width/height media against 1920x1080 b
 test("WALLMEDIA1 browser: at 440@3x and 390 the phone shows exactly the wall (words, layout switch, lights card)", { skip: FIT_SKIP, timeout: 300000 }, () => {
   const m = measureFit();
   assert.equal(m.wall.wm, null, "the 1920 wall keeps the real viewport (no media rewrite)");
-  assert.ok(m.wall.sw.vis && m.wall.sw.chips.length === 1 && ["Day", "Rail", "Who", "Peek", "Radar", "List"].includes(m.wall.sw.chips[0]), "wall: leave-by layout switch shows its one cycle pill (DAYFIT1; was six chips) " + JSON.stringify(m.wall.sw.chips));
+  /* DAYFIT1 · the switch shows its mode label plus exactly one cycle pill for the same layout (was the label plus six chips) */
+  assert.ok(m.wall.sw.vis && m.wall.sw.chips.length === 2 && m.wall.sw.chips[0] === m.wall.sw.chips[1] && ["Day", "Rail", "Who", "Peek", "Radar", "List"].includes(m.wall.sw.chips[1]), "wall: leave-by layout switch shows its label and one cycle pill (DAYFIT1; was six chips) " + JSON.stringify(m.wall.sw.chips));
   for (const k of ["p440", "p390"]) {
     const p = m[k];
     assertFits(p, m.wall, k);

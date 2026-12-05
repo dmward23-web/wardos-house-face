@@ -112,7 +112,8 @@ with sync_playwright() as pw:
         return route.fulfill(status=503, body="")
     pg.route("**/*", gate)
     pg.clock.install()
-    pg.goto(base + "/sheet-index.html?pfBase=" + base, wait_until="load", timeout=120000)
+    # HUBNOCAM1 (Dec 5, Dan's Nov 14 rule): the camera deck moved off the home face onto the camera board
+    pg.goto(base + "/sheet-google-home.html?pfBase=" + base, wait_until="load", timeout=120000)
     pg.wait_for_timeout(1500 if scenario == "slow" else 3000)
     def tiles(): return pg.evaluate(TILES)
     if SHOT:

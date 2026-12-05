@@ -70,7 +70,7 @@ test("H1P2D4 browser FIT: real-length tiles fit the wall (bottom borders in view
       else assert.equal(seat.flips, 3, "hub has exactly the three kid flips");
       await new Promise((ok) => setTimeout(ok, 4000));
       const r = await g.evaluate((S) => {
-        const deck = document.querySelector(".panel > .hub-cam-deck"); if (deck) { deck.hidden = false; deck.style.setProperty("display", getComputedStyle(deck).display === "none" ? "block" : getComputedStyle(deck).display, "important"); for (const p of ["height", "min-height", "max-height"]) deck.style.setProperty(p, S.camDeckH + "px", "important"); }
+        const deck = document.querySelector(".panel > .hub-cam-deck, #hub-cam-deck, .hub-cam"); if (deck) { deck.hidden = false; deck.style.setProperty("display", getComputedStyle(deck).display === "none" ? "block" : getComputedStyle(deck).display, "important"); for (const p of ["height", "min-height", "max-height"]) deck.style.setProperty(p, S.camDeckH + "px", "important"); }
         const grid = document.querySelector(".grid-wrap .tile-grid"), painted = [];
         for (const t of S.tiles) { const el = grid && grid.querySelector(":scope > .tile." + t.cls.trim().split(/\s+/)[1]); if (!el) continue; el.hidden = false; el.style.removeProperty("display"); el.innerHTML = t.html; painted.push(t.cls); }
         return { painted, deck: !!deck };
@@ -103,7 +103,7 @@ test("H1P2D4 browser FIT: real-length tiles fit the wall (bottom borders in view
       });
       console.log(`# H1P2D4 FIT ${pg}@${w}x${h} (${m.page}) painted=${r.painted.length} deck=${r.deck} grid-wrap=${m.gw.join("-")} cut=${m.cut} bad=${m.bad.length} ellipsis=[${m.ellipsis.join(", ")}]`);
       for (const x of m.bad) console.log("#   " + x);
-      assert.ok(r.painted.length >= 9, `${pg}@${w}: painted ${r.painted.length} live-shape tiles`); assert.ok(r.deck, "cam deck present");
+      assert.ok(r.painted.length >= 9, `${pg}@${w}: painted ${r.painted.length} live-shape tiles`); assert.equal(r.deck, false, "HUBNOCAM1 (Dan, Nov 14 + Dec 5) · no cam deck on the home face");
       if (m.bad.length) fails.push(`${pg}@${w}x${h}: ${m.bad.join("; ")}`);
       await g.close();
     }

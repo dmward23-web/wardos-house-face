@@ -29,7 +29,7 @@ test("ORBSTAGE1 · source: the orb maps viewport px into the transformed stage, 
   const js = strip(read("house-ori-calm.js"));
   assert.match(js, /getComputedStyle\(cb\)\.transform === "none"/);
   assert.match(js, /x = \(x - cr\.left\) \/ sc; y = \(y - cr\.top\) \/ sc;/);
-  assert.match(read("sheet-index.html"), /src="house-ori-calm\.js\?v=WORLD23"/);
+  assert.match(read("sheet-index.html"), /src="house-ori-calm\.js\?v=HUBNOCAM1"/ /* HUBNOCAM1 · the Cameras button skips the veil */);
 });
 test("DADFIT1 browser · the worst-case Dad face (next leave + two rows) fits the Dad tile at 1920 and 2560, under the Dad label", SKIP, () => {
   const r = run();

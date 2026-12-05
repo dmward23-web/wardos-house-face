@@ -30,7 +30,7 @@ function run(mode, w = 440, h = 956) {
 let runs = null;
 function all() {
   if (!runs) {
-    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["kidC", 1920, 1080], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080]];
+    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["kidC", 1920, 1080], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080], ["restPairHub", 1920, 1080]]; /* HUBNOCAM1 · rest/restPair run on the camera board; restPairHub proves the home face has none */
     for (const k of ["hayes", "harris", "ainsley"]) list.push(["ctl-" + k], ["ctl-" + k, 1280, 800], ["ctl-" + k, 1920, 1080]);
     runs = (async () => { const o = {}; for (const a of list) o[a.join("@")] = await run(...a); return o; })();
   }
@@ -66,8 +66,8 @@ test("CAMREST4 · resting cam tiles: no clipped element at phone, desk and wall 
   for (const k of ["rest", "rest@1280@800", "rest@1920@1080"]) {
     const s = r[k].t0;
     assert.deepEqual(r[k].errors, [], k);
-    /* Unpaired sheet-index hides the deck. A true paired outage is CAMREST3 State D, not this no-key rest. */
-    assert.equal(s.restTiles, 0, k + " unpaired hub shows no resting tiles " + J(s));
+    /* HUBNOCAM1 · an unpaired camera board hides the deck (its pads stay). A true paired outage is CAMREST3 State D, not this no-key rest. */
+    assert.equal(s.restTiles, 0, k + " unpaired camera board shows no resting tiles " + J(s));
     assert.deepEqual(s.clipped, [], k + " " + J(s));
   }
   for (const k of ["restPair@1920@1080"]) {
@@ -79,6 +79,9 @@ test("CAMREST4 · resting cam tiles: no clipped element at phone, desk and wall 
     assert.ok(s.restOverflow.every((o) => o === "clip"), k + " rest overflow " + J(s));
     assert.ok(s.restFit.every(Boolean), k + " each rest tile fits its box " + J(s));
   }
+  /* HUBNOCAM1 (Dan, Nov 14 + Dec 5): the same paired outage on the home face shows no camera tile at all */
+  assert.deepEqual(r["restPairHub@1920@1080"].errors, [], "restPairHub");
+  assert.equal(r["restPairHub@1920@1080"].t0.restTiles, 0, "home face has no camera tiles " + J(r["restPairHub@1920@1080"].t0));
 });
 
 test("CAMREST4 · every kid board, phone and desk: each world control is on top at its centre (the canvas never eats a tap)", SKIP, async () => {
