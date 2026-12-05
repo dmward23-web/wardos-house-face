@@ -51,6 +51,22 @@
     } catch (e) { return false; }
   }
 
+  /* CUSTWIDE1 (Alfred PR24 #1, Dec 5): KIDNEXT1 lifts today-list rows onto the wall, so every string the row carries
+     (any field, nested) runs through HouseFaceLaw.isCustody first. No law loaded = no row (fail closed). */
+  function custodyRow(row) {
+    var L = global.HouseFaceLaw;
+    if (!L || typeof L.isCustody !== "function") return true;
+    var parts = [], seen = 0;
+    (function walk(v, depth) {
+      if (seen++ > 400 || depth > 6 || v == null) return;
+      if (typeof v === "string") { parts.push(v); return; }
+      if (typeof v !== "object") return;
+      if (Array.isArray(v)) { v.forEach(function (x) { walk(x, depth + 1); }); return; }
+      Object.keys(v).forEach(function (k) { walk(v[k], depth + 1); });
+    })(row, 0);
+    for (var i = 0; i < parts.length; i++) if (L.isCustody(parts[i])) return true;
+    return L.isCustody(parts.join(" \u00b7 "));
+  }
   function viewOf(row, audience) {
     var D = global.HouseEventDisplay;
     if (!D || (row && row.dadOnly)) return null;
@@ -90,13 +106,18 @@
       var m = tz.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
       if (m) off = m[1] + (m[2].length === 1 ? "0" : "") + m[2] + ":" + (m[3] || "00");
     } catch (e) { return NaN; }
-    return Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+    var ms = Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+    /* KIDNEXT1 PM (Alfred PR24 #4, Atlas ruling Dec 5): a 7-11 time with no am/pm takes the PM reading once the AM one
+       has passed, so an evening "Sat · 7:30" practice still counts as next at 4 PM. */
+    if (!t[3] && hh >= 7 && hh <= 11 && isFinite(ms) && ms < now.getTime() - 10 * 60000) ms += 12 * 3600000;
+    return ms;
   }
   function soonest(kid, audience, leaveOnly) {
     var best = null;
     var now = nowMs();
     rowsOf(kid).forEach(function (it) {
       var row = it.row;
+      if (custodyRow(row)) return;   /* CUSTWIDE1 · every row passes the face law (isCustody via custodyRow) before it can become next */
       var view = viewOf(row, audience);
       if (!view || !view.title) return;
       if (/nothing next|nothing else/i.test(view.title)) return;
@@ -329,6 +350,9 @@
       new MutationObserver(paintOffline).observe(document.documentElement, { attributes: true, attributeFilter: ["data-pair-banner"] });
     }
   }
+
+  /* KIDNEXT1 · read-only hooks for scripts/qa/kidnext1.test.mjs and custwide1.test.mjs (node vm; no DOM needed) */
+  global.HubComposeKidNext = { whenMs: whenMs, custodyRow: custodyRow, soonest: soonest };
 
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

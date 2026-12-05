@@ -98,6 +98,8 @@ const STALE = [
   ["hub-compose.js", "ACERFIX1"],
   /* HUBNOCAM1 · house-nest.js hides the deck on an unpaired camera board, so CAMREST3 retires */
   ["house-nest.js", "CAMREST3"],
+  /* CUSTWIDE1 · the custody law widened (house-face-law.js) and the hub custody gate landed (hub-compose.js) */
+  ["house-face-law.js", "FACESTRIP1"], ["hub-compose.js", "KIDNEXT1"],
   /* CAMTAP1 · house-nest.js opens a playing camera full screen and drops the stub notice, so HUBNOCAM1 retires */
   ["house-nest.js", "HUBNOCAM1"]
 ];
@@ -131,7 +133,7 @@ test("H1-CB · the six named scripts are re-tokened on the pages that load them"
 test("H1-CB · the check is not a blanket pass", () => {
   assert.ok(STALE.some(([a, t]) => a === "house-lights.js" && t === "FOLLOWUP6"));
 });
-test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, load-day and livinghouse pages", () => {
+test("H1-CB · FACESTRIP1 · house-face-law.js carries its current token (CUSTWIDE1) on the month, load-day and livinghouse pages", () => {
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
-    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=FACESTRIP1"'), src + " in " + f);
+    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=CUSTWIDE1"'), src + " in " + f);
 });

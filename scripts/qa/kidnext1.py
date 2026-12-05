@@ -19,12 +19,16 @@ WEEK = {"asOfIso": "2026-12-05", "boardStrip": {"time": "1:05", "title": GAME}, 
               "today": [{"kind": "event", "when": "Sat · 1:05", "what": GAME, "hint": "", "tone": "hot"}],
               "upcoming": [{"when": "Sat 5 · 1:05", "what": GAME, "tone": "hot"}]},
     "ainsley": {"today": [{"kind": "event", "when": "Sat · 10:30", "what": "Ainsley swim · Practice", "tone": "warm"}]},
-    "harris": {"upcoming": [{"when": "Fri 4 · 4:00", "what": "Harris reading · Library"}]}}}
+    "harris": {"upcoming": [{"when": "Fri 4 · 4:00", "what": "Harris reading · Library"},
+                            {"when": "Fri · 4:00", "what": "Harris art club · Studio"}]}}}   # KIDNEXT1 MN2 (Alfred): weekday only, no date
+# KIDNEXT1 PM (Alfred PR24 #4, Atlas ruling Dec 5): an evening row with no am/pm in today's list
+PMWEEK = {"asOfIso": "2026-12-05", "kids": {"hayes": {"today": [{"kind": "event", "when": "Sat · 7:30", "what": "Hayes basketball practice"}]},
+                                            "ainsley": {"today": [{"kind": "event", "when": "Sat · 10:30", "what": "Ainsley swim · Practice"}]}}}
 CAL = {"status": "live", "fetchedAt": "2026-12-05T07:00:00-06:00", "asOfIso": "2026-12-05",
        "upcomingLeaves": [{"summary": GAME, "title": GAME, "start": "2026-12-05T13:05:00-06:00", "end": "2026-12-05T14:00:00-06:00", "allDay": False}]}
 
 
-MODE = {"asOf": "2026-12-05"}
+MODE = {"asOf": "2026-12-05", "week": WEEK}
 
 
 class H(SimpleHTTPRequestHandler):
@@ -39,7 +43,7 @@ class H(SimpleHTTPRequestHandler):
         if p.startswith("/api/private/nest"):
             self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
         if p.endswith("/kids-week.json"):
-            b = json.dumps(dict(WEEK, asOfIso=MODE["asOf"])).encode()
+            b = json.dumps(dict(MODE["week"], asOfIso=MODE["asOf"])).encode()
         elif p.endswith("/cal-live.json") or p.endswith("/cal-months.json"):
             b = json.dumps(CAL).encode()
         elif p.endswith("/private-names.json"):
@@ -72,14 +76,19 @@ def main():
     out = {}
     with sync_playwright() as pw:
         b = pw.chromium.launch(**launch_kw(pw, headless=True))
-        for key, look, asof in (("default", "", "2026-12-05"), ("classic", "classic", "2026-12-05"), ("stale", "", "2026-12-04")):
-            MODE["asOf"] = asof
+        for key, look, asof, wk, pin in (("default", "", "2026-12-05", WEEK, PIN), ("classic", "classic", "2026-12-05", WEEK, PIN),
+                                          ("stale", "", "2026-12-04", WEEK, PIN),
+                                          ("pm0704", "", "2026-12-05", PMWEEK, PIN),
+                                          ("pm0900", "", "2026-12-05", PMWEEK, "now=2026-12-05T09:00:00-06:00&freeze=1"),
+                                          ("pm1600", "", "2026-12-05", PMWEEK, "now=2026-12-05T16:00:00-06:00&freeze=1"),
+                                          ("pm1950", "", "2026-12-05", PMWEEK, "now=2026-12-05T19:50:00-06:00&freeze=1")):
+            MODE["asOf"] = asof; MODE["week"] = wk
             ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
             ctx.add_init_script(INIT)
             pg = ctx.new_page()
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
-            pg.goto("http://127.0.0.1:%d/sheet-index.html?%s&pfBase=http://127.0.0.1:%d%s" % (port, PIN, port, "&look=" + look if look else ""),
+            pg.goto("http://127.0.0.1:%d/sheet-index.html?%s&pfBase=http://127.0.0.1:%d%s" % (port, pin, port, "&look=" + look if look else ""),
                     wait_until="domcontentloaded", timeout=60000)
             o = None
             for _ in range(30):
