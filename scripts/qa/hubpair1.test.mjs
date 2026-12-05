@@ -6,6 +6,7 @@
    - the fragment leaves the address bar first
    - Dad screens report "Needs pairing" for key-without-hub (and hub-without-key); kid boards stay plain
    - HUBPAIR1e: a shown image under the chip counts as occupied space, so the chip takes the next free band (real wall.html, browser)
+   - HUBPAIR1f: a full-bleed backdrop image (the classic plate) is not occupied space; the chip lands on one band and covers no control
    The prod-path origins are reserved .example names pinned only inside this test's sandbox (no house hostname in git).
    node --test scripts/qa/hubpair1.test.mjs */
 import test from "node:test";
@@ -233,7 +234,7 @@ test("the shipped pins accept the box's real lights hub on a real host (box conf
    the chip to another band; the same box as an empty <div> leaves the chip put (the image, not a re-place, moves it).
    Can fail: score spots with textUnder(gr) * 1000 again (no imgUnder) and every block@ case keeps the chip on the probe image. */
 const pwOk = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";
-test("HUBPAIR1e · an image under the chip pushes it to the next free band (wall.html 1080x1920 and 1920x1080)", pwOk ? { timeout: 240000 } : { skip: "SKIP no playwright (QA_NO_BROWSER)" }, () => {
+test("HUBPAIR1e · an image under the chip pushes it to the next free band (wall.html 1080x1920 and 1920x1080); HUBPAIR1f · the classic plate is a backdrop", pwOk ? { timeout: 240000 } : { skip: "SKIP no playwright (QA_NO_BROWSER)" }, () => {
   const p = spawnSync("python3", [path.join(ROOT, "scripts/qa/hubpair1e.py")], { encoding: "utf8", timeout: 230000, maxBuffer: 1 << 24 });
   assert.equal(p.status, 0, "hubpair1e.py exit " + p.status + " " + String(p.stderr).slice(-600));
   const r = JSON.parse(p.stdout.trim().split("\n").pop());
@@ -251,4 +252,17 @@ test("HUBPAIR1e · an image under the chip pushes it to the next free band (wall
     assert.deepEqual(b.after.under, [], "block@" + size + ": chip moved onto another image " + JSON.stringify(b.after));
     assert.deepEqual(c.after.box, c.natural.box, "ctrl@" + size + ": chip moved without an image under it " + JSON.stringify(c.after));
   }
+  /* HUBPAIR1f (0014, Alfred 95fbe44d P1) · ?look=classic at 1920x1080: once the full-bleed plate loaded, v0012 scored every band as
+     taken and fell back to the bottom band over Family and Kids; a cold load still sat at the top. Both loads must agree and
+     cover no control. Can fail: count the plate in imgUnder again (no backdrop skip) and the chip lands on Family and Kids. */
+  const pl = r["plate@1920x1080"];
+  assert.ok(Array.isArray(pl) && pl.length === 2, "plate@1920x1080: two classic loads expected");
+  for (const [i, o] of pl.entries()) {
+    assert.equal(o.ready, true, "plate@1920x1080 load " + (i + 1) + ": the full-bleed plate never finished loading");
+    assert.ok(o.plates >= 1, "plate@1920x1080 load " + (i + 1) + ": no full-bleed plate on the classic wall " + JSON.stringify(o));
+    assert.deepEqual(o.errors, [], "plate@1920x1080 load " + (i + 1) + ": page errors");
+    assert.equal(o.display, "block", "plate@1920x1080 load " + (i + 1) + ": no pairing chip on an unpaired wall");
+    assert.deepEqual(o.ctrls, [], "plate@1920x1080 load " + (i + 1) + ": chip covers a control " + JSON.stringify(o));
+  }
+  assert.deepEqual(pl[1].box, pl[0].box, "plate@1920x1080: chip landed on different bands across loads " + JSON.stringify(pl.map((o) => o.box)));
 });

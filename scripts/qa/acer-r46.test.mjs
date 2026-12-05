@@ -68,6 +68,9 @@ test("r46 real fetch, Month, early taps, and the clock pill", SKIP, () => {
   assert.equal(o.tap.runs.length, 3);
   for (const run of o.tap.runs) {
     assert.equal(run.ok, 15, JSON.stringify(run));
+    /* R46RETRY1 (0014): a timed-out tap is retried once; more than one retry in a run is a real dead-tap red, not load. */
+    assert.equal(typeof run.retries, "number", "r46 tap run lacks its retry count " + JSON.stringify(run));
+    assert.ok(run.retries <= 1, "r46 tap run needed " + run.retries + " retries (dead first taps) " + JSON.stringify(run));
     assert.ok(run.p95 <= 300, JSON.stringify(run));
   }
   console.log("r46 taps " + JSON.stringify(o.tap.runs));

@@ -389,12 +389,16 @@
   }
   /* HUBPAIR1e · images are occupied space too (the WardOS mark sat under the chip on wall.html at 1080x1920): any shown <img>
      under the chip's box (with the same 8 px margin) counts like text, so the chip takes the next free band. */
+  /* HUBPAIR1f (0014, Alfred 95fbe44d P1) · a backdrop is not occupied space: an <img> that covers half the screen or more (the
+     full-bleed classic plate, 1920x1080) sits under every band, so counting it scored every spot as taken and the chip fell back
+     to the bottom, over Family and Kids, once the plate had loaded (and stayed top on a cold load). Only content images count. */
   function imgUnder(r) {
-    var n = 0, all = document.body.getElementsByTagName("img");
+    var n = 0, all = document.body.getElementsByTagName("img"), va = Math.max(1, (g.innerWidth || 0) * (g.innerHeight || 0));
     for (var i = 0; i < all.length; i++) {
       var el = all[i]; if (pairChip.contains(el)) continue;
       var cs = g.getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
       var q = el.getBoundingClientRect();
+      if (q.width * q.height >= va * 0.5) continue;
       if (q.width && q.height && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top)) n++;
     }
     return n;
@@ -459,7 +463,10 @@
     placeChip(on);
     if (on && !placeT) { placeT = 1; try { g.addEventListener("resize", function () { if (pairChip && pairChip.style.display !== "none") placeChip(true); });
       var again = function () { if (pairChip && pairChip.style.display !== "none") placeChip(true); };
-      g.addEventListener("load", function () { [400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(again, ms); }); }); } catch (_) {} }
+      g.addEventListener("load", function () { [400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(again, ms); }); });
+      /* HUBPAIR1f · re-place as soon as any image (the plate, the mark) finishes, so the chip settles on the final layout */
+      var raf = 0; document.addEventListener("load", function (e) { if (!e || !e.target || e.target.tagName !== "IMG" || raf) return;
+        raf = 1; (g.requestAnimationFrame || setTimeout)(function () { raf = 0; again(); }); }, true); } catch (_) {} }
   }
   function paintFlag() {
     var root = document.documentElement;

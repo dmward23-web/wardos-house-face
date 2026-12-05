@@ -184,6 +184,7 @@ with sync_playwright() as p:
         release_context(page, ctx)
     for run in range(3):
         times = []
+        retries = 0
         for i in range(15):
             n = i + 1
             log_step("r46 tap %d run %d" % (n, run + 1))
@@ -195,8 +196,21 @@ with sync_playwright() as p:
                     raise RuntimeError("home not hit-testable")
                 arm_navigation_cutoff(page)
                 t0 = time.perf_counter()
-                with page.expect_request("**/sheet-index.html**", timeout=4000):
-                    page.mouse.click(box["cx"], box["cy"], delay=0)
+                try:
+                    with page.expect_request("**/sheet-index.html**", timeout=4000):
+                        page.mouse.click(box["cx"], box["cy"], delay=0)
+                except Exception as e1:
+                    # R46RETRY1 (0014, Alfred 95fbe44d P2): one tap in 45 dropped under suite load. Retry it once with a fresh,
+                    # pre-armed waiter on a re-read Home box; the retry is counted per run and the test allows at most one
+                    # per run, so a dead or late first tap on every load still fails. The timing is the retry's own.
+                    retries += 1
+                    log_step("r46 tap %d run %d RETRY %s" % (n, run + 1, str(e1)[:80]))
+                    box = wait_home(page)
+                    if not box:
+                        raise RuntimeError("home not hit-testable on retry")
+                    t0 = time.perf_counter()
+                    with page.expect_request("**/sheet-index.html**", timeout=4000):
+                        page.mouse.click(box["cx"], box["cy"], delay=0)
                 ms = round((time.perf_counter() - t0) * 1000, 1)
                 times.append(ms)
                 log_step("r46 tap %d run %d %sms" % (n, run + 1, ms))
@@ -207,7 +221,7 @@ with sync_playwright() as p:
                 release_context(page, ctx, tap=n)
         ordered = sorted(t for t in times if t >= 0)
         p95 = ordered[max(0, math.ceil(0.95 * len(ordered)) - 1)] if ordered else -1
-        out["tap"]["runs"].append({"ok": sum(1 for t in times if 0 <= t <= 300), "values": times, "p95": p95, "median": round(statistics.median(ordered), 1) if ordered else -1})
+        out["tap"]["runs"].append({"ok": sum(1 for t in times if 0 <= t <= 300), "values": times, "p95": p95, "median": round(statistics.median(ordered), 1) if ordered else -1, "retries": retries})
     nodes = {n["name"]: n["box"] for n in (out["home"].get("nodes") or []) if n.get("box")}
     bad = []
     for name, box in nodes.items():
