@@ -387,6 +387,18 @@
     }
     return n;
   }
+  /* HUBPAIR1e · images are occupied space too (the WardOS mark sat under the chip on wall.html at 1080x1920): any shown <img>
+     under the chip's box (with the same 8 px margin) counts like text, so the chip takes the next free band. */
+  function imgUnder(r) {
+    var n = 0, all = document.body.getElementsByTagName("img");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i]; if (pairChip.contains(el)) continue;
+      var cs = g.getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+      var q = el.getBoundingClientRect();
+      if (q.width && q.height && Math.min(q.right, r.right) > Math.max(q.left, r.left) && Math.min(q.bottom, r.bottom) > Math.max(q.top, r.top)) n++;
+    }
+    return n;
+  }
   function placeChip(on) {
     var b = document.body; if (!b || !b.style || !pairChip) return;
     if (!on) return;
@@ -435,7 +447,7 @@
       spots.some(function (spot) {
         put(spot);
         var cr = pairChip.getBoundingClientRect(), gr = { left: cr.left - GAP, right: cr.right + GAP, top: cr.top - GAP, bottom: cr.bottom + GAP };
-        var n = textUnder(gr) * 1000 + ctrlUnder(cr, false).n; /* text first (with the same 8 px margin, so a settling plank cannot creep under), then controls */
+        var n = (textUnder(gr) + imgUnder(gr)) * 1000 + ctrlUnder(cr, false).n; /* text first (with the same 8 px margin, so a settling plank cannot creep under), then controls */
         if (!best || n < best.n) best = { spot: spot, n: n };
         return n === 0;
       });
