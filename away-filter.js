@@ -78,7 +78,9 @@
     if (!j || typeof j !== "object" || !j.days || typeof j.days !== "object" || Array.isArray(j.days)) return;
     var days = {}, n = 0;
     Object.keys(j.days).forEach(function (k) { var d = j.days[k];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && d && typeof d === "object" && typeof d.withDan === "boolean") { days[k] = { withDan: d.withDan }; n++; } });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && d && typeof d === "object" && typeof d.withDan === "boolean") { days[k] = { withDan: d.withDan };
+        if (d.withDan) ["danFrom", "danUntil"].forEach(function (f) { if (isMin(d[f])) days[k][f] = d[f]; });   /* CUSTPART1 */
+        n++; } });
     if (!n) return;
     MONTHS = { days: days };
     if (Array.isArray(j.houseAwayIso)) j.houseAwayIso.forEach(function (w) {   /* HOUSEAWAY1 · [startIso, endIso] pairs; junk is dropped */
@@ -90,6 +92,18 @@
     api.CHANGE_MIN = CHANGE_MIN;
   }
   function hasMonths() { return !!MONTHS; }
+  /* CUSTPART1 (Dec 5 2026, Atlas + Alfred): a partial home day. cal-months.py marks the first day of a timed home span with
+     danFrom and its last day with danUntil (CT minutes, 0..1439); withDan stays true. On that day the state flips at that
+     minute: away before danFrom, away from danUntil on (Dec 25 2026: home until 9:00 AM, away from 9:00 AM).
+     It is the state only: nothing shows the minute, and a switch day's kid items stay hidden exactly as before (hiddenSwitch). */
+  function isMin(v) { return typeof v === "number" && isFinite(v) && v === Math.floor(v) && v >= 0 && v < 1440; }
+  function partAway(iso, min) {   /* true / false on a partial day, null on any other day */
+    var d = day(iso); if (!d || d.withDan !== true) return null;
+    var f = isMin(d.danFrom) ? d.danFrom : null, u = isMin(d.danUntil) ? d.danUntil : null;
+    if (f === null && u === null) return null;
+    if (f !== null && u !== null) return u <= f ? (min >= u && min < f) : (min < f || min >= u);
+    return f !== null ? min < f : min >= u;
+  }
 
   function houseAwayAt(ms) {   /* HOUSEAWAY1 · the window holding ms, or null */
     for (var i = 0; i < HOUSE_AWAY.length; i++) if (ms >= HOUSE_AWAY[i][0] && ms < HOUSE_AWAY[i][1]) return HOUSE_AWAY[i];
@@ -105,6 +119,7 @@
     var c = ct(ms), w = withDan(c.iso);
     if (w === null) return false;
     if (!w) return true;
+    var pa = partAway(c.iso, c.min); if (pa !== null) return pa;   /* CUSTPART1 · the day's own minute wins over changeMin */
     if (CHANGE_MIN === null) return false;   /* the feed gave no change minute: no intra-day switch */
     if (c.min < CHANGE_MIN && withDan(addDays(c.iso, -1)) === false) return true;
     if (c.min >= CHANGE_MIN && withDan(addDays(c.iso, 1)) === false) return true;
@@ -138,11 +153,13 @@
   function flagUntil(ms) {
     if (!flagAwayAt(ms)) return 0;
     var c = ct(ms), at = CHANGE_MIN === null ? 0 : CHANGE_MIN;
+    var c0 = day(c.iso);   /* CUSTPART1 · away before today's danFrom: the window ends at it */
+    if (c0 && c0.withDan === true && isMin(c0.danFrom) && c.min < c0.danFrom) return msAt(c.iso, c0.danFrom);
     if (withDan(c.iso) === true && CHANGE_MIN !== null && c.min < CHANGE_MIN) return msAt(c.iso, CHANGE_MIN);
     for (var i = 1; i <= 62; i++) {
       var d = addDays(c.iso, i), w = withDan(d);
       if (w === null) return 0;
-      if (w) return msAt(d, at);
+      if (w) { var dd = day(d); return msAt(d, isMin(dd.danFrom) ? dd.danFrom : at); }
     }
     return 0;
   }
