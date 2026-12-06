@@ -25,11 +25,11 @@ test("DADFIT1 · source: the Dad stage grows upward when it carries rows, and th
   assert.match(css, /\.tile\.dan \[data-dad-stage\]:has\(\.kf-rows\)\s*\{[^}]*height:\s*auto !important;[^}]*max-height:\s*300px !important;/);
   assert.match(read("sheet-index.html"), /href="hub-compose\.css\?v=WORLD23"/);
 });
-test("ORBSTAGE1 · source: the orb maps viewport px into the transformed stage, and the hub loads house-ori-calm.js at WORLD23", () => {
+test("ORBSTAGE1 · source: the orb maps viewport px into the transformed stage, and the hub loads house-ori-calm.js at WALLDECK1 (was WORLD23)", () => {
   const js = strip(read("house-ori-calm.js"));
   assert.match(js, /getComputedStyle\(cb\)\.transform === "none"/);
   assert.match(js, /x = \(x - cr\.left\) \/ sc; y = \(y - cr\.top\) \/ sc;/);
-  assert.match(read("sheet-index.html"), /src="house-ori-calm\.js\?v=WORLD23"/);
+  assert.match(read("sheet-index.html"), /src="house-ori-calm\.js\?v=WALLDECK1"/);
 });
 test("DADFIT1 browser · the worst-case Dad face (next leave + two rows) fits the Dad tile at 1920 and 2560, under the Dad label", SKIP, () => {
   const r = run();

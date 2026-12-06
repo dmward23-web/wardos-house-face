@@ -142,7 +142,8 @@ test("asset pin list is the r3 set plus the r2 palette pin, in one file", () => 
     "xmas-hero-fallback-1920x1080-graded.png",
     "wardos-xmas.cube",
     "palette.json",
-    "glass-card-9slice-192.png", "window-pane-alpha-1920x1080.png" /* PANEMASK1 · Prism's pane alpha */
+    "glass-card-9slice-192.png", "window-pane-alpha-1920x1080.png", /* PANEMASK1 · Prism's pane alpha */
+    "xmas-hero-loop-1920x1080-25s-wall.mp4" /* WALLDECK1 · hub deck encode of the loop (wall only, no phone variant) */
   ]);
   for (const pin of Pins.pins) {
     assert.match(pin.sha256, /^[0-9a-f]{64}$/);

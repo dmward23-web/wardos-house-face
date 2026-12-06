@@ -112,9 +112,9 @@ const KID_BASE_CI_SKIP = ciOnlySkip("LIVEFIX3", gitOk(["rev-parse", "--is-shallo
 /* R55 · Hayes and Harris may also differ by exactly these face tags (same five-line diff on each page):
    the private-feed.js?v=R53AR1 bump (token only; THEME_STRIP already folds it), the prism-face.css link,
    house-event-display.js?v=ACERFIX1, and the prism-face.js script tag. Any other drift still fails. */
-const BOY_CSS = '<link id="prism-face-css" rel="stylesheet" href="prism-face.css">\n';
+const BOY_CSS = '<link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=WD1R2F">\n';   /* WALLDECK1 r2f · prism-face assets carry a ?v token */
 const BOY_DISP = '<script src="house-event-display.js?v=ACERFIX1"></script>\n';
-const BOY_JS = '<script id="prism-face-js" src="prism-face.js"></script>\n';
+const BOY_JS = '<script id="prism-face-js" src="prism-face.js?v=WD1R2F"></script>\n';
 function boyFaceOnce(t, file) {
   assert.equal(t.split(BOY_CSS).length - 1, 1, file + " prism-face.css once");
   assert.ok(t.includes(BOY_CSS + "</head>"), file + " prism-face.css immediately before </head>");

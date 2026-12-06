@@ -92,7 +92,9 @@
     if (deck) {
       var cams = deck.querySelectorAll(".hub-cam");
       var resting = cams.length > 0 && Array.prototype.every.call(cams, function (cam) {
-        return /rest|unavailable/i.test((cam.className || "") + " " + (cam.textContent || ""));
+        /* WALLDECK1 r2e: rest is read from the tile's class, not its text; the hidden "Camera resting" word stays in the DOM
+           after a still loads, so a text test kept a live deck flagged resting */
+        return /\brest/i.test(cam.className || "") || /unavailable/i.test(cam.textContent || "");
       });
       /* CANVASJS1: the hub and kid boards always sit on the 1920x1080 stage, so the resting-camera wall test reads the
          canvas, not the device window (an iPad or phone showed "Camera N · resting" rows the wall never shows). */
@@ -300,9 +302,13 @@
         brand.style.setProperty("align-items", "center", "important");
         brand.style.setProperty("padding", "0 18px", "important");
         brand.style.setProperty("border-radius", "16px", "important");
-        brand.style.setProperty("background", "linear-gradient(165deg, rgba(28,32,40,0.94) 0%, rgba(10,12,16,0.96) 100%)", "important");
-        brand.style.setProperty("border", "2px solid #c4b49a", "important");
-        brand.style.setProperty("box-shadow", "none", "important");
+        /* WALLDECK1 r2b (Dan 7:56 PM via Atlas, see-through tiles): on the wall deck (html.wd1) the brand chip takes the deck's
+           glass recipe from wardos-deck.css instead of this near-opaque plate; every other face keeps the plate. */
+        if (!document.documentElement.classList.contains("wd1")) {
+          brand.style.setProperty("background", "linear-gradient(165deg, rgba(28,32,40,0.94) 0%, rgba(10,12,16,0.96) 100%)", "important");
+          brand.style.setProperty("border", "2px solid #c4b49a", "important");
+          brand.style.setProperty("box-shadow", "none", "important");
+        }
         brand.querySelectorAll(".name, .name-accent").forEach(function (el) {
           el.style.setProperty("color", "#f4efe6", "important");
           el.style.setProperty("-webkit-text-fill-color", "#f4efe6", "important");

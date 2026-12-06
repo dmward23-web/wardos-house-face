@@ -39,6 +39,9 @@ SNAP = """() => {
     leavebyVisible: lb.filter(vis).length,
     leavebyText: lb.filter(vis).map(e => e.textContent.replace(/\\s+/g, ' ').trim().slice(0, 60)),
     camWords: cams,
+    breakLine: (() => { const l = document.getElementById('hub-offline-line'); return l && vis(l) ? l.textContent.trim() : null; })(),
+    camBoxes: [...document.querySelectorAll('#hub-cam-deck, .hub-cam, img.hub-cam-media, .hub-cam-rest-pill')].filter(vis).length,
+    forced: document.documentElement.hasAttribute('data-qa-forced-deck'),
     pairWord: [...document.querySelectorAll('.hub-lights-pairword')].filter(vis).length,
     bulkVisible: [...document.querySelectorAll('.hub-lights-bulk')].filter(vis).length,
     switches: [...document.querySelectorAll('#hub-lights-grid button, #hub-lights-grid [role=switch]')].filter(vis).length,
@@ -64,11 +67,15 @@ with sync_playwright() as p:
         if host in ("127.0.0.1",): return route.continue_()
         return route.abort()
     ctx.route("**/*", guard)
-    if scenario == "paired":
+    if scenario in ("paired", "pairedForced"):
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token','qa-fake-key-0123456789abcdef');localStorage.setItem('wardos-lights-proxy','%s');}catch(e){}" % base.rstrip("/"))
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: out["errors"].append(str(e)[:200]))
     pg.goto(base + page_name, wait_until="load")
+    if scenario == "pairedForced":
+        # WALLDECK1 r2 (Dan Dec 5 4:55 PM: no camera box on home). The rest-word logic still runs in the hidden deck, so this
+        # harness-only scenario pins the deck visible with an inline !important (beats the stylesheet) to keep proving the words.
+        pg.evaluate("(()=>{const d=document.getElementById('hub-cam-deck');if(d)d.style.setProperty('display','grid','important');document.documentElement.setAttribute('data-qa-forced-deck','')})()")
     pg.wait_for_timeout(4500)
     out["t0"] = pg.evaluate(SNAP)
     pg.wait_for_timeout(2500)  # a later repaint must not bring the card or the switches back

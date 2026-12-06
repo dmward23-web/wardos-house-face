@@ -31,7 +31,7 @@ function run(mode, w = 440, h = 956) {
 let runs = null;
 function all() {
   if (!runs) {
-    const list = [["unpaired"], ["unpaired", 1280, 800], ["unpaired", 1920, 1080], ["paired"], ["paired", 1280, 800], ["paired", 1920, 1080], ["offline"], ["kid"]];
+    const list = [["unpaired"], ["unpaired", 1280, 800], ["unpaired", 1920, 1080], ["paired"], ["paired", 1280, 800], ["paired", 1920, 1080], ["pairedForced"], ["pairedForced", 1920, 1080], ["offline"], ["kid"]];
     runs = (async () => { const o = {}; for (const a of list) o[a.join("@")] = await run(...a); return o; })();
   }
   return runs;
@@ -68,22 +68,38 @@ test("PAIRUI1 · lights never say Ready: unpaired, paired, forced offline, kid b
   for (const k of Object.keys(r)) for (const t of ["t0", "t1"]) assert.deepEqual(r[k][t].ready, [], k + " " + t);
 });
 
-test("PAIRUI1 · paired state unchanged: strip card shows, cams keep Camera resting on an outage, no pairing words", SKIP, async () => {
+test("PAIRUI1 · paired state: strip card shows, no camera box on home (WALLDECK1 r2), the forced deck keeps Camera resting on an outage, no pairing words", SKIP, async () => {
   const r = await all();
   /* offline is pfOffline with no key. That is not a paired outage. paired sets a fake key and this loopback hub, then the feed 503s. */
   for (const k of ["paired", "paired@1280@800", "paired@1920@1080"]) {
     const s = r[k].t1;
     assert.deepEqual(r[k].errors, [], k);
     assert.equal(s.needs.length, 0, k + " " + J(s));
-    assert.equal(s.leavebyVisible, 1, k + " " + J(s));
-    /* Prism B7: the wall collapses resting tiles to one strip. Every visible word is still Camera resting. */
-    assert.ok(s.camWords.length >= 1 && s.camWords.every((w) => w === "Camera resting"), k + " " + J(s));
+    /* WALLDECK1 r2 (Atlas ruling 1: show real Next Up items with times, or fold the card away when empty; "Calendar is taking a
+       break" is fine for offline). A paired outage has no items, so the card must fold and the break line must take its place. */
+    assert.equal(s.leavebyVisible, 0, k + " card folds with nothing timed " + J(s));
+    assert.equal(s.breakLine, "Calendar is taking a break", k + " " + J(s));
+    /* WALLDECK1 r2 (Dan, Dec 5 4:55 PM CT via Atlas: "The big ass Cameras can go away now with the camera tile."):
+       home shows no camera box at all; cameras live behind the dock's Cameras tile. */
+    assert.deepEqual(s.camWords, [], k + " no camera words on home " + J(s));
+    assert.equal(s.camBoxes, 0, k + " no camera box on home " + J(s));
+    assert.equal(s.forced, false, k);
     assert.equal(s.pairWord, 0, k);
     assert.equal(s.bulkVisible, 0, k + " lights bar absent");
     assert.equal(s.panel, null, k + " lights bar absent");
     assert.equal(s.barAbsent, true, k + " lights bar absent");
   }
   assert.equal(r.paired.t1.pairState, "paired");
+  /* Same strictness as the old assert, on the harness-forced deck: Prism B7 collapses resting tiles to one strip and every
+     visible word is still Camera resting. */
+  for (const k of ["pairedForced", "pairedForced@1920@1080"]) {
+    const s = r[k].t1;
+    assert.deepEqual(r[k].errors, [], k);
+    assert.equal(s.forced, true, k);
+    assert.equal(s.pairState, "paired", k);
+    assert.ok(s.camWords.length >= 1 && s.camWords.every((w) => w === "Camera resting"), k + " " + J(s));
+    assert.equal(s.pairWord, 0, k);
+  }
 });
 
 test("PAIRUI1 · source: readyWord has no Ready, the cam word keeps Camera resting for outages, pages carry ?v=PAIRUI1", () => {
@@ -93,9 +109,9 @@ test("PAIRUI1 · source: readyWord has no Ready, the cam word keeps Camera resti
   assert.doesNotMatch(fn.replace(/readyWord/g, ""), /ready/i, "no Ready word: " + fn);
   const N = read("house-nest.js");
   assert.match(N, /restWord = why === "pair" \? "Needs pairing" : "Camera resting"/);
-  assert.match(read("sheet-index.html"), /house-board-strip\.js\?v=WALLMEDIA1/);
+  assert.match(read("sheet-index.html"), /house-board-strip\.js\?v=WALLDECK1/);
   assert.match(read("sheet-index.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · kid pad hides when not connected */
-  assert.match(read("sheet-index.html"), /house-nest\.js\?v=CAMREST3"/); /* CAMREST3 · house-nest.js changed again */
+  assert.match(read("sheet-index.html"), /house-nest\.js\?v=WD1R2E"/); /* CAMREST3 · house-nest.js changed again; WALLDECK1 r2e · and again (unrest aria) */
   assert.match(read("kid-harris.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · again */
 });
 
