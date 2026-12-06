@@ -5,6 +5,7 @@ import http from "node:http";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { chromeProfile, dropProfile, dropOnExit } from "./chrome-profile.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const BASE_SHA = "bf976526d4072113732340853fe37a41e725803f";
@@ -75,8 +76,12 @@ export function launchChrome(bin, opts) {
       "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
       "about:blank"
   );
+  const dir = chromeProfile();   /* CHROMETMP1 · own profile, removed when this Chrome exits */
+  args.splice(args.length - 1, 0, "--user-data-dir=" + dir);
   return new Promise((resolve, reject) => {
-    const proc = spawn(bin || CHROME, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let proc;
+    try { proc = spawn(bin || CHROME, args, { stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { dropProfile(dir); throw e; }
+    dropOnExit(proc, dir);
     let buf = "";
     let settled = false;
     const finish = (err, value) => {
@@ -85,6 +90,7 @@ export function launchChrome(bin, opts) {
       clearTimeout(timer);
       if (err) {
         try { proc.kill("SIGKILL"); } catch (e) { /* already gone */ }
+        dropProfile(dir);
         reject(err);
       } else resolve(value);
     };
@@ -92,7 +98,7 @@ export function launchChrome(bin, opts) {
     const on = (chunk) => {
       buf += chunk.toString();
       const m = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
-      if (m) finish(null, { proc, port: Number(m[1]) });
+      if (m) finish(null, { proc, port: Number(m[1]), dir });
     };
     proc.stdout.on("data", on);
     proc.stderr.on("data", on);
