@@ -1958,11 +1958,15 @@
       return (+p.hour % 24) * 60 + (+p.minute);
     } catch (e) { var d = clockNow(); return d.getHours() * 60 + d.getMinutes(); }
   }
-  /* PASTSTRIP1 · a timed row drops once its start is more than 10 minutes ago. */
+  /* WALLFIX1 · a timed row stays on until it ENDS: end when the feed gives one after the start, else start + 10 min (PASTSTRIP1's grace). */
+  function rowEndMs(startMs, endMs) {
+    return isFinite(endMs) && endMs > startMs ? endMs : startMs + 10 * 60000;
+  }
+  /* PASTSTRIP1 · a timed row drops once it has ended (WALLFIX1: not 10 min after its start). */
   function rowTooOld(row) {
     var now = clockNow().getTime();
     var direct = Date.parse((row && (row.startIso || row.start)) || "");
-    if (isFinite(direct)) return direct < now - 10 * 60000;
+    if (isFinite(direct)) return rowEndMs(direct, Date.parse((row && (row.endIso || row.end)) || "")) <= now;
     var when = String((row && (row.when || row.whenLabel)) || "");
     if (/\ball day\b/i.test(when)) return false;
     var parsed = consumeParseWhen(when);
@@ -1999,7 +2003,10 @@
           hint: kidsSafeGlass(it.hint || ""),
           tone: it.tone || "act",
           kind: it.kind || bucket,
-          bucket: bucket
+          bucket: bucket,
+          /* WALLFIX1 r4 · keep the feed's ISO span so rowTooOld holds an in-progress row to its end (generated feeds stamp these) */
+          startIso: it.startIso || "",
+          endIso: it.endIso || ""
         });
       });
     }
@@ -2116,13 +2123,24 @@
     return /nothing next|nothing else/i.test(String(title || ""));
   }
   function consumePickNext(data, kidId, kid) {
-    var now = Date.now();
+    var now = clockNow().getTime(); /* WALLFIX1 r4 · the same clock rowTooOld reads (pinned in replays, live on the wall) */
+    /* WALLFIX1 r4 (Alfred 14:16 #1) · a kid row that is ON right now (feed ISO span, start <= now < end) holds Next Up until it
+       ends. The strip queue only carries rows that start in the future or started under 10 min ago, so without this an
+       in-progress game fell off the kid board 10 min in on generated feeds. */
+    var live = consumeCollectEvents(kid || {}).filter(function (e) {
+      var s0 = Date.parse(e.startIso || "");
+      return isFinite(s0) && s0 <= now && rowEndMs(s0, Date.parse(e.endIso || "")) > now && !consumeIsHq(e) && !consumeIsRoutine(e) && !emptyNext(e.what);
+    });
+    if (live.length) {
+      var l0 = live[0];
+      return { whenLabel: "NOW", time: "", badge: "", title: l0.what, summary: l0.hint || "", startIso: l0.startIso, endIso: l0.endIso || "", kind: l0.bucket, source: "live" };
+    }
     var queue = consumeQueueForKid(data, kidId);
     for (var i = 0; i < queue.length; i++) {
       var it = queue[i];
       var end = Date.parse(it.endIso || "") || 0;
       var start = Date.parse(it.startIso || "") || 0;
-      if (start && start < now - 10 * 60000) continue;
+      if (start && rowEndMs(start, end) <= now) continue;
       if (!start && end && end < now) continue;
       if (!start && rowTooOld(it)) continue;
       if (consumeIsRoutine({ what: it.place || it.summary || "", kind: it.kind }) && queue.length > 1) {
@@ -2132,7 +2150,7 @@
           var jt = queue[j];
           var js = Date.parse(jt.startIso || "") || 0;
           var je = Date.parse(jt.endIso || "") || 0;
-          if (js && js < now - 10 * 60000) continue;
+          if (js && rowEndMs(js, je) <= now) continue;
           if (!js && je && je < now) continue;
           if (!consumeIsRoutine({ what: jt.place || jt.summary || "", kind: jt.kind })) { hasUniqueLater = true; break; }
         }
@@ -2166,8 +2184,8 @@
         badge: p.dow || "",
         title: e0.what,
         summary: e0.hint || "",
-        startIso: "",
-        endIso: "",
+        startIso: e0.startIso || "",
+        endIso: e0.endIso || "",
         kind: e0.bucket,
         source: "kid"
       };
@@ -2203,7 +2221,8 @@
       }
       return "NEXT";
     }
-    var mins = Math.round((start - Date.now()) / 60000);
+    if (start <= clockNow().getTime()) return "NOW"; /* WALLFIX1: an in-progress row (kept until its end) is on now, not a leave cue */
+    var mins = Math.round((start - clockNow().getTime()) / 60000);
     if (mins <= 5) return "LEAVE · NOW";
     if (mins <= 45) return "LEAVE · " + mins + "m";
     if (mins <= 120) return "LEAVE · " + Math.round(mins / 5) * 5 + "m";

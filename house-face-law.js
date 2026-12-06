@@ -292,6 +292,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   function faceText(s) {
     if (typeof s !== "string" || !s || /^(https?:|data:|\d{4}-\d\d-\d\d|#[0-9a-f]{3,8}$)/i.test(s)) return s;
     s = moneyFree(s); if (!s) return s;   /* FACESTRIP1 */
+    s = servicesCut(s); if (s == null) return "";   /* WALLFIX1 #5 */
     var t = faceDash(renderRules(s)).replace(/\s*#[A-Za-z0-9_]+(\/#[A-Za-z0-9_]+)*/g, "")
       .replace(/\s*\((?:tennis shoes|sneakers|wear [^)]*)\)/gi, "").replace(/\s*[-\u2013\u2014\u00b7,:;]?\s*\bwear\b[^()]*$/i, "") /* LAW8C1 · no what-to-wear hints on glass */.replace(/\s{2,}/g, " ").replace(/\s*,\s*(?=,|$)/g, "").replace(/(\s\u00b7\s*)+$/, "").trim();
     return t || s.replace(/[\u2014\u2192]/g, " ").trim();
@@ -363,6 +364,53 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   function rowDress(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return false;
     return isDressDay([o.summary, o.title, o.what, o.l, o.label, o.text, o.hint].filter(function (x) { return typeof x === "string"; }).join(" "));
+  }
+  /* WALLFIX1 #5 (Atlas 12:11 ruling, Alfred 12:22) · services wording never reaches a kid-visible surface. One rule, byte for byte the
+     same here, in the live generator copy and in scripts/qa/wallfix1.test.mjs: a bracketed aside or a list segment that is only the
+     services phrase (with an optional no / with / without) is cut, so the school-day fact stays; the phrase anywhere else drops the
+     string (and a row whose title carries it). Bare 'service' is not in the class. */
+  /* WALLFIX1 r4 (Alfred 14:16 #2): neighbor forms too (IEPs, I.E.P., push-in, SPED, special ed), and every test also runs on the
+     cal-months fold (NFKD, marks and format chars out, Cyrillic/Greek look-alikes to Latin), so fullwidth, look-alike and soft-hyphen
+     spellings are the same class. A string that only matches after the fold is dropped whole (no aside cut on a disguised form). */
+  var SVC_SRC = "pull[^\\p{L}\\p{N}]{0,3}outs?|push[^\\p{L}\\p{N}]{0,3}ins?|interventions?|(?:special|support|related|resource|sped)[^\\p{L}\\p{N}]{1,3}services?|resource[^\\p{L}\\p{N}]{1,3}room|i[^\\p{L}\\p{N}]{0,2}e[^\\p{L}\\p{N}]{0,2}p[^\\p{L}\\p{N}]{0,2}s?|s[^\\p{L}\\p{N}]{0,2}p[^\\p{L}\\p{N}]{0,3}e[^\\p{L}\\p{N}]{0,2}d|special[^\\p{L}\\p{N}]{1,3}ed(?:ucation)?";
+  var SVC_RE = (function () {
+    try { return new RegExp("(?:^|(?<=[^\\p{L}\\p{N}]))(?:" + SVC_SRC + ")(?![\\p{L}\\p{N}])", "iu"); }
+    catch (e) { try { return new RegExp("(?:^|[^A-Za-z0-9])(?:" + SVC_SRC.replace(/\\p\{L\}\\p\{N\}/g, "A-Za-z0-9") + ")(?![A-Za-z0-9])", "i"); } catch (e2) { return /pull.{0,3}outs?|push.{0,3}ins?|interventions?|services?|resource.{1,3}room|i.{0,2}e.{0,2}p|s.{0,2}p.{0,3}e.{0,2}d|special.{1,3}ed/i; } }
+  })();
+  var SVC_CF = (function () { try { return new RegExp("[\\p{Mn}\\p{Cf}]", "gu"); } catch (e) { return /[\u0300-\u036f\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g; } })();
+  var SVC_GLUE = (function () { try { return new RegExp("(?<=\\p{L})[-.\\u2010\\u2011'\\u2019_](?=\\p{L})", "gu"); } catch (e) { return /([A-Za-z])[-.\u2010\u2011'\u2019_](?=[A-Za-z])/g; } })();
+  function svcFold(s) {
+    var t = String(s);
+    try { if (t.normalize) t = t.normalize("NFKD"); } catch (e) {}
+    t = t.replace(SVC_CF, "").replace(KC_ZW, "").replace(/[\u0370-\u03ff\u0400-\u04ff]/g, function (c) { return KC_LOOK[c] || c; });
+    /* r5 (Alfred 15:07 #3): a hyphen, dot, apostrophe or underscore between two letters is glued away in the folded view, so
+       S.P.E.D., pul-louts and I.E.P.s read as one word (the raw view keeps them apart, so a real aside still cuts) */
+    return t.replace(SVC_GLUE, function (m, a) { return typeof a === "string" ? a : ""; });   /* the u form has no group (a is the offset); the fallback keeps its letter */
+  }
+  function isServices(s) { return typeof s === "string" && (SVC_RE.test(s) || SVC_RE.test(svcFold(s))); }
+  /* returns the cut string, or null when the phrase sits in the main text (caller drops) */
+  function servicesCut(s) {
+    if (typeof s !== "string" || !isServices(s)) return s;
+    if (!SVC_RE.test(s)) return null;   /* r4: only the fold shows it, a disguised spelling: the whole string drops */
+    var t = s.replace(/\s*[(\[][^()\[\]]*[)\]]/g, function (g0) { return isServices(g0) ? "" : g0; });
+    if (!isServices(t)) return t.replace(/\s{2,}/g, " ").trim();
+    var SEP = /(\s*[\u00b7|;,]\s*|\s+[-\u2013\u2014]\s+|\s*[\u2013\u2014]\s*)/;
+    var parts = t.split(SEP), keep = [], i;
+    for (i = 0; i < parts.length; i += 2) {
+      var seg = parts[i];
+      if (!isServices(seg)) { keep.push(i ? parts[i - 1] : "", seg); continue; }
+      if (i === 0) return null;
+      /* only an aside like 'no pullouts' / 'with interventions' is cut; a segment that IS the phrase is the event, so the string drops */
+      var noSvc = seg.replace(new RegExp(SVC_RE.source, SVC_RE.flags + "g"), " ");
+      if (!/(?:^|[^A-Za-z])(?:no|with|w\/o|w\/|without|plus)(?![A-Za-z])/i.test(noSvc)) return null;
+      if (noSvc.replace(/(?:^|[^A-Za-z])(?:no|with|w\/o|w\/|without|plus|and)(?![A-Za-z])|[+&]/gi, " ").replace(/[^A-Za-z0-9]+/g, "")) return null;
+    }
+    var out = keep.join("").replace(/\s{2,}/g, " ").trim();
+    return out && !isServices(out) ? out : null;
+  }
+  function rowServices(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+    return [o.summary, o.title, o.what, o.l, o.label, o.text, o.place].some(function (x) { return typeof x === "string" && isServices(x) && servicesCut(x) == null; });
   }
   /* LIVEFIX3d · Ainsley's quest rows are scrubbed as the feed arrives too, so every renderer (quests, claims, flight) gets clean text */
   function feedAinsley(name, d) {
@@ -562,6 +610,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       end: isoOnly(typeof v.end === "string" ? v.end : "") || "",
       id: opaqueId(v.id)
     };
+    /* WALLFIX1 #4 · the rebuilt row keeps the all-day flag (dropping it painted all-day rows as 12:00a); booleans only */
+    if (v.allDay === true || v.allDay === "true") next.allDay = true; else if (v.allDay === false) next.allDay = false;
+    if (typeof v.busy === "boolean") next.busy = v.busy;
     if (v.c === "hay" || v.c === "har" || v.c === "ain" || v.c === "shr" || v.c === "aware") next.c = v.c;
     if (label === "Appointment") next.wardosShow = true;
     var extra = Object.keys(v);
@@ -579,7 +630,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
         var out = [];
         for (var i = 0; i < v.length; i++) {
           if (typeof v[i] === "string") { if (!cust(v[i], slot)) out.push(walk(v[i], key, slot)); continue; }
-          if (rowDress(v[i]) || rowCustody(v[i], kidOn(slot))) continue;
+          if (rowDress(v[i]) || rowCustody(v[i], kidOn(slot)) || rowServices(v[i])) continue;   /* WALLFIX1 r4 #3: a services row drops, never blanks */
           if (eventSignal(v[i]) || (/^(today|upcomingLeaves|items|queue)$/.test(key) && v[i] && typeof v[i] === "object")) {
             var classified = classifyFetched(v[i], slot);
             if (classified === undefined) { out.push(walk(v[i], key, slot)); continue; }
@@ -617,7 +668,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
           }
           /* HUBCUST1 r2b · a kid record is walked, never dropped whole: its fields are scrubbed one by one below
              (a therapy word in a placeholder line once dropped a boy's whole tile). */
-          if (!(KID && childSlot && kidContainer(v[k])) && (rowDress(v[k]) || rowCustody(v[k], kidOn(childSlot)) || (rowTherapy(v[k]) && typeof v[k] === "object")) && k !== "kids" && !SIGNAL_KEY.test(k)) continue;
+          if (!(KID && childSlot && kidContainer(v[k])) && (rowDress(v[k]) || rowCustody(v[k], kidOn(childSlot)) || rowServices(v[k]) || (rowTherapy(v[k]) && typeof v[k] === "object")) && k !== "kids" && !SIGNAL_KEY.test(k)) continue;
           var walked = walk(v[k], k, childSlot);
           if (walked == null) continue;
           r[k] = walked;
@@ -634,5 +685,5 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     try { return data && typeof data === "object" ? feedAinsley(name, walk(data, "", "")) : data; } catch (e) { return data; }
   }
 
-  g.HouseFaceLaw = { moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, isKidCustody: isKidCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
+  g.HouseFaceLaw = { isServices: isServices, servicesCut: servicesCut, SVC_SRC: SVC_SRC, moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, isKidCustody: isKidCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
 })(typeof window !== "undefined" ? window : globalThis);
