@@ -55,12 +55,21 @@ export function chromeProfile() {
   fs.writeFileSync(path.join(dir, STAMP), process.pid + " " + (startTick(process.pid) || "0") + "\n", { mode: 0o600 });
   return dir;
 }
+/* HUBCUST1 r2f (Alfred 10:40, PR #29 chrometmp1) · Chrome's helpers can keep writing into the profile for a moment after the top
+   pid exits, so a tight retry with no delay lost the race and the error was swallowed (the CHROMETMP1 leak). It now backs off
+   (100, 200 ... 500 ms, about 1.5 s at most) between tries, and a final failure is reported, not hidden; the dir then stays in
+   OWN so the exit pass tries again, and the startup sweep removes it later from its owner stamp. Returns true when the dir is gone. */
+const SLEEP = new Int32Array(new SharedArrayBuffer(4));
 export function dropProfile(dir) {
-  if (!dir || !OWN.has(dir)) return;
-  for (let i = 0; i < 5; i++) {
-    try { fs.rmSync(dir, { recursive: true, force: true }); break; } catch { /* Chrome may still be closing files; retry */ }
+  if (!dir || !OWN.has(dir)) return true;
+  let err = null;
+  for (let i = 0; i <= 5; i++) {   /* Node 24's rmSync throws ENOTEMPTY at once even with maxRetries, so the backoff is explicit */
+    if (i) Atomics.wait(SLEEP, 0, 0, 100 * i);
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); err = null; } catch (e) { err = e; }
+    if (!fs.existsSync(dir)) { OWN.delete(dir); return true; }
   }
-  if (!fs.existsSync(dir)) OWN.delete(dir);
+  process.stderr.write("chrome-profile: could not remove " + path.basename(dir) + " (" + ((err && err.code) || "still present") + "); the startup sweep will retry\n");
+  return false;
 }
 /** remove the profile once this Chrome process has exited (however it was stopped) */
 export function dropOnExit(proc, dir) {
