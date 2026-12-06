@@ -22,16 +22,9 @@ const scoped = () => { try { return fs.readdirSync(SCOPED).filter((n) => n.start
 const exited = (proc) => (proc.exitCode !== null || proc.signalCode !== null) ? Promise.resolve() : new Promise((r) => proc.once("exit", r));
 const settle = () => new Promise((r) => setTimeout(r, 300));
 
-/* HUBCUST1 r2i (Alfred 11:36) · the Chrome-dependent checks (tests 1-4) follow the browser-suite skip contract: under QA_NO_BROWSER=1
-   they skip with a logged reason, tests 2-4 also skip with a logged reason when no Chrome is found; wherever Chrome runs they are
-   enforced asserts. Outside QA_NO_BROWSER a missing Chrome is still a red in test 1. Tests 5-6 need no Chrome and always run. */
-const NO_BROWSER = process.env.QA_NO_BROWSER === "1" ? "SKIP QA_NO_BROWSER=1" : false;
-const CHROME_SKIP = NO_BROWSER || (CHROME ? false : "SKIP no Chrome on this runner");
-if (CHROME_SKIP) console.log("# chrometmp1 Chrome checks skipped: " + CHROME_SKIP);
+test("CHROMETMP1: Chrome is installed (a skip here is a red)", () => { assert.ok(CHROME, "no Chrome on this runner"); });
 
-test("CHROMETMP1: Chrome is installed (a skip here is a red)", { skip: NO_BROWSER }, () => { assert.ok(CHROME, "no Chrome on this runner"); });
-
-test("RED control: the old launch (no --user-data-dir) killed with SIGKILL leaves a scoped_dir profile", { skip: CHROME_SKIP }, async () => {
+test("RED control: the old launch (no --user-data-dir) killed with SIGKILL leaves a scoped_dir profile", async () => {
   const before = scoped();
   const proc = spawn(CHROME, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "pipe", "pipe"] });
   await new Promise((res, rej) => { let b = ""; const t = setTimeout(() => rej(new Error("no devtools port")), 20000);
@@ -41,7 +34,7 @@ test("RED control: the old launch (no --user-data-dir) killed with SIGKILL leave
   fs.rmSync(SCOPED, { recursive: true, force: true });   /* inside our own temp HOME only */
 });
 
-test("cdp-lite: close() kills Chrome and removes its own profile; nothing lands in google-chrome-headless", { skip: CHROME_SKIP }, async () => {
+test("cdp-lite: close() kills Chrome and removes its own profile; nothing lands in google-chrome-headless", async () => {
   const before = scoped();
   const b = await cdpLaunch(CHROME);
   const had = !!(b.dir && fs.existsSync(b.dir));
@@ -51,7 +44,7 @@ test("cdp-lite: close() kills Chrome and removes its own profile; nothing lands 
   assert.equal(scoped(), before, "a scoped_dir appeared");
 });
 
-test("cinema-launch-guard: a SIGKILLed Chrome's profile is removed when it exits; a failed launch removes its profile too", { skip: CHROME_SKIP }, async () => {
+test("cinema-launch-guard: a SIGKILLed Chrome's profile is removed when it exits; a failed launch removes its profile too", async () => {
   const before = scoped();
   const c = await guardLaunch(CHROME);
   const had = !!(c.dir && fs.existsSync(c.dir));
@@ -78,7 +71,7 @@ function r2eDrop(dir) {   /* the exact r2e loop, kept here as the RED */
 const WRITER = "const fs=require('fs'),p=require('path');const d=process.argv[1],t0=Date.now();let i=0,r=0;" +
   "while(Date.now()-t0<330){try{fs.writeFileSync(p.join(d,'w'+(i++%64)),'x');if(!r&&Date.now()-t0>30){r=1;fs.writeFileSync(p.join(d,'ready'),'1')}}catch(e){if(e.code==='ENOENT')process.exit(0)}}";
 async function withWriter(dir, drop) {
-  const ws = [0, 1].map(() => spawnUnpinned(WRITER, dir));   /* two helpers, outside any inherited CPU pin (r2i) */
+  const ws = [0, 1].map(() => spawnUnpinned(WRITER, dir));   /* two helpers, outside any inherited CPU pin (r2j) */
   const t0 = Date.now();
   while (!fs.existsSync(path.join(dir, "ready")) && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 2));
   const ok = drop(dir);
@@ -91,11 +84,12 @@ async function withWriter(dir, drop) {
 const HOLDER = "const fs=require('fs'),p=require('path');const d=process.argv[1],t0=Date.now();let i=0,r=0;" +
   "while(Date.now()-t0<5000){try{fs.writeFileSync(p.join(d,'w'+(i++%64)),'x');if(!r&&i>=256){r=1;fs.writeFileSync(p.join(d,'ready'),'1')}}catch(e){if(e.code==='ENOENT')process.exit(0)}}";
 /* Helpers run outside any CPU pin this test inherited (taskset over every cpu the machine has), so they are not starved by the
-   process that pinned us; without taskset they spawn plainly. r2i: taskset is looked up on PATH, so a PATH without it really takes
-   the fallback. */
-const TASKSET = (process.env.PATH || "").split(path.delimiter).filter(Boolean).map((d) => path.join(d, "taskset"))
-  .find((f) => { try { fs.accessSync(f, fs.constants.X_OK); return fs.statSync(f).isFile(); } catch { return false; } });
-console.log("# chrometmp1 helpers: " + (TASKSET ? "unpinned via taskset" : "plain spawn (no taskset on PATH)"));
+   process that pinned us. taskset is looked up on PATH; CHROMETMP1_NO_TASKSET=1 forces the plain-spawn fallback so a test run can
+   reach it. The fallback cannot unpin: if this test is pinned to busy cpus and no taskset exists, tests 5-6 go red (loudly). */
+const TASKSET = process.env.CHROMETMP1_NO_TASKSET === "1" ? null
+  : (process.env.PATH || "").split(path.delimiter).filter(Boolean).map((d) => path.join(d, "taskset"))
+    .find((f) => { try { fs.accessSync(f, fs.constants.X_OK); return fs.statSync(f).isFile(); } catch { return false; } });
+console.log("# chrometmp1 helpers: " + (TASKSET ? "unpinned via taskset" : "fallback, no taskset (plain spawn)"));
 function spawnUnpinned(script, dir) {
   const all = "0-" + (os.cpus().length - 1);
   return TASKSET ? spawn(TASKSET, ["-c", all, process.execPath, "-e", script, dir], { stdio: "ignore" })
@@ -127,7 +121,7 @@ test("r2f RED: the r2e dropProfile loses the race to a still-writing helper and 
   assert.equal(lost.ok, false, "the r2e drop must report failure here");
   assert.equal(lost.left, true, "the r2e drop must leave the dir while a helper writes");
 });
-/* r2i (Alfred 11:36): on the cloud VM the writers were starved and dropProfile met an idle dir (73-77 ms runs), so this check proved
+/* r2j (Alfred 11:36, 11:37): on the cloud VM the writers were starved and dropProfile met an idle dir (73-77 ms runs), so this check proved
    nothing. It now counts dropProfile's own rmSync calls (chrome-profile.mjs calls fs.rmSync on the shared node:fs object) and needs
    contention: the first rm attempt failed and dropProfile retried. Each try uses a fresh profile, up to 20 tries; every try must
    still end with the dir gone, reported true and no longer owned. */
