@@ -26,12 +26,15 @@ MEASURE = """() => {
   const tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
   for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const e = n.parentElement, cs = getComputedStyle(e);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue; const rg = document.createRange(); rg.selectNodeContents(n);
-    for (const b of rg.getClientRects()) { if (b.width < 1) continue; const w = n.textContent.trim().slice(0, 40);
+    /* WALLDECK1 r2 (locked 438x110 strip): a one-line ellipsis box (nowrap + overflow hidden + text-overflow ellipsis) is judged by its
+       box, as the H1P2D4 fit law does; the range of its full text runs past the cut by design. Any other text keeps the range check. */
+    const ell = cs.textOverflow === 'ellipsis' && /hidden|clip/.test(cs.overflowX) && /nowrap|pre/.test(cs.whiteSpace);
+    for (const b of (ell ? [e.getBoundingClientRect()] : rg.getClientRects())) { if (b.width < 1) continue; const w = n.textContent.trim().slice(0, 40);
       if (Math.max(b.right - tb.right, tb.left - b.left, b.bottom - tb.bottom, tb.top - b.top) > 1) bad.push('outside tile.dan ' + w);
       for (let a = e; a && a !== t.parentElement; a = a.parentElement) { const s = getComputedStyle(a); if (!/hidden|clip/.test(s.overflowY)) continue;
         const ab = a.getBoundingClientRect(); if (Math.max(b.bottom - ab.bottom, ab.top - b.top) > 1) { bad.push('clipped ' + w); break; } } } }
   const lab = t.querySelector('.tile-label'), st = t.querySelector('[data-dad-stage]').getBoundingClientRect();
-  if (lab && getComputedStyle(lab).display !== 'none') { const lb = lab.getBoundingClientRect(); if (lb.bottom > st.top + 1 && lb.top < st.bottom) bad.push('stage covers Dad label'); }
+  if (lab && getComputedStyle(lab).display !== 'none') { const lb = lab.getBoundingClientRect(); if (lb.bottom > st.top + 1 && lb.top < st.bottom && lb.right > st.left + 1 && lb.left < st.right - 1) bad.push('stage covers Dad label'); }   /* WALLDECK1 r2: the strip puts the stage beside the label, so covering is a 2-D overlap (on the old card both spans overlapped, so it reads the same there) */
   const de = document.documentElement, orb = document.querySelector('.ori-calm-orb'), ob = orb && orb.getBoundingClientRect();
   return { bad, hscroll: de.scrollWidth - de.clientWidth, orb: ob && [Math.round(ob.left), Math.round(ob.top), Math.round(ob.right), Math.round(ob.bottom)], vw: innerWidth, vh: innerHeight };
 }"""

@@ -20,7 +20,9 @@ const PINS = {
   "window-pane-alpha-1920x1080.png": "41280f2f",
   "palette.json": "a05eae00",
   "glass-card-9slice-192.png": "c630f43e",
-  "wardos-xmas.cube": "5bd8ac91"
+  "wardos-xmas.cube": "5bd8ac91",
+  /* WALLDECK1 · hub deck encode of the loop (full sha256 in pins.js) */
+  "xmas-hero-loop-1920x1080-25s-wall.mp4": "963ff0a2"
 };
 const DEC = {
   morning: "sha256:e7c63fd77f5b2e6598dac1ae480d78bf0582f7a307cea9ad044092e44f449b0e".slice(7),

@@ -32,7 +32,7 @@ MEASURE = """() => {
   const sw = st.querySelector('.leaveby .leaveby-switch');
   const swChips = sw && vis(sw) ? [...sw.querySelectorAll('*')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => e.textContent.trim()) : [];
   const lt = [...st.querySelectorAll('section.hub-lights')].filter(vis).map((e) => e.innerText.replace(/\\s+/g, ' ').trim());
-  return { micro, sw: { vis: !!(sw && vis(sw)), chips: swChips }, lights: lt, wm: document.documentElement.getAttribute('data-wallmedia'), stage: { w: st.offsetWidth, h: st.offsetHeight, x: r.left, y: r.top, r: r.right, b: r.bottom, rw: r.width, rh: r.height },
+  return { micro, sw: { present: !!sw, vis: !!(sw && vis(sw)), chips: swChips }, lights: lt, wm: document.documentElement.getAttribute('data-wallmedia'), stage: { w: st.offsetWidth, h: st.offsetHeight, x: r.left, y: r.top, r: r.right, b: r.bottom, rw: r.width, rh: r.height },
     inner: [innerWidth, innerHeight], scroll: [de.scrollWidth, de.scrollHeight], leaves };
 }"""
 out = {}

@@ -65,8 +65,10 @@
     if (u.origin !== location.origin || !/\.html$/.test(u.pathname) || u.pathname === location.pathname) return;
     ev.preventDefault();
     try { sessionStorage.setItem("ori-veil-next", String(Date.now())); } catch (e) {}
-    /* The camera row's tap budget is 300ms. The veil hold below is for the other boards. */
-    if (a.classList.contains("hub-cam")) { leave(u.href); return; }
+    /* The camera row's tap budget is 300ms. The veil hold below is for the other boards.
+       WALLDECK1 r2 (Dan, Dec 5 2026 4:55 PM CT): the camera deck left the wall and cameras open from the dock's Cameras tile,
+       so that tile keeps the same 300ms budget (no veil hold). */
+    if (a.classList.contains("hub-cam") || (a.closest("nav.hub-launch") && /\/sheet-google-home\.html$/.test(u.pathname))) { leave(u.href); return; }
     var el = document.createElement("div");
     el.className = "ori-iris";
     el.setAttribute("data-calm", "1");

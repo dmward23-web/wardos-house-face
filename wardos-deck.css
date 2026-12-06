@@ -1,0 +1,247 @@
+/* WALLDECK1 · Dec 5 2026 (Dan 3:11-3:12 PM via Atlas: tiles hid the art, not animated).
+   Command-deck layout on the locked 1920x1080 canvas: the scene is the board.
+   Edges and bottom carry compact glass; the middle (x 504-1416, y 152-912) stays clear.
+   Grid: the locked 12-col spec (48 safe area, 130 col, 24 gutter). Left rail cols 1-3 (x 48, 438 wide), right rail cols 10-12 (x 1434, 438 wide), bottom dock 96 high.
+   Touch >= 64x64, body text >= 24px. Scoped to html.wd1 (set by wardos-deck.js). */
+html.wd1 { --wd-glass: rgba(9, 13, 21, .46); --wd-line: rgba(255, 255, 255, .16); --wd-ink: #f3f5f8; --wd-dim: rgba(243, 245, 248, .72); }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body #wd1-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; pointer-events: none; background: #07080b; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage { z-index: 1 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel { background: transparent !important; }
+
+/* one glass recipe for every card */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hub-upper,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand {
+  background: var(--wd-glass) !important; background-image: none !important;
+  border: 1px solid var(--wd-line) !important; border-radius: 20px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .32) !important;
+  backdrop-filter: blur(16px) saturate(1.25) !important; -webkit-backdrop-filter: blur(16px) saturate(1.25) !important;
+  color: var(--wd-ink) !important; outline: none !important;
+}
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.ainsley::before,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.ainsley::after,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.hayes::before,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.hayes::after,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.harris::before,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.harris::after,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.dan::before,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.dan::after,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a::before,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a::after { display: none !important; }
+
+/* the duplicate hero picture and the old header slab go: the scene itself is the window */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage figure.hub-window { display: none !important; }
+/* Dan 4:55 PM Dec 5 (via Atlas): "The big ass Cameras can go away now with the camera tile." Cameras live behind the dock's Cameras tile only; the home deck shows no camera box. */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > #hub-cam-deck { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage header.hdr { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+
+/* header row y 48-128 */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand { position: absolute !important; left: 48px !important; top: 48px !important; width: 264px !important; height: 80px !important; padding: 0 24px !important; display: flex !important; align-items: center !important; box-sizing: border-box !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand .id-text, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand h1.name { margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand .name-accent { font-size: 40px !important; line-height: 1 !important; color: var(--wd-ink) !important; text-shadow: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx { position: absolute !important; left: 336px !important; top: 48px !important; width: 240px !important; height: 80px !important; box-sizing: border-box !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip { position: absolute !important; left: 588px !important; top: 48px !important; width: 240px !important; height: 80px !important; box-sizing: border-box !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage img#wardos-mark { position: absolute !important; left: 832px !important; right: auto !important; transform: none !important; top: 56px !important; width: 256px !important; height: 64px !important; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .55)) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time { position: absolute !important; left: auto !important; right: 48px !important; top: 48px !important; width: 288px !important; height: 80px !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 32px !important; box-sizing: border-box !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time * { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--wd-ink) !important; }
+
+/* left rail x 48-480: next up + schedule, then music */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #wardos-pair-banner { position: absolute !important; left: 48px !important; top: 168px !important; width: 438px !important; height: auto !important; padding: 10px 16px !important; box-sizing: border-box !important; border-radius: 14px !important; background: rgba(9, 13, 21, .62) !important; color: var(--wd-ink) !important; font-size: 24px !important; z-index: 5 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper { position: absolute !important; left: 48px !important; top: 168px !important; width: 438px !important; height: 512px !important; padding: 24px !important; box-sizing: border-box !important; overflow: hidden !important; }
+/* the schedule card (incl. its "hot" fixed state) lives inside the left rail; the rail's blur makes it the containing block, so pin it in flow */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby { position: relative !important; inset: auto !important; left: 0 !important; top: 0 !important; margin: 0 !important; max-width: 100% !important; transform: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hub-upper .leaveby, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hub-upper .leaveby-body { background: none !important; border: 0 !important; box-shadow: none !important; width: 100% !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hub-upper .leaveby-dest { font-size: 24px !important; letter-spacing: .14em !important; color: var(--wd-dim) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > #hub-spotify-tile { position: absolute !important; left: 48px !important; top: 704px !important; width: 438px !important; height: 152px !important; padding: 16px !important; box-sizing: border-box !important; display: grid !important; grid-template-columns: 80px 1fr !important; grid-template-rows: auto 64px !important; column-gap: 16px !important; row-gap: 8px !important; align-items: center !important; overflow: hidden !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-aura { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-art-wrap { grid-column: 1 !important; grid-row: 1 / 3 !important; align-self: center !important; position: static !important; width: 80px !important; height: 80px !important; flex: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-art-ph { width: 80px !important; height: 80px !important; border-radius: 14px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-meta { grid-column: 2 !important; grid-row: 1 !important; position: static !important; min-width: 0 !important; width: auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-title { font-size: 24px !important; line-height: 1.15 !important; height: auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-ctrls { grid-column: 2 !important; grid-row: 2 !important; position: static !important; display: flex !important; gap: 16px !important; width: auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-btn { width: 64px !important; height: 64px !important; border-radius: 50% !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-btn.sp-speaker { display: flex !important; align-items: center !important; justify-content: center !important; width: auto !important; min-width: 64px !important; padding: 0 16px !important; border-radius: 32px !important; font-size: 24px !important; }
+
+/* right rail x 1434-1872: slim person strips, 4 x 112 with 16 gaps (y 152-648) */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.tile-grid { background: none !important; pointer-events: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.ainsley, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.hayes, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.harris, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan { pointer-events: auto !important; position: absolute !important; left: 1434px !important; right: auto !important; bottom: auto !important; width: 438px !important; min-width: 438px !important; max-width: 438px !important; height: 110px !important; min-height: 110px !important; max-height: 110px !important; flex-direction: row !important; justify-content: flex-start !important; margin: 0 !important; transform: none !important; display: flex !important; align-items: center !important; gap: 16px !important; padding: 0 20px !important; box-sizing: border-box !important; overflow: hidden !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.ainsley { top: 168px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.hayes { top: 302px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.harris { top: 436px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan { top: 570px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile::marker { content: none; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-name { position: static !important; flex: none !important; width: 152px !important; height: auto !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; display: flex !important; align-items: center !important; gap: 12px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.ainsley { --wd-kid: #c58fd6; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.hayes   { --wd-kid: #5fc49a; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.harris  { --wd-kid: #6fa0e8; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .tile-grid a.tile.dan     { --wd-kid: #e2cf9a; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .tile-label { position: static !important; border: 0 !important; box-shadow: none !important; font-size: 30px !important; font-weight: 700 !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.35) !important; line-height: 1 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-name { width: auto !important; }
+/* one frame per person: the name is plain white type with a colour bar, not a second pill inside the card (the tan Dad pill failed contrast) */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .tile-label { background: none !important; border-radius: 0 !important; padding: 4px 0 4px 16px !important; border-left: 6px solid var(--wd-kid) !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.6) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-plate { position: static !important; flex: 1 1 auto !important; width: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 24px !important; line-height: 1.2 !important; color: var(--wd-dim) !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; }
+
+/* bottom dock y 936-1032: eight equal launch tiles across the full width */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > nav.hub-launch { position: absolute !important; left: 48px !important; top: 936px !important; width: 1824px !important; height: 96px !important; display: grid !important; grid-template-columns: repeat(8, 1fr) !important; grid-template-rows: 96px !important; gap: 24px !important; background: none !important; padding: 0 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a { position: static !important; width: auto !important; height: 96px !important; margin: 0 !important; display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 14px !important; font-size: 24px !important; font-weight: 600 !important; text-decoration: none !important; transform: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a .hub-ico { position: static !important; width: 40px !important; height: 40px !important; margin: 0 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a .hub-ico svg { width: 40px !important; height: 40px !important; }
+
+/* status text on glass stays readable */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx *, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip * { color: var(--wd-ink) !important; background: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .status-kicker { font-size: 24px !important; line-height: 1 !important; color: var(--wd-dim) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .status-temp { font-size: 28px !important; line-height: 1.1 !important; }
+
+/* unpaired or empty: no blank slab over the art */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper { height: auto !important; max-height: 512px !important; }
+html.wd1.wd1-scene body #acer-cover { display: none !important; }
+/* the offline / taking-a-break line sits at the foot of the left rail, not over the schedule chips */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > #hub-offline-line { position: absolute !important; left: 72px !important; top: 648px !important; width: 390px !important; max-width: 390px !important; height: auto !important; margin: 0 !important; transform: none !important; box-sizing: border-box !important; background: rgba(9,13,21,.46) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 16px !important; font-size: 24px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby::before { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby .leaveby-switch, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby .leaveby-chips { background: transparent !important; box-shadow: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby .leaveby-body { width: 100% !important; max-width: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > .hub-upper > .leaveby .leaveby-chips { display: flex !important; flex-wrap: wrap !important; gap: 12px !important; }
+
+/* header type: one family and one rhythm across the row (name, weather chips, clock) */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand .name-accent { font-size: 36px !important; font-weight: 800 !important; letter-spacing: -0.01em !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time * { font-family: "Inter Display", Inter, system-ui, sans-serif !important; font-weight: 700 !important; font-variant-numeric: tabular-nums !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; padding: 0 16px !important; min-width: 0 !important; max-width: 240px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx .status-kicker, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip .status-kicker { position: static !important; font-size: 24px !important; font-weight: 600 !important; line-height: 1 !important; margin: 0 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx .status-temp, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip .status-temp { position: static !important; font-size: 28px !important; font-weight: 700 !important; line-height: 1 !important; margin: 0 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx .status-note, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip .status-note { position: static !important; font-size: 24px !important; line-height: 1 !important; margin: 0 !important; opacity: .7 !important; }
+
+/* r2 · Atlas ruling 1: the left card is Next Up only, real items with times. The view-name switch (Day, Rail, Who, Peek, Radar, List) does not
+   sit on the wall; swipe still cycles views. With nothing timed to show the card folds away (wardos-deck.js sets wd1-nextup-empty) and the
+   offline / taking-a-break line takes its place at the top of the rail. */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper > .leaveby [data-live='leaveby-switch'], html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper > .leaveby [data-live='leaveby-mode'] { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper > .leaveby [data-live='leaveby-layouts'] { height: 440px !important; max-height: 440px !important; }
+html.wd1.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper { display: none !important; }
+html.wd1.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty.wd1-nextup-empty:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > #hub-offline-line { top: 168px !important; left: 48px !important; width: 438px !important; max-width: 438px !important; }
+
+/* r2 · locked grid (Alfred NO-GO 3): dock = two rows of four 64 px tiles, each a 3-column span (438 at x 48 / 510 / 972 / 1434), 24 px gaps,
+   y 880-1032; icons 64; wall dock type stays 30 px as on base. */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > nav.hub-launch { top: 880px !important; height: 152px !important; grid-template-columns: repeat(4, 438px) !important; grid-template-rows: 64px 64px !important; column-gap: 24px !important; row-gap: 24px !important; gap: 24px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a { height: 64px !important; min-height: 64px !important; max-height: 64px !important; font-size: 30px !important; justify-content: flex-start !important; padding: 0 24px 0 0 !important; gap: 16px !important; overflow: hidden !important; box-sizing: border-box !important;
+  /* r2: the 1px border took 2px from a 64px tile, so the 64px icon overflowed it (FIT1920PHONE clip law); the same line is drawn as an inset ring instead */
+  border: 0 !important; box-shadow: inset 0 0 0 1px var(--wd-line), inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .32) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a .hub-ico, html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a .hub-ico svg { width: 64px !important; height: 64px !important; flex: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a .hub-ico svg { display: block !important; }   /* r2: an inline svg adds a 6px descender line under the 64px icon, which overflowed the 64px tile */
+
+/* r2 (Alfred NO-GO 1, DECHUB1/DECSYNC1): each person strip keeps its December slot art as the strip's own background, 1:1 (438x420 drawn at
+   438x420, the strip shows a 112 px band of it, no resize), under a glass shade for type contrast. The empty "Nothing next" plate stays. */
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.ainsley,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.hayes,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.harris,
+html.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan {
+  background-color: rgba(9, 13, 21, .46) !important; background-size: 438px 420px !important; background-position: center 58% !important; background-repeat: no-repeat !important;
+  border: 1px solid var(--wd-line) !important; border-radius: 20px !important;
+  box-shadow: inset 0 0 0 999px rgba(9, 13, 21, .42), inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .32) !important;
+  color: var(--wd-ink) !important; outline: none !important;
+}
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper > section.leaveby { height: 464px !important; max-height: 464px !important; }
+/* WALLDECK1 r2 · PFCHIP1 law (the pairing chip's canvas rect is the same at every size). private-feed.js scans for a free band
+   with an 8 screen-px margin, which is 36 canvas px on a phone, so on the scaled deck it landed one 24 px step lower at 430 than
+   at 1920. On the deck the chip takes one fixed band instead: centred, 12 px under the header row (the band the scan picks at
+   1920). The chip is a staged-board notice only; public wall faces still hide it. */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .pf-flag.pf-flag--pair { top: 156px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; }
+/* WALLDECK1 r2 · locked spec body text >= 24 px: the Next Up row's who-tag rendered at 20 px (caught by acer-r61's row type check). */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .panel.panel > .hub-upper > .leaveby .lb-day-tag { font-size: 24px !important; line-height: 1.2 !important; }
+/* WALLDECK1 r2 · live kid strips. With the private feed up a strip carries the live kid-flip (tile-top + kf-stage + foot),
+   which spilled out of the 438x110 strip (H1P2D4 fit law). On the strip it reads as the offline one does: the name pill, then
+   ONE next-up line (Dad's seat too, flip class or not) (the face's first row: time, then title, cut with an ellipsis). Kicker, loud line, face title, dots, the
+   sub line, the avatar and the foot stay in the DOM but are not drawn. */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip,
+/* WALLDECK1 r2 · live kid strips. With the private feed up a strip carries the live kid-flip (tile-top + kf-stage + foot),
+   which spilled out of the 438x110 strip (H1P2D4 fit law). On the strip it reads as the offline one does: the name pill, then
+   ONE next-up line (Dad's seat too, flip class or not) (the face's first row: time, then title, cut with an ellipsis). Kicker, loud line, face title, dots, the
+   sub line, the avatar and the foot stay in the DOM but are not drawn. */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 16px !important; padding: 0 24px !important; overflow: hidden !important; box-sizing: border-box !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-top,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-top { position: static !important; flex: none !important; display: flex !important; align-items: center !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-top .tile-titles,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-top .tile-titles { position: static !important; display: block !important; margin: 0 !important; padding: 0 !important; width: auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-top .tile-icon,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-top .tile-sub,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-top .kf-dots,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .tile-foot,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-face > .kf-kicker,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-face > .kf-loud,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-face > .kf-title,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-rows > .kf-row ~ .kf-row,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-top .tile-icon,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-top .tile-sub,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-top .kf-dots,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .tile-foot,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-face > .kf-kicker,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-face > .kf-loud,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-face > .kf-title,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-rows > .kf-row ~ .kf-row { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip > .kf-stage,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan > .kf-stage { position: static !important; flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; transform: none !important; overflow: hidden !important; background: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-face,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-face { position: static !important; inset: auto !important; transform: none !important; opacity: 1 !important; margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; background: none !important; display: block !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-rows,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-rows { display: block !important; margin: 0 !important; padding: 0 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-row,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-row { display: flex !important; align-items: baseline !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important; font-size: 24px !important; line-height: 1.25 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-row > .kf-mt,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-row > .kf-mt { flex: none !important; white-space: nowrap !important; font-size: 24px !important; font-weight: 700 !important; color: #f2d48a !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-row > .kf-md,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-row > .kf-md { flex: 1 1 auto !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 24px !important; color: var(--wd-ink) !important; }
+/* WALLDECK1 r2 · H1P2D3 overflow law. Dad's plate holds his longer leave line, so on his strip the next-up title wraps (two 24px
+   lines fit the 110px strip) instead of running past the strip under an ellipsis. Kid strips keep the one-line ellipsis (H1P2D4 fit
+   law, real-length titles), and a kid strip whose live face has a row drops its empty-plate stand-in so the face gets the width
+   (the empty plate and a real next-up line never show together; Dad's plate is his live stage and stays). */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-row,
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-row { align-items: flex-start !important; line-height: 1.4 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip .kf-row > .kf-md { line-height: 1.4 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan .kf-row > .kf-md { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere !important; line-height: 1.4 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.kid-flip:has(> .kf-stage .kf-row) > .roster-plate.roster-empty:not([data-dad-stage]) { display: none !important; }
+
+/* WALLDECK1 r2b · Dan 7:56-7:57 PM via Atlas: "Make the tiles a little more transparent so you can see the background image clearer" +
+   "Sharpen it all up". One glass pass over every home tile: lighter fill, lighter blur, 1 px light rim, soft inner glow, depth shadow,
+   and a text shadow so type holds AA on the brighter glass. No geometry changes (no width/height/top/left/padding here). */
+html.wd1 { --wd-glass: rgba(9, 13, 21, .30); --wd-line: rgba(255, 255, 255, .22); --wd-dim: rgba(243, 245, 248, .84);
+  --wd-rim: inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 0 24px rgba(255, 255, 255, .05), 0 10px 28px rgba(0, 0, 0, .30);
+  --wd-tshadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .6); }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hub-upper,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #house-wx,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #index-sensi-chip,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-brand {
+  background: var(--wd-glass) !important; background-image: none !important;
+  box-shadow: var(--wd-rim) !important;
+  backdrop-filter: blur(6px) saturate(1.15) !important; -webkit-backdrop-filter: blur(6px) saturate(1.15) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a {
+  /* label side a touch deeper (warm floor sits right behind the bottom row), art side clearer */
+  background: linear-gradient(90deg, rgba(9, 13, 21, .44) 0, rgba(9, 13, 21, .40) 240px, rgba(9, 13, 21, .22) 100%) !important; box-shadow: var(--wd-rim) !important;
+  backdrop-filter: blur(6px) saturate(1.15) !important; -webkit-backdrop-filter: blur(6px) saturate(1.15) !important;
+  transition: box-shadow .18s ease-out, background-color .18s ease-out !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a:is(:hover, :focus-visible) {
+  background: rgba(9, 13, 21, .36) !important; box-shadow: var(--wd-rim), 0 0 0 2px rgba(255, 255, 255, .35), 0 0 22px rgba(255, 214, 150, .28) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.ainsley,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.hayes,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.harris,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile.dan {
+  background-color: rgba(9, 13, 21, .22) !important;
+  box-shadow: inset 0 0 0 999px rgba(9, 13, 21, .22), var(--wd-rim) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage :is(.hub-upper, #hub-spotify-tile, nav.hub-launch > a, #house-wx, #index-sensi-chip, .hdr-date-time, .hdr-brand, nav.tile-grid a.tile) :is(*, *::before) { text-shadow: var(--wd-tshadow) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage :is(.hub-upper, #hub-spotify-tile, nav.hub-launch > a, #house-wx, #index-sensi-chip, .hdr-date-time, .hdr-brand) { text-shadow: var(--wd-tshadow) !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time, html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .hdr-date-time * { font-variant-numeric: tabular-nums !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+@media (prefers-reduced-motion: reduce) { html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage nav.hub-launch > a { transition: none !important; } }
+
+/* WALLDECK1 r2c · AA on real rows (Alfred r2b F1/F2, scripts/qa/walldeck1_aa.py).
+   F1: on the real Dec 4 feed the cream 36 px face time on Harris's strip sat on the strip art's bright sky at 1.94:1. Each strip's
+   face text block gets its own local scrim (.68, text at full white, drawn as a 6 px outline so the 438x110 strip layout does not move; prism-face pins box-shadow inline, so a spread shadow never painted); the strip
+   art stays see-through around it. F2: the dimmed "offline" words on the Outdoor/Indoor chips lost their margin when the chip
+   glass went to .30 (2.44:1); they now draw at full opacity, and those two small chips sit on .42 glass (the rest of the deck keeps .30) so their words clear 3:1 with margin. */
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-plate:not(.roster-empty) { background: rgba(9, 13, 21, .68) !important; outline: 6px solid rgba(9, 13, 21, .68) !important; outline-offset: 0 !important; border-radius: 10px !important; color: #f3f5f8 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-plate:not(.roster-empty) :is(.roster-time, .roster-title) { color: #f3f5f8 !important; opacity: 1 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #house-wx .status-note, html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #index-sensi-chip .status-note { opacity: 1 !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #house-wx, html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #index-sensi-chip { background-color: rgba(9, 13, 21, .42) !important; }

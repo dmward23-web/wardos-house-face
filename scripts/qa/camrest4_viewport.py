@@ -133,12 +133,12 @@ with sync_playwright() as p:
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token',%s)}catch(e){}" % json.dumps(REVOKED))
     if scenario == "lightsC":
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token',%s)}catch(e){}" % json.dumps(KEY))
-    if scenario == "restPair":
+    if scenario in ("restPair", "restPairForced"):
         ctx.add_init_script("try{localStorage.setItem('wardos-lights-proxy-token','qa-fake-key-0123456789abcdef');localStorage.setItem('wardos-lights-proxy',%s);}catch(e){}" % json.dumps(O))
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: out["errors"].append(str(e)[:200]))
     pg.clock.install(time=datetime.now(timezone.utc))
-    page = "sheet-lights.html" if scenario.startswith("lights") else "sheet-index.html" if scenario in ("rest", "restPair") else ("kid-" + scenario[4:] + ".html" if scenario.startswith("ctl-") else "kid-harris.html")
+    page = "sheet-lights.html" if scenario.startswith("lights") else "sheet-index.html" if scenario in ("rest", "restPair", "restPairForced") else ("kid-" + scenario[4:] + ".html" if scenario.startswith("ctl-") else "kid-harris.html")
     if scenario == "kidC":
         pg.goto(O + "/" + page + "?pfBase=" + PF + "#pair=" + CODE, wait_until="load")
         try:
@@ -148,6 +148,11 @@ with sync_playwright() as p:
         except Exception as e: out["redeem"] = str(e)[:80]
     else:
         pg.goto(O + "/" + page + "?pfBase=" + PF, wait_until="load")
+    if scenario == "restPairForced":
+        # WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas): home hides the camera deck; this run pins it visible inline so the
+        # resting-row fit contract still runs on the same code. restPair (unforced) must show no resting tile on home.
+        pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); if (d) d.style.setProperty('display', 'grid', 'important'); }")
+        out["forced"] = True
     pg.wait_for_timeout(2500); pg.clock.fast_forward(61000); pg.wait_for_timeout(500); pg.clock.fast_forward(1000); pg.wait_for_timeout(1200)
     out["t0"] = pg.evaluate(PROBE)
     out["cr5"] = pg.evaluate(P5)

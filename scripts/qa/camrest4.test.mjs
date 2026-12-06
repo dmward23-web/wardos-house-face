@@ -30,7 +30,7 @@ function run(mode, w = 440, h = 956) {
 let runs = null;
 function all() {
   if (!runs) {
-    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["kidC", 1920, 1080], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080]];
+    const list = [["kid401"], ["kid401", 1280, 800], ["kid0"], ["kid0", 1280, 800], ["kidC"], ["kidC", 1280, 800], ["kidC", 1920, 1080], ["rest"], ["rest", 1280, 800], ["rest", 1920, 1080], ["restPair", 1920, 1080], ["restPairForced", 1920, 1080]];
     for (const k of ["hayes", "harris", "ainsley"]) list.push(["ctl-" + k], ["ctl-" + k, 1280, 800], ["ctl-" + k, 1920, 1080]);
     runs = (async () => { const o = {}; for (const a of list) o[a.join("@")] = await run(...a); return o; })();
   }
@@ -70,8 +70,13 @@ test("CAMREST4 · resting cam tiles: no clipped element at phone, desk and wall 
     assert.equal(s.restTiles, 0, k + " unpaired hub shows no resting tiles " + J(s));
     assert.deepEqual(s.clipped, [], k + " " + J(s));
   }
-  for (const k of ["restPair@1920@1080"]) {
+  /* WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas: "The big ass Cameras can go away now with the camera tile."): a paired
+     outage on home shows no resting tile at all; the row-fit contract below runs on the forced deck (same code, same asserts). */
+  assert.deepEqual(r["restPair@1920@1080"].errors, [], "restPair");
+  assert.equal(r["restPair@1920@1080"].t0.restTiles, 0, "paired home shows no camera box " + J(r["restPair@1920@1080"].t0));
+  for (const k of ["restPairForced@1920@1080"]) {
     const s = r[k].t0;
+    assert.equal(r[k].forced, true, k + " the deck really was forced");
     assert.deepEqual(r[k].errors, [], k);
     /* Round 13: each camera row keeps its own resting state. An empty bar is not a state. */
     assert.equal(s.restTiles, 3, k + " paired outage shows a resting state on every row " + J(s));

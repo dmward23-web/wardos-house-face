@@ -71,7 +71,9 @@ port = srv.server_address[1]
 base = f"http://127.0.0.1:{port}"
 TILES = r"""() => { const names = %s; const deck = document.getElementById('hub-cam-deck');
   const vis = el => { for (let a = el; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden') return false; } return true; };
-  return { deckVisible: !!deck && vis(deck), tiles: [...document.querySelectorAll('#hub-cam-deck .hub-cam')].map(t => {
+  const shown = [...document.querySelectorAll('#hub-cam-deck, .hub-cam, img.hub-cam-media, .hub-cam-rest-pill')].filter(el => { const r = el.getBoundingClientRect(); return vis(el) && r.width > 2 && r.height > 2; }).length;
+  const bodyNames = names.filter(n => (document.body.innerText || '').includes(n)).length;
+  return { shown, bodyNames, deckVisible: !!deck && vis(deck), tiles: [...document.querySelectorAll('#hub-cam-deck .hub-cam')].map(t => {
     const img = t.querySelector('img.hub-cam-media'), pill = t.querySelector('.hub-cam-pill'), rp = t.querySelector('.hub-cam-rest-pill');
     const blob = t.outerHTML + ' ' + (t.getAttribute('aria-label') || '');
     return { visible: vis(t), resting: t.classList.contains('hub-cam-resting'), restPill: !!rp && vis(rp),
@@ -113,6 +115,13 @@ with sync_playwright() as pw:
     pg.route("**/*", gate)
     pg.clock.install()
     pg.goto(base + "/sheet-index.html?pfBase=" + base, wait_until="load", timeout=120000)
+    # WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas): home no longer shows the camera deck. The rest-logic contracts
+    # still run on the same house-nest code: CAMREST_FORCE_DECK=1 pins the hidden deck visible inline so its tiles
+    # can be measured. Without it this script measures the real home, where camrest2 requires zero visible boxes.
+    FORCE = os.environ.get("CAMREST_FORCE_DECK") == "1"
+    out["forced"] = FORCE
+    if FORCE:
+        pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); if (d) d.style.setProperty('display', 'grid', 'important'); }")
     pg.wait_for_timeout(1500 if scenario == "slow" else 3000)
     def tiles(): return pg.evaluate(TILES)
     if SHOT:

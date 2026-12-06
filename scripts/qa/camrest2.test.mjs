@@ -13,9 +13,11 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const browser = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";
 const SKIP = browser ? {} : { skip: "SKIP no playwright (QA_NO_BROWSER)" };
 
-function run(mode, w = 1920, h = 1080) {
+function run(mode, w = 1920, h = 1080, home = false) {
   return new Promise((resolve, reject) => {
-    const p = spawn("python3", [path.join(ROOT, "scripts/qa/camrest_viewport.py"), mode, String(w), String(h)]);
+    /* WALLDECK1 r2: the rest-logic runs pin the (now hidden) home deck visible; home runs measure the real page. */
+    const env = { ...process.env }; if (home) delete env.CAMREST_FORCE_DECK; else env.CAMREST_FORCE_DECK = "1";
+    const p = spawn("python3", [path.join(ROOT, "scripts/qa/camrest_viewport.py"), mode, String(w), String(h)], { env });
     let out = "", err = "";
     const t = setTimeout(() => p.kill("SIGTERM"), 300000);
     p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (err += d));
@@ -33,6 +35,14 @@ function all() {
     runs = Promise.all(list.map((a) => run(...a))).then((rs) => Object.fromEntries(rs.map((o, i) => [list[i].join("@"), o])));
   }
   return runs;
+}
+let homeRuns = null;
+function homes() {
+  if (!homeRuns) {
+    const list = [["still5xx"], ["recover"], ["feed401"], ["stateD"], ["still5xx", 1280, 800], ["stateD", 440, 956]];
+    homeRuns = Promise.all(list.map((a) => run(a[0], a[1] || 1920, a[2] || 1080, true))).then((rs) => Object.fromEntries(rs.map((o, i) => [list[i].join("@"), o])));
+  }
+  return homeRuns;
 }
 const J = (o) => JSON.stringify(o).slice(0, 1500);
 function assertRestingPrivate(snap, label, wantPill = true, word = "Camera resting") {
@@ -133,6 +143,22 @@ test("Prism spec · computed pill, art and dot (wall), reduced motion stops the 
   assert.equal(s.family, '"Inter Display"');
   assert.equal(r.motion.style.dotAnim, "hubCamRestPulse");
   assertRestingPrivate(r["still5xx@440@956"].t75, "phone", false);
+});
+
+test("WALLDECK1 · home shows no camera box in any camera state (Dan Dec 5: cameras live behind the dock tile); the logic runs really forced the deck", SKIP, async () => {
+  const h = await homes();
+  for (const [k, o] of Object.entries(h)) {
+    assert.equal(o.forced, false, k);
+    assert.deepEqual(o.errors, [], k);
+    for (const snap of Object.entries(o).filter(([n]) => /^t(0|20|_after)$/.test(n)).map(([, v]) => v)) {
+      assert.equal(snap.deckVisible, false, k + " deck hidden " + J(snap));
+      assert.equal(snap.shown, 0, k + " no visible camera box, still or pill " + J(snap));
+      assert.equal(snap.bodyNames, 0, k + " no camera name in visible text");
+      assert.ok(snap.tiles.every((t) => !t.visible && !t.imgVisible && !t.restPill), k + " " + J(snap.tiles));
+    }
+  }
+  const r = await all();
+  for (const [k, o] of Object.entries(r)) assert.equal(o.forced, true, k + " logic run forced the deck");
 });
 
 test("static · spec values in the CSS, outage word unchanged, no LOCKED · PAIR, cache busted", () => {

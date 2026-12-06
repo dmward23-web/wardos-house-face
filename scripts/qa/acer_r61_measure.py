@@ -95,12 +95,14 @@ HUB = r"""() => {
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     const inStrip = !!(hit && strip && (hit === strip || strip.contains(hit)));
     const inMusic = !!(hit && music && (hit === music || music.contains(hit)));
-    return { t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), l: Math.round(r.left), top: Math.round(r.top), b: Math.round(r.bottom), inStrip, inMusic };
+    const fss = [el, ...el.querySelectorAll('*')].filter(e => [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())).map(e => parseFloat(getComputedStyle(e).fontSize) || 0);
+    return { t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), l: Math.round(r.left), top: Math.round(r.top), b: Math.round(r.bottom), inStrip, inMusic, minFs: fss.length ? Math.min(...fss) : 0 };
   });
   const chips = [...document.querySelectorAll('.leaveby-chip')].map(el => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return { t: (el.textContent || '').trim(), w: r.width, h: r.height, fs: parseFloat(cs.fontSize) || 0 };
+    let shown = r.width > 1 && r.height > 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) { const q = getComputedStyle(n); if (q.display === 'none' || q.visibility === 'hidden' || +q.opacity === 0) shown = false; }
+    return { t: (el.textContent || '').trim(), w: r.width, h: r.height, fs: parseFloat(cs.fontSize) || 0, shown };
   });
   const gaps = [];
   for (let i = 1; i < chips.length; i++) {
@@ -122,6 +124,7 @@ HUB = r"""() => {
   return {
     rows, chips, gaps,
     hdr: hr ? { h: hr.height, fs: parseFloat(hs.fontSize) || 0 } : null,
+    switchWords: [...document.querySelectorAll('.wardos-stage *')].filter(e => { let ok = true; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const q = getComputedStyle(n); if (q.display === 'none' || q.visibility === 'hidden' || +q.opacity === 0) ok = false; } const b = e.getBoundingClientRect(); return ok && b.width > 1 && b.height > 1 && [...e.childNodes].some(c => c.nodeType === 3 && /^(Day|Rail|Who|Peek|Radar|List)$/.test(c.textContent.trim())); }).map(e => e.textContent.trim()),
     overlap, music: musicBox, strip: stripBox
   };
 }"""

@@ -82,6 +82,8 @@ test("r53 the wall shows Music, one offline line, and no lights bar", { skip: br
     assert.ok(node.w >= 64 && node.h >= 64, JSON.stringify(node));
     assert.ok(node.y <= 1032 && node.x >= 48, JSON.stringify(node));
   }
+  assert.equal(o.camBoxes, 0, "no camera box on the wall (Dan 4:55 PM CT Dec 5: cameras live behind the Cameras tile)");
+  assert.equal(o.camTile, true, "the dock's Cameras tile opens sheet-google-home.html");
   assert.equal(o.cam.navigated, true, JSON.stringify(o.cam));
   assert.ok(o.cam.ms <= 300, "cam request " + JSON.stringify(o.cam));
   assert.ok(o.home.request <= 300, "home request " + JSON.stringify(o.home));
@@ -89,7 +91,8 @@ test("r53 the wall shows Music, one offline line, and no lights bar", { skip: br
   const m = o.music;
   assert.equal(m.visible, true, JSON.stringify(m));
   assert.ok(m.h >= 64 && m.x >= 48 && m.y >= 48 && m.bottom <= 1032 && m.right <= 1872, JSON.stringify(m));
-  assert.ok(Math.abs(m.x - 48) <= 2 && Math.abs(m.y - 616) <= 2 && Math.abs(m.w - 588) <= 2 && Math.abs(m.h - 192) <= 2, JSON.stringify(m));
+  /* WALLDECK1 r2 locked grid (Alfred NO-GO 3, acer-wall-spec): Music is the 438x152 slot at x 48, y 704 (was 588x192 at y 616), same +-2 */
+  assert.ok(Math.abs(m.x - 48) <= 2 && Math.abs(m.y - 704) <= 2 && Math.abs(m.w - 438) <= 2 && Math.abs(m.h - 152) <= 2, JSON.stringify(m));
   assert.equal(m.offline, "Music offline");
   assert.equal(m.buttons.length, 3, JSON.stringify(m.buttons));
   for (const b of m.buttons) {
@@ -101,5 +104,6 @@ test("r53 the wall shows Music, one offline line, and no lights bar", { skip: br
   assert.equal(o.offline, "Calendar is taking a break"); /* r53 re-point (Atlas ruling A, Dec 3) */
   assert.equal(o.calendarPlates, 0, "calendar plates " + o.calendarPlates);
   const launch = o.launch;
-  assert.ok(Math.abs(launch.y - 832) <= 2 && Math.abs(launch.bottom - 1032) <= 2, JSON.stringify(launch));
+  /* WALLDECK1 r2 locked grid: the dock is two 64 px rows + 24 gap = 152 high, top 880 (was 832), still ending on the 1032 safe line */
+  assert.ok(Math.abs(launch.y - 880) <= 2 && Math.abs(launch.bottom - 1032) <= 2, JSON.stringify(launch));
 });

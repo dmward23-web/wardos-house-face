@@ -51,6 +51,13 @@
       role: "paneMask",
       state: "verified",
       note: "Prism pane alpha (white = glass), Nov 23 2026; drives cinema GL and coat snow"
+    },
+    {
+      file: "xmas-hero-loop-1920x1080-25s-wall.mp4",
+      sha256: "963ff0a2645359211f2b221d4ce361c90ea92363a5d6661505f75c12ce504bdf",
+      role: "loopWall",
+      state: "verified",
+      note: "WALLDECK1 Dec 5 2026: crf 27 re-encode of the verified loop for the hub deck (same frames, no new content), by Wright on the box"
     }
   ];
   var api = { dir: "art/cinema/xmas-2026", status: "verified", pins: PINS };
