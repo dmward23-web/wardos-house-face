@@ -470,8 +470,12 @@ function buildBoardItems(events, now) {
     if (!start || !end) continue;
     const cls = classify(ev);
     if (!cls) continue;
+    /* HUBCUST1 · custody / house-to-house wording is flagged here and never reaches a kid's own lists (hub kid tiles, kid
+       boards); Dad's week and the "Kids with Dan" span rows (homeWeek only, never shown) keep it. */
+    const kidCust = cls.kind !== "custody" && FACE_LAW.isKidCustody(String(ev.summary || ""));
     items.push({
       ...cls,
+      ...(kidCust ? { kidCust: true } : {}),
       id: ev.id,
       start,
       end,
@@ -956,6 +960,7 @@ function main() {
     kids: {},
   };
 
+  const kidItems = items.filter((it) => !it.kidCust); /* HUBCUST1 */
   for (const kidId of ["harris", "hayes", "ainsley"]) {
     const prevKid = (prev.kids && prev.kids[kidId]) || {};
     const kept = {};
@@ -964,12 +969,12 @@ function main() {
     }
     next.kids[kidId] = {
       ...kept,
-      hottest: hottestFor(kidId, items, now, homeWeek),
-      today: buildKidToday(kidId, items, now, homeWeek),
-      sports: buildKidSports(kidId, items, now),
-      school: buildKidSchool(kidId, items, now),
-      appointments: buildKidAppointments(kidId, items, now),
-      upcoming: buildKidUpcoming(kidId, items, now),
+      hottest: hottestFor(kidId, kidItems, now, homeWeek),
+      today: buildKidToday(kidId, kidItems, now, homeWeek),
+      sports: buildKidSports(kidId, kidItems, now),
+      school: buildKidSchool(kidId, kidItems, now),
+      appointments: buildKidAppointments(kidId, kidItems, now),
+      upcoming: buildKidUpcoming(kidId, kidItems, now),
     };
     /* DATA1 P2-10 · Ainsley sees no stars, star counts, dollar amounts, rates or streaks; the builder strips them */
     if (kidId === "ainsley") {
