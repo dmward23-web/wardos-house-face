@@ -8,6 +8,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, f))).digest("hex");
@@ -114,6 +115,57 @@ test("December only: the season follows the house clock in Central time (r2c, Al
     assert.equal(run(null, "2026-12-05T12:00:00-06:00"), true, f + ": no house clock falls back to the device");
     assert.equal(run(null, "2027-01-02T12:00:00-06:00"), false, f + ": no house clock, January device: no loop");
     assert.ok(/setInterval\(recheck, 60000\)/.test(js), f + ": re-checks every minute (mount is not one-shot)");
+  }
+});
+
+/* r2d (Alfred WALLDECK1 r2c F2, Atlas 3:05 test-only): the in-process clock test above runs in the runner's own time zone, so on a
+   Central runner a mutant that drops timeZone: "America/Chicago" (m3 deck, m4 video) or falls back to getMonth() still passes it.
+   Here the same shipped source runs in child processes with TZ pinned to zones that disagree with Central at the pinned instants,
+   so the mutants go red on ANY runner (Central included), and each child proves its TZ took effect (no vacuous run). */
+const TZ_ROWS = [
+  ["2026-11-30T23:59:00-06:00", "2026-12-05T12:00:00-06:00", false],
+  ["2027-01-01T00:00:30-06:00", "2026-12-31T23:59:00-06:00", false],
+  ["2026-12-05T15:30:00-06:00", "2026-11-20T12:00:00-06:00", true],
+  ["2026-12-01T03:00:00Z", "2026-12-01T03:00:00Z", false],
+  ["2026-12-01T00:00:00-06:00", "2026-11-30T12:00:00-06:00", true],
+  ["2026-12-31T23:30:00-06:00", "2027-01-02T12:00:00-06:00", true],
+];
+const PINNED_TZ = ["UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago"];
+const TZ_CHILD = `const [src, rows] = JSON.parse(process.env.WD1_TZ_CASE); const RealDate = Date; const out = [];
+for (const [h, d] of rows) { const dev = RealDate.parse(d);
+  class D extends RealDate { constructor(...x) { if (x.length) super(...x); else super(dev); } static now() { return dev; } }
+  const window = { HouseScene: h ? { now: () => new RealDate(h) } : undefined };
+  out.push(new Function("window", "HouseScene", "Date", src + "\\nreturn season(houseNow());")(window, window.HouseScene, D)); }
+process.stdout.write(JSON.stringify({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone, off: new RealDate("2026-12-01T00:00:00Z").getTimezoneOffset(), out }));`;
+const runTZ = (src, tz) => {
+  const env = { ...process.env, TZ: tz, WD1_TZ_CASE: JSON.stringify([src, TZ_ROWS.map(([h, d]) => [h, d])]) };
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ["-e", TZ_CHILD], { env, encoding: "utf8" });
+  assert.equal(r.status, 0, "child " + tz + " rc " + r.status + " " + (r.stderr || "").slice(0, 200));
+  return JSON.parse(r.stdout);
+};
+const sceneSrc = (f) => { const js = read(f); const a = js.indexOf("function houseNow()"), b = js.indexOf("function season(now)"); assert.ok(a > 0 && b > a, f); return js.slice(a, js.indexOf("\n", b)); };
+test("December only, pinned time zones: the season is Central on any runner TZ (r2d, Alfred r2c F2)", () => {
+  const want = TZ_ROWS.map((r) => r[2]);
+  const OFF = { "UTC": 0, "Pacific/Kiritimati": -840, "Pacific/Pago_Pago": 660 };
+  for (const f of ["wardos-deck.js", "wardos-video.js"]) {
+    const src = sceneSrc(f);
+    for (const tz of PINNED_TZ) {
+      const r = runTZ(src, tz);
+      assert.equal(r.tz, tz, f + ": child runs in " + tz); assert.equal(r.off, OFF[tz], f + ": child clock offset is " + tz);
+      assert.deepEqual(r.out, want, f + " under TZ=" + tz);
+    }
+    /* reds: each mutant must fail in EVERY pinned zone, so no runner TZ can hide it */
+    const MUT = {
+      m_noTZ: ['timeZone: "America/Chicago", ', ""],
+      m_localFallback: ["new Intl.DateTimeFormat(", "new Intl.NoSuchFormat("],
+      m_utcTZ: ['timeZone: "America/Chicago"', 'timeZone: "UTC"'],
+    };
+    for (const [m, [a, b]] of Object.entries(MUT)) {
+      assert.ok(src.includes(a), f + ": mutant " + m + " applies");
+      const ms = src.split(a).join(b);
+      for (const tz of PINNED_TZ) assert.notDeepEqual(runTZ(ms, tz).out, want, f + ": mutant " + m + " must go red under TZ=" + tz);
+    }
   }
 });
 
