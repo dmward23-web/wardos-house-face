@@ -129,6 +129,13 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     return THERAPY.test(t);
   }
   var SOFT_SESSION = /\b(?:appointments?|sessions?)\b/i;
+  /* Rule B on every kid's own tile and board (r2c: Ainsley too): a health word in any free line blanks that line (the soft words alone do not). */
+  var BOY_HEALTH = /therap|provider|clinical|\bclinics?\b|speech|counsel|psycholog|psychiatr|telehealth|anxiety|\bdoctors?\b|\bdrs?\b|\bot\b/i;
+  function boyHealthText(s) {
+    var t = String(s == null ? "" : s);
+    try { t = t.normalize("NFKC"); } catch (e) { /* */ }
+    return isTherapy(t) && BOY_HEALTH.test(t);
+  }
   function sourceOf(o) {
     if (typeof o === "string") return o;
     if (!o || typeof o !== "object" || Array.isArray(o)) return "";
@@ -295,9 +302,63 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   /* a co-parent name joined to kids, week or weekend counts the same; the name is read at run time only (role coparent, never in git) */
   function cpRe() { var w = g.WARDOS_PRIVATE_NAMES, l = w && w.coparent ? [].concat(w.coparent) : []; l = l.map(function (n) { return String(n || "").trim().split(/\s+/)[0]; }).filter(function (n) { return /^[A-Za-z]{2,}$/.test(n); }); if (!l.length) return null; var N = "(?:" + l.join("|") + ")"; return new RegExp("\\b" + N + "(?:['\u2019]?s)? (?:kids|week|weekend|night|house|place)\\b|\\b" + N + " (?:has|have|had|gets?|got|takes?|keeps?) (?:the )?kids\\b|\\b(?:kids?|weeks?|weekends?) (?:with|at) " + N + "\\b", "i"); }
   function isCustody(s) { var t = String(s == null ? "" : s), c; return NOCUST_RX.test(t) || !!((c = cpRe()) && c.test(t)); }
-  function rowCustody(o) {
+  /* HUBCUST1 · kid-surface house-to-house class (hub kid tiles + kid boards read kids-week). Folds look-alike letters, zero-width
+     marks, accents, non-ASCII digits, case, dots/dashes and spaced-out letters first, then matches the house-to-house phrasings
+     the gate probes (same class as CALMA1's Month law). isCustody stays the narrow all-board law. */
+  var KC_ZW = /[\u00ad\u034f\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
+  var KC_MN = /[\u0300-\u036f\u0483-\u0489\u0591-\u05bd\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g;
+  var KC_LOOK = { "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x", "\u0456": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u04cf": "l", "\u043a": "k", "\u043c": "m", "\u0442": "t", "\u0432": "b", "\u043d": "h",
+    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M", "\u041d": "H", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0425": "X", "\u0405": "S", "\u0406": "I", "\u0408": "J",
+    "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03bd": "v", "\u03b9": "i", "\u03ba": "k", "\u03c4": "t", "\u03c5": "u", "\u03b5": "e",
+    "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I", "\u039a": "K", "\u039c": "M", "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X" };
+  var KC_ND0 = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x1090, 0x17e0, 0x1810, 0x1946, 0x19d0, 0x1b50, 0x1bb0, 0x1c40, 0x1c50, 0xa620, 0xa8d0, 0xa900, 0xa9d0, 0xaa50, 0xabf0, 0xff10];
+  function kcDigit(ch) { var cp = ch.charCodeAt(0); for (var i = 0; i < KC_ND0.length; i++) if (cp >= KC_ND0[i] && cp < KC_ND0[i] + 10) return String(cp - KC_ND0[i]); return ch; }
+  function kcFold(s) {
+    var t = String(s == null ? "" : s);
+    try { if (KC_FOLD_ON && t.normalize) t = t.normalize("NFKD"); } catch (e) {}
+    if (!KC_FOLD_ON) return t;
+    return t.replace(KC_MN, "").replace(KC_ZW, "").replace(/[\u0660-\uff19]/g, kcDigit).replace(/[\u0370-\u03ff\u0400-\u04ff]/g, function (c) { return KC_LOOK[c] || c; });
+  }
+  var KC_FOLD_ON = true;
+  function kcCase(s) { return s.toLowerCase().replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'").replace(/[.\-\u2010-\u2015_]+/g, " ").replace(/\b([a-z]) (?=[a-z]\b)/g, "$1").replace(/\s+/g, " "); }
+  var KIDCUST = [
+    /\bparenting (?:time|plan|class)\b/, /\bguardian ad litem\b/, /\bgal\b/, /\bvisitation\b/, /\bco ?parent\w*/, /\bex ?(?:wife|husband|spouse)\b/,
+    /\bmediat(?:or|ion)\w*/, /\bcourthouse\b/, /\blaw offices?\b/,
+    /\b(?:swap|switch|trade) (?:weekends?|weeks?|days?|nights?)\b/,
+    /\b(?:kids?|boys) (?:exchange|swap)\b/, /\bexchange (?:at|@|\d)/, /\bexchange (?:the )?(?:kids|boys)\b/,
+    /\bw\/ ?(?:their )?(?:mom|mommy|momma|mother)\b/, /\b(?:at|to|with|from|by) (?:their )?(?:mom|mommy|momma|mother)(?:'?s)?\b/,
+    /\b(?:their )?(?:mom|mommy|momma|mother)(?:'?s)? (?:weekends?|weeks?|house|night|time|place)\b/,
+    /\b(?:mom|mommy|momma|mother) (?:picks?|drops?|has|gets|takes)\b/,
+    /\b(?:at|to|from) (?:dad|daddy|dan)'s\b/, /\bback to (?:their )?(?:mom|mommy|momma|mother|dad|daddy)\b/, /\b(?:boys|kids) (?:go|goes|going|went) back\b/,
+    /(?:^|[^a-z'])[a-ce-z] picks? up (?:the )?(?:boys|kids)\b/, /\bdrop (?:off )?(?:the )?(?:boys|kids) at (?:\d|their\b|mom\b)/,
+    /\bcourt (?:dates?|hearings?|appearances?|orders?)\b/,
+    /\b(?:mom|moms|mommy|momma|mother)\b/,   /* a kid surface never names their mom: every such row is house-to-house logistics */
+    /* HUBCUST1 r2 (Alfred 7:01) · three classes, each with its own red */
+    /\bhand(?:s|ed|ing)?(?:[^\p{L}\p{N}:]{1,3}[\p{L}\p{N}']{1,12}(?![\p{L}\p{N}'])){0,3}[^\p{L}\p{N}:]{0,3}(?:off|over)s?\b/u,   /* KC_HAND (r2e): verb class + up to 3 object words (1-12 letters, digits or apostrophes, whole words) + off/over, up to 3 marks or spaces, no colon */
+    /\b(?:her|their mom'?s?|mom'?s?)\s+(?:week(?:end)?s?|wknd|wkend|house|place|time|days?)\b/,   /* KC_HERS: her weekend / her wknd / her house (kid slots only) */
+    /\b(?:dad|mom|mum)[^\p{L}\p{N}]{0,3}(?:week(?:end)?|wknd|wk)s?\b/u   /* KC_SLASH: Dad/week, Mom-wknd, dad.wk */
+  ];
+  var KIDCUST_ON = true;
+  var KIDHEALTH_ON = true, KIDDRESS_ON = true;   /* HUBCUST1 r2c · red switches for the tests */
+  function cpAny(t) {
+    var w = g.WARDOS_PRIVATE_NAMES, l = w && w.coparent ? [].concat(w.coparent) : [];
+    l = l.map(function (n) { return kcCase(kcFold(String(n || "").trim().split(/\s+/)[0])); }).filter(function (n) { return /^[a-z]{2,}$/.test(n); });
+    return !!l.length && new RegExp("\\b(?:" + l.join("|") + ")\\b").test(t);
+  }
+  function isKidCustody(s) {
+    var f = kcFold(s), c;
+    if (isCustody(s) || isCustody(f)) return true;
+    if (!KIDCUST_ON) return false;
+    c = kcCase(f);
+    for (var i = 0; i < KIDCUST.length; i++) if (KIDCUST[i].test(c)) return true;
+    return isCustody(c) || cpAny(c);
+  }
+  function rowCustody(o, kid) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return false;
-    return isCustody([o.summary, o.title, o.what, o.l, o.label, o.text].filter(function (x) { return typeof x === "string"; }).join(" "));
+    var f = [o.summary, o.title, o.what, o.l, o.label, o.text].concat(kid ? [o.hint, o.detail, o.sub, o.note, o.where, o["loca" + "tion"]] : []).filter(function (x) { return typeof x === "string"; });
+    if (!kid) return isCustody(f.join(" "));
+    for (var i = 0; i < f.length; i++) if (isKidCustody(f[i])) return true;   /* HUBCUST1 · per field, so two fields never join into a false phrase */
+    return false;
   }
   function rowDress(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return false;
@@ -508,12 +569,17 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     return next;
   }
   function cleanFeed(name, data) {
+    /* HUBCUST1 · inside kids-week, a kid's own subtree (kids.hayes / harris / ainsley: hub kid tiles + kid boards) gets the
+       wider kid house-to-house class; Dad's subtree, the Next Up strip and every other feed keep isCustody. */
+    var KID = name === "kids-week";
+    function kidOn(slot) { return KID && (slot === "boy" || slot === "ainsley"); }
+    function cust(t, slot) { return kidOn(slot) ? isKidCustody(t) : isCustody(t); }
     function walk(v, key, slot) {
       if (Array.isArray(v)) {
         var out = [];
         for (var i = 0; i < v.length; i++) {
-          if (typeof v[i] === "string") { if (!isCustody(v[i])) out.push(walk(v[i], key, slot)); continue; }
-          if (rowDress(v[i]) || rowCustody(v[i])) continue;
+          if (typeof v[i] === "string") { if (!cust(v[i], slot)) out.push(walk(v[i], key, slot)); continue; }
+          if (rowDress(v[i]) || rowCustody(v[i], kidOn(slot))) continue;
           if (eventSignal(v[i]) || (/^(today|upcomingLeaves|items|queue)$/.test(key) && v[i] && typeof v[i] === "object")) {
             var classified = classifyFetched(v[i], slot);
             if (classified === undefined) { out.push(walk(v[i], key, slot)); continue; }
@@ -549,7 +615,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
             r[k] = child;
             continue;
           }
-          if ((rowDress(v[k]) || rowCustody(v[k]) || (rowTherapy(v[k]) && typeof v[k] === "object")) && k !== "kids" && !SIGNAL_KEY.test(k)) continue;
+          /* HUBCUST1 r2b · a kid record is walked, never dropped whole: its fields are scrubbed one by one below
+             (a therapy word in a placeholder line once dropped a boy's whole tile). */
+          if (!(KID && childSlot && kidContainer(v[k])) && (rowDress(v[k]) || rowCustody(v[k], kidOn(childSlot)) || (rowTherapy(v[k]) && typeof v[k] === "object")) && k !== "kids" && !SIGNAL_KEY.test(k)) continue;
           var walked = walk(v[k], k, childSlot);
           if (walked == null) continue;
           r[k] = walked;
@@ -557,11 +625,14 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
         return r;
       }
       if (typeof v === "string" && (key === "when" || key === "time")) return timeOnly(v);
+      if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && kidOn(slot) && isKidCustody(v)) return "";   /* HUBCUST1 */
+      if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDHEALTH_ON && kidOn(slot) && boyHealthText(v)) return "";   /* HUBCUST1 r2b · Rule B; r2c · every kid slot */
+      if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDDRESS_ON && kidOn(slot) && isDressDay(v)) return "";   /* HUBCUST1 r2c · colour day / Wear line in a walked kid record */
       if (typeof v === "string" && !(key && SKIP_KEY.test(key))) return isCustody(v) ? "" : faceText(v);
       return v;
     }
     try { return data && typeof data === "object" ? feedAinsley(name, walk(data, "", "")) : data; } catch (e) { return data; }
   }
 
-  g.HouseFaceLaw = { moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
+  g.HouseFaceLaw = { moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, isKidCustody: isKidCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
 })(typeof window !== "undefined" ? window : globalThis);

@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import net from "node:net";
 import { spawn } from "node:child_process";
+import { chromeProfile, dropProfile, dropOnExit } from "./chrome-profile.mjs";
 
 function openSocket(url) {
   if (typeof WebSocket === "function") return new WebSocket(url);
@@ -105,19 +106,22 @@ function expr(fn, args) {
 
 export function launchChrome(executablePath) {
   return new Promise((resolve, reject) => {
+    const dir = chromeProfile();   /* CHROMETMP1 · own profile, removed when this Chrome exits */
     const proc = spawn(executablePath, [
       "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
-      "--remote-debugging-port=0", "--remote-allow-origins=*",
+      "--remote-debugging-port=0", "--remote-allow-origins=*", "--user-data-dir=" + dir,
       "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
       "--disable-gpu-sandbox", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
       "about:blank"
     ], { stdio: ["ignore", "pipe", "pipe"] });
+    dropOnExit(proc, dir);
+    proc.on("error", () => dropProfile(dir));
     let buf = "";
     const timer = setTimeout(() => { proc.kill("SIGKILL"); reject(new Error("chrome did not open a devtools port")); }, 20000);
     const on = (chunk) => {
       buf += chunk.toString();
       const m = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
-      if (m) { clearTimeout(timer); resolve({ proc, port: Number(m[1]), async close() { proc.kill("SIGKILL"); } }); }
+      if (m) { clearTimeout(timer); resolve({ proc, port: Number(m[1]), dir, async close() { if (proc.exitCode === null && proc.signalCode === null) { const gone = new Promise((r) => proc.once("exit", r)); proc.kill("SIGKILL"); await gone; } dropProfile(dir); } }); }
     };
     proc.stdout.on("data", on);
     proc.stderr.on("data", on);
