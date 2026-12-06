@@ -128,23 +128,28 @@ test("Acer wall spec report lists asset dimensions and does not resize them", { 
     assert.deepEqual(b, { x, y, w, h }, name + " " + JSON.stringify(b));
   };
   slot("header", 48, 48, 1824, 96);
-  slot("window", 48, 168, 900, 864);
-  slot("ainsley", 972, 168, 438, 420);
-  slot("hayes", 1434, 168, 438, 420);
-  slot("harris", 972, 612, 438, 420);
-  slot("dad", 1434, 612, 438, 420);
+  /* WALLDECK1 r2 slots (Atlas ruling 3, Dec 5; Alfred signs off in the gate): the 1920x1080 cinema scene is the
+     backdrop, so the 900x864 window art stays loaded at 1:1 (DECHUB1 reads it) but paints no box; the four person
+     strips are 438 wide on column 10-12 (x1434), 110 tall on a 24px rhythm from y168 to y680, the left card's height. */
+  slot("scene", 0, 0, 1920, 1080);
+  slot("window", 0, 0, 0, 0);
+  slot("ainsley", 1434, 168, 438, 110);
+  slot("hayes", 1434, 302, 438, 110);
+  slot("harris", 1434, 436, 438, 110);
+  slot("dad", 1434, 570, 438, 110);
+  for (const pl of layout.plates) { assert.ok(pl.n >= 1, "strip text " + JSON.stringify(pl)); assert.ok(pl.inset >= 16, "strip text inset " + JSON.stringify(pl)); }
   assert.equal(layout.tiles.filter((t) => t.x >= 0).length, 4, JSON.stringify(layout.tiles));
   assert.equal(layout.windowImg.naturalW, 900);
   assert.equal(layout.windowImg.naturalH, 864);
-  assert.equal(layout.windowImg.cssW, 900);
-  assert.equal(layout.windowImg.cssH, 864);
+  assert.equal(layout.windowImg.cssW, 0, "window art paints no box on the deck");
+  assert.equal(layout.windowImg.cssH, 0, "window art paints no box on the deck");
   assert.match(layout.kidArt, /kidtile-ainsley-438x420\.webp/);
   /* Atlas 2b (Dec 3): the probe is date-pinned to Dec 4 and accepts the dated December dad tile. */
   assert.match(layout.dadArt, /month-theme\/december\/hub\/kidtile-dad-438x420\.webp/);
   assert.deepEqual(report.pendingArt, []);
   /* The event band is 140px and sits on the tile's bottom border. */
-  assert.equal(layout.dadStage.h, 140);
-  assert.equal(layout.dadStage.gap, 2);
+  /* WALLDECK1 r2: the dad event band does not paint inside the 110px strip; its next-up line is the strip text checked above. */
+  assert.equal(layout.dadStage.h, 0, "dad band hidden in the strip " + JSON.stringify(layout.dadStage));
   assert.ok(sha256.some((line) => line.startsWith("sha256:b02d87273eaf09ecd755a27d8ccd9e0986a7bdd0bc25b73b5839f4952f2c8105".slice(7) + "  month-theme/hub/kidtile-dad.webp")));
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "month-theme/month-overlay.js"), "utf8"), /40x40|leaf-[^"']*-40/);
   assert.deepEqual(report.offSpecAssets, []);

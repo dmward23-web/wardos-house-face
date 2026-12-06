@@ -17,7 +17,7 @@ function load() {
 const data = browser ? load() : null;
 const SKIP = browser ? {} : { skip: "SKIP no playwright (QA_NO_BROWSER)" };
 
-test("r61 hub strip rows hit the strip and chips are 64px at 24px type", SKIP, () => {
+test("r61 hub strip rows hit the strip at 24px type; the wall deck shows no view-switch chips or mode label (WALLDECK1 r2)", SKIP, () => {
   const hub = data.hub;
   assert.ok(hub.rows.length >= 1, "no strip rows " + JSON.stringify(hub.strip));
   assert.equal(hub.overlap, false, "strip overlaps Music " + JSON.stringify({ strip: hub.strip, music: hub.music }));
@@ -26,14 +26,14 @@ test("r61 hub strip rows hit the strip and chips are 64px at 24px type", SKIP, (
     assert.equal(row.inMusic, false, "row under Music " + JSON.stringify(row));
     assert.ok(row.b <= 1032 && row.top >= 48, JSON.stringify(row));
   }
-  assert.ok(hub.hdr && hub.hdr.fs >= 24 && hub.hdr.h >= 24, "header " + JSON.stringify(hub.hdr));
-  const wanted = ["Day", "Rail", "Who"];
-  for (const name of wanted) assert.ok(hub.chips.some((c) => c.t === name), name + " " + JSON.stringify(hub.chips));
-  for (const chip of hub.chips) {
-    assert.ok(chip.w >= 64 && chip.h >= 64, JSON.stringify(chip));
-    assert.ok(chip.fs >= 24, JSON.stringify(chip));
-  }
-  for (const gap of hub.gaps) assert.ok(gap >= 16, "chip gap " + gap);
+  /* WALLDECK1 r2 · Atlas ruling 1 (Dec 5): "The paired fixture still shows Day, Rail, Who, Peek, Radar, List… Show real Next Up
+     items with times." The wall deck card is Next Up only: the mode label and the switch chips render nowhere on the stage
+     (swipe still cycles views). Replaces the r61 chip-size asserts at the same strictness: every row's text is 24 px or more. */
+  assert.ok(!hub.hdr || hub.hdr.h === 0, "mode label shows " + JSON.stringify(hub.hdr));
+  assert.ok(hub.chips.length >= 3, "chips still in the DOM for swipe " + JSON.stringify(hub.chips));
+  assert.deepEqual(hub.chips.filter((c) => c.shown), [], "switch chips show " + JSON.stringify(hub.chips));
+  assert.deepEqual(hub.switchWords, [], "switch words on the stage");
+  for (const row of hub.rows) assert.ok(row.minFs >= 24, "row type " + JSON.stringify(row));
 });
 
 test("r61 offline lights use the big card and a tap says so without a command", SKIP, () => {

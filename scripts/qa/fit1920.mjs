@@ -39,10 +39,17 @@ export function assertFits(m, wall, label) {
   assert.deepEqual(clipped, [], label + ": no clipped words (absolute) " + JSON.stringify(clipped));
   assert.equal(m.leaves.length, HUB_LEAVES, `${label}: the canvas carries exactly ${HUB_LEAVES} words on the fixed offline fixture (${m.leaves.length})`);
   assert.equal(wall.leaves.length, HUB_LEAVES, `wall: exactly ${HUB_LEAVES} words (${wall.leaves.length})`);
+  /* WALLDECK1 r2: the count fell 30 -> 23 because the rulings removed words (layout switch chips, the big camera deck, header chips);
+     the exact word list is pinned too, so a swapped or lost word is red even when the count holds (stricter than the count alone). */
+  assert.deepEqual(wall.leaves.map((l) => l.t).sort(), [...HUB_WORDS].sort(), "wall: exactly the pinned hub words");
+  assert.deepEqual(m.leaves.map((l) => l.t).sort(), [...HUB_WORDS].sort(), label + ": exactly the pinned hub words");
   /* Legibility floor: 14 px at the 1920 wall (scale 1). Phone text size is ruled out by the Nov 9 2026 single-1920 lock
      (purchased-hardware-lock.md, LOCKED IMAGE / LAYOUT SPEC: one 1920x1080 canvas, no phone variants); at 440 the canvas is
      drawn at about 0.23x, so phone text is small by design and is not floored here. */
   for (const l of wall.leaves) assert.ok(l.fs >= 14, `wall: "${l.t}" is ${l.fs}px, under the 14px floor at 1920`);
 }
-/* Fixed expected word count for sheet-index.html?pfOffline=1&spook=0&now=2026-12-04T07:30 (measured Dec 3 2026 on 0007 v2). */
-export const HUB_LEAVES = 30;
+/* Fixed expected word count for sheet-index.html?pfOffline=1&spook=0&now=2026-12-04T07:30 (measured Dec 3 2026 on 0007 v2: 30).
+   WALLDECK1 r2 (Dec 5 2026, Atlas rulings 1-3 + Dan 4:55 PM "The big ass Cameras can go away now with the camera tile"): 23, with the words pinned. */
+export const HUB_WORDS = Object.freeze(["Calendar is taking a break", "Music offline", "Speaker", "Today", "Month", "Lights", "Cameras", "Chores", "Groceries",
+  "Weekend", "Trips", "Ainsley", "Hayes", "Harris", "Dad", "Fri \u00b7 7:30 AM", "The Wards", "Outdoor", "\u2014\u00b0", "offline", "Indoor", "\u2014\u00b0", "offline"]);
+export const HUB_LEAVES = 23;

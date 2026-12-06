@@ -1190,8 +1190,8 @@
       chip.style.setProperty("min-height", "64px", "important");
       chip.style.setProperty("height", "64px", "important");
     });
-    var old = canvas.querySelector(".lb-more");
-    if (old) old.remove();
+    /* WALLDECK1 · the cue is appended to the canvas's parent, so a stale "+N more" from an earlier fit must be cleared there too. */
+    [].forEach.call((canvas.parentElement || host).querySelectorAll(".lb-more"), function (c) { c.remove(); });
     var rows = [].slice.call(canvas.querySelectorAll(".lb-day-stop, .lb-list-row, .lb-day-tchip, .lb-day-part, .lb-day-tmr"));
     rows.forEach(function (row) { row.style.removeProperty("display"); });
     /* COVER1 · the +N cue sits in the bottom band. Rows stop above it so the cue
@@ -1300,8 +1300,10 @@
     /* AUDIT1 · hero names its day when the next item is not today ("Next up · Wed" / "Wed") */
     var notToday = !strip._stale && strip._dayIso && clock && strip._dayIso !== clock.iso;
     var isTodayEv = !strip._stale && strip._dayIso && clock && strip._dayIso === clock.iso;
-    if (label) label.textContent = notToday ? ("Next up · " + strip._dow) : (isTodayEv ? "Next up · Today" : "");
-    if (badge) badge.textContent = notToday ? strip._dow : (isTodayEv ? "Today" : "");
+    /* WALLDECK1 r2 · DAYBLANK1 on the wall deck: the Day card keeps a stop (the time) instead of the word Today, so a today item reads "Next up" with no day badge. */
+    var wdDeck = document.documentElement.classList.contains("wd1");
+    if (label) label.textContent = notToday ? ("Next up · " + strip._dow) : (isTodayEv ? (wdDeck ? "Next up" : "Next up · Today") : "");
+    if (badge) badge.textContent = notToday ? strip._dow : (isTodayEv && !wdDeck ? "Today" : "");
     if (todaySub) todaySub.textContent = clock.short + " · " + clock.daypart;
 
     var hotEv = document.querySelector("[data-live='hot-pill-event']");

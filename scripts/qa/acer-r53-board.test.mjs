@@ -16,7 +16,7 @@ test("r53b the unpaired banner is one plain line and the board scales with the v
   const css = read("hub-compose.css");
   const stage = read("wardos-stage.js");
   const feed = read("private-feed.js");
-  assert.match(html, /id="wardos-pair-banner"[^>]*>This screen isn't paired with the house yet</);
+  assert.match(html, /id="wardos-pair-banner"[^>]*>Setting up this screen</);
   assert.doesNotMatch(html, /id="wardos-pair-banner"[^>]*href=/);
   assert.match(css, /html\[data-pair-banner="1"\] #wardos-pair-banner \{ display: block; \}/);
   assert.match(css, /pointer-events: none/);
@@ -57,7 +57,11 @@ test("r53b3 resting cameras stay in a row and an empty roster chip is hidden", (
   assert.match(face, /grid-template-columns:repeat\(3, minmax\(80px, 1fr\)\) !important/);
   assert.doesNotMatch(face, /flex-direction:column !important/);
   assert.match(sheet, /grid-template-columns: repeat\(3, minmax\(80px, 1fr\)\) !important/);
-  assert.match(read("scripts/qa/acer_r53_board.py"), /same top/);
+  /* WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas): the resting row is retired on home; the proof must red on any camera box and prove the dock Cameras tile. */
+  const proof = read("scripts/qa/acer_r53_board.py");
+  assert.match(proof, /a camera box still renders on home/);
+  assert.match(proof, /t\["href"\] == "sheet-google-home\.html"/);
+  assert.match(proof, /assert t\["hit"\] and not t\["overlap"\]/);
 });
 
 const browser = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";

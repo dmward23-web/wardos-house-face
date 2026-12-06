@@ -109,7 +109,7 @@ with sync_playwright() as p:
       return t.textContent.indexOf('Music') >= 0 && t.textContent.indexOf('offline') >= 0 && s.display !== 'none' && s.visibility !== 'hidden';
     }""", timeout=8000)
     bare = banner_state(page)
-    assert bare["shown"] and "isn't paired" in bare["text"], bare
+    assert bare["shown"] and bare["text"].strip() == "Setting up this screen", bare  # WALLDECK1 r2: calmer copy (Atlas ruling 2, Alfred rules)
     body = visible_text(page)
     assert "Calendar unavailable" not in body, body[:500]
     assert OFFLINE not in body, "offline line still visible while unpaired"
@@ -174,19 +174,29 @@ with sync_playwright() as p:
     assert card["tx"] >= 48 and card["ty"] >= 48 and card["tright"] <= 1872 and card["tbottom"] <= 1032, card
     assert card["tx"] > card["hx"] + 8, card
     assert card["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), card
+    # Dan Dec 5 4:55 PM (via Atlas): "The big ass Cameras can go away now with the camera tile."
+    # The resting-camera row is retired on home: no camera box may render, and the dock's Cameras
+    # tile must be on screen, tappable at its centre, clear of the offline line, and open the camera page.
     cams = page.evaluate("""() => {
       const line = document.getElementById('hub-offline-line').getBoundingClientRect();
-      return Array.from(document.querySelectorAll('#hub-cam-deck .hub-cam')).map(el => {
-        const r = el.getBoundingClientRect();
-        const overlap = !(r.right <= line.left || line.right <= r.left || r.bottom <= line.top || line.bottom <= r.top);
-        return { x: r.x, y: r.y, w: r.width, h: r.height, overlap };
-      });
+      const boxes = Array.from(document.querySelectorAll('#hub-cam-deck, #hub-cam-deck .hub-cam, .hub-cam, [data-cam], .cam-tile')).filter(el => {
+        const s = getComputedStyle(el), r = el.getBoundingClientRect();
+        return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < 1920 && r.top < 1080;
+      }).map(el => el.id || el.className);
+      const a = Array.from(document.querySelectorAll('nav.hub-launch > a')).find(x => (x.textContent || '').trim() === 'Cameras');
+      if (!a) return { boxes, tile: null };
+      const r = a.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const overlap = !(r.right <= line.left || line.right <= r.left || r.bottom <= line.top || line.bottom <= r.top);
+      return { boxes, tile: { x: r.x, y: r.y, w: r.width, h: r.height, href: a.getAttribute('href'),
+        hit: !!(hit && hit.closest && hit.closest('nav.hub-launch > a') === a), overlap } };
     }""")
-    assert len(cams) == 3, cams
-    assert max(c["y"] for c in cams) - min(c["y"] for c in cams) <= 1, cams  # same top
-    lefts = sorted(c["x"] for c in cams)
-    assert lefts[1] - lefts[0] > 40 and lefts[2] - lefts[1] > 40, cams
-    assert not any(c["overlap"] for c in cams), cams
+    assert cams["boxes"] == [], ("a camera box still renders on home", cams)
+    t = cams["tile"]
+    assert t is not None, cams
+    assert t["href"] == "sheet-google-home.html", cams
+    assert t["w"] >= 64 and t["h"] >= 64 and t["x"] >= 48 and t["y"] >= 48 and t["x"] + t["w"] <= 1872 and t["y"] + t["h"] <= 1032, cams
+    assert t["hit"] and not t["overlap"], cams
     page.screenshot(path=str(OUT / "paired-offline-1920.png"))
     ctx.close()
 

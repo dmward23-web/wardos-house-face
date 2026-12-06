@@ -684,6 +684,8 @@
       el.removeAttribute("data-rest-why");
       if (pill) { pill.removeAttribute("hidden"); pill.removeAttribute("aria-hidden"); }
       if (rest) rest.style.display = "none";
+      /* WALLDECK1 r2e: a tile that leaves rest stops announcing "resting" at once (the next paint may add its status) */
+      if (was) el.setAttribute("aria-label", ((el._hubIdentity && el._hubIdentity.name) || slotLabel) + " camera");
       if (was) hubUnrestIdentity(el);
     }
   }

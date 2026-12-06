@@ -16,7 +16,9 @@
     lut: DIR + "wardos-xmas.cube",
     palette: DIR + "palette.json",
     glass: DIR + "glass-card-9slice-192.png",
-    paneMask: DIR + "window-pane-alpha-1920x1080.png"
+    paneMask: DIR + "window-pane-alpha-1920x1080.png",
+    /* WALLDECK1 (Dec 5 2026): hub deck encode of the loop (wall only), mounted by wardos-deck.js; pinned in pins.js */
+    loopWall: DIR + "xmas-hero-loop-1920x1080-25s-wall.mp4"
   };
   /* PANEMASK1 (Atlas Nov 23 10:26 + Prism P2-5): the window glass is Prism's pane alpha, art/cinema/xmas-2026/window-pane-alpha-1920x1080.png
      (1920x1080 8-bit L, white = glass; mullions, transom, muntins and the garland over the lower-right pane are black; sha pinned in pins.js).

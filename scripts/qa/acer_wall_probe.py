@@ -58,13 +58,21 @@ PROBE = """() => {
   return {
     panel: { w: Math.round(pr.width), h: Math.round(pr.height), pad: cs.paddingTop, colGap: cs.columnGap, cols: cs.gridTemplateColumns },
     scroll: document.documentElement.scrollHeight,
-    tiles, slots: { header: box('header.hdr'), window: box('.hub-window'), ainsley: box('.tile.ainsley'), hayes: box('.tile.hayes'), harris: box('.tile.harris'), dad: box('.tile.dan') },
+    tiles, slots: { header: box('header.hdr'), window: box('.hub-window'), scene: box('#wd1-bg'), ainsley: box('.tile.ainsley'), hayes: box('.tile.hayes'), harris: box('.tile.harris'), dad: box('.tile.dan') },
     smallText, safe: safe.slice(0, 30), smallHit: smallHit.slice(0, 40), bg,
     icon: { w: minW, h: minH, n: launch.length, allHit: launch.every(l => l.hit), launch },
     windowImg: (() => { const img = document.querySelector('.hub-window img'); if (!img) return null; const r = img.getBoundingClientRect();
       return { src: img.getAttribute('src'), naturalW: img.naturalWidth, naturalH: img.naturalHeight, cssW: Math.round(r.width), cssH: Math.round(r.height) }; })(),
     kidArt: getComputedStyle(document.querySelector('.tile.ainsley')).backgroundImage,
     dadArt: getComputedStyle(document.querySelector('.tile.dan')).backgroundImage,
+    /* WALLDECK1 r2: every visible text box inside a person strip stays inside that strip with a 16px inset. */
+    plates: ['ainsley', 'hayes', 'harris', 'dan'].map(k => { const t = document.querySelector('.tile.' + k); if (!t) return { k, n: 0, inset: -999 };
+      const a = t.getBoundingClientRect(); let n = 0, inset = 999;
+      for (const e of t.querySelectorAll('*')) { const c = getComputedStyle(e), r = e.getBoundingClientRect();
+        if (c.display === 'none' || c.visibility === 'hidden' || r.width < 1 || r.height < 1) continue;
+        if (![...e.childNodes].some(x => x.nodeType === 3 && x.textContent.trim())) continue;
+        n++; inset = Math.min(inset, Math.round(Math.min(r.left - a.left, a.right - r.right, r.top - a.top, a.bottom - r.bottom))); }
+      return { k, n, inset }; }),
     dadStage: (() => { const tile = document.querySelector('.tile.dan'), stage = document.querySelector('.tile.dan [data-dad-stage]');
       if (!tile || !stage) return null; const t = tile.getBoundingClientRect(), s = stage.getBoundingClientRect();
       return { h: Math.round(s.height), gap: Math.round(t.bottom - s.bottom) }; })()

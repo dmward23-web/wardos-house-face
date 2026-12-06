@@ -79,12 +79,20 @@ with sync_playwright() as p:
         launch: box(document.querySelector(".hub-launch"))
       };
     }"""))
-    page.evaluate("""() => { const deck = document.getElementById("hub-cam-deck"); if (deck) deck.hidden = false; }""")
+    # WALLDECK1 r2 (Dan 4:55 PM CT Dec 5 2026): no camera box on the wall; cameras open only from the dock's Cameras tile.
+    # Same 300 ms tap-to-request bar, now on that tile; a visible camera box is its own failure.
     cam_box = page.evaluate("""() => {
-      const a = document.querySelector("a.hub-cam");
+      const shown = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.display !== "none" && c.visibility !== "hidden" && r.width > 0 && r.height > 0; };
+      const boxes = Array.from(document.querySelectorAll("#hub-cam-deck, a.hub-cam, img.hub-cam-media")).filter(shown).length;
+      const a = Array.from(document.querySelectorAll("nav.hub-launch > a")).find((x) => /sheet-google-home\\.html/.test(x.getAttribute("href") || "") && /Cameras/.test(x.textContent));
+      if (!a) return { boxes: boxes, tile: false };
       const r = a.getBoundingClientRect();
-      return { cx: r.left + r.width / 2, cy: r.top + Math.min(24, r.height / 2) };
+      return { boxes: boxes, tile: true, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
     }""")
+    out["camBoxes"] = cam_box["boxes"]
+    out["camTile"] = cam_box["tile"]
+    if not cam_box["tile"]:
+        raise SystemExit("no Cameras tile to sheet-google-home.html in the dock")
     t_cam = time.perf_counter()
     with page.expect_request("**/sheet-google-home.html", timeout=8000):
         page.mouse.click(cam_box["cx"], cam_box["cy"], delay=0)

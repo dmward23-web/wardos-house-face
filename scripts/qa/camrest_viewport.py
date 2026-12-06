@@ -40,6 +40,8 @@ per = {}
 def send(self, code, body=b"", ctype="application/json"):
     self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(body)))
     self.send_header("Connection", "close"); self.end_headers(); self.wfile.write(body)
+release = threading.Event()
+if os.environ.get("CAMREST_HOLD_OFF") == "1": release.set()   # WALLDECK1 r2e red control: no hold, held_at_snap must go false
 class Q(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -48,7 +50,12 @@ class Q(SimpleHTTPRequestHandler):
         if m:
             with lock:
                 hits["still"] += 1; per[m.group(1)] = per.get(m.group(1), 0) + 1; n = per[m.group(1)]
-            if scenario == "slow": time.sleep(4)   # under PrivateFeed's 6s timeout
+            if scenario == "slow":
+                # WALLDECK1 r2e: hold each still until the in-flight snapshot is taken (cap 5.5 s, under PrivateFeed's 6 s timeout),
+                # so "in flight" is a fact of the run, not a race between page load and a fixed 4 s sleep
+                with lock: hits["slow_held"] = hits.get("slow_held", 0) + 1
+                if not release.wait(5.5):
+                    with lock: hits["slow_cap"] = hits.get("slow_cap", 0) + 1
             if n <= STILL_FAILS or (scenario == "onebad" and m.group(1) == "qa-b"): return send(self, 500, b"{}")
             with lock: hits["still_ok"] += 1
             return send(self, 200, JPEG, "image/jpeg")
@@ -71,7 +78,9 @@ port = srv.server_address[1]
 base = f"http://127.0.0.1:{port}"
 TILES = r"""() => { const names = %s; const deck = document.getElementById('hub-cam-deck');
   const vis = el => { for (let a = el; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden') return false; } return true; };
-  return { deckVisible: !!deck && vis(deck), tiles: [...document.querySelectorAll('#hub-cam-deck .hub-cam')].map(t => {
+  const shown = [...document.querySelectorAll('#hub-cam-deck, .hub-cam, img.hub-cam-media, .hub-cam-rest-pill')].filter(el => { const r = el.getBoundingClientRect(); return vis(el) && r.width > 2 && r.height > 2; }).length;
+  const bodyNames = names.filter(n => (document.body.innerText || '').includes(n)).length;
+  return { shown, bodyNames, deckVisible: !!deck && vis(deck), tiles: [...document.querySelectorAll('#hub-cam-deck .hub-cam')].map(t => {
     const img = t.querySelector('img.hub-cam-media'), pill = t.querySelector('.hub-cam-pill'), rp = t.querySelector('.hub-cam-rest-pill');
     const blob = t.outerHTML + ' ' + (t.getAttribute('aria-label') || '');
     return { visible: vis(t), resting: t.classList.contains('hub-cam-resting'), restPill: !!rp && vis(rp),
@@ -112,8 +121,36 @@ with sync_playwright() as pw:
         return route.fulfill(status=503, body="")
     pg.route("**/*", gate)
     pg.clock.install()
-    pg.goto(base + "/sheet-index.html?pfBase=" + base, wait_until="load", timeout=120000)
-    pg.wait_for_timeout(1500 if scenario == "slow" else 3000)
+    if scenario == "slow":
+        # WALLDECK1 r2f (Alfred r2e F1): record prism-face's own startup passes. A timer that prism-face.js arms while it runs
+        # (document.currentScript is its tag) is wrapped so each pass logs its delay and the page time it finished. The harness
+        # then releases the held stills only after the LAST pass (the largest delay) has really run, whatever the box load.
+        pg.add_init_script("""(() => { const st = window.setTimeout; window.__prismPasses = []; window.__prismT0 = null;
+          window.setTimeout = function (fn, ms, ...a) {
+            const cs = document.currentScript;
+            if (cs && cs.id === 'prism-face-js' && typeof fn === 'function') {
+              if (window.__prismT0 === null) window.__prismT0 = performance.now();
+              const d = +ms || 0, f = fn;
+              fn = function () { try { return f.apply(this, arguments); } finally { window.__prismPasses.push({ d: d, t: performance.now() }); } };
+            }
+            return st.call(this, fn, ms, ...a); }; })()""")
+    # WALLDECK1 r2e: the slow run snapshots while the held stills are still in flight, so it may not wait for the load event
+    pg.goto(base + "/sheet-index.html?pfBase=" + base, wait_until=("domcontentloaded" if scenario == "slow" else "load"), timeout=120000)
+    # WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas): home no longer shows the camera deck. The rest-logic contracts
+    # still run on the same house-nest code: CAMREST_FORCE_DECK=1 pins the hidden deck visible inline so its tiles
+    # can be measured. Without it this script measures the real home, where camrest2 requires zero visible boxes.
+    FORCE = os.environ.get("CAMREST_FORCE_DECK") == "1"
+    out["forced"] = FORCE
+    if FORCE:
+        pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); if (d) d.style.setProperty('display', 'grid', 'important'); }")
+    if scenario == "slow":
+        for _ in range(400):   # up to 20 s for the three still requests to reach the stub
+            with lock: n_held = hits.get("slow_held", 0)
+            if n_held >= 3: break
+            pg.wait_for_timeout(50)
+        pg.wait_for_timeout(300)
+    else:
+        pg.wait_for_timeout(3000)
     def tiles(): return pg.evaluate(TILES)
     if SHOT:
         pg.wait_for_timeout(1500)
@@ -135,7 +172,32 @@ with sync_playwright() as pw:
                 pg.clock.run_for(step); pg.wait_for_timeout(1500)
             out["t_after"] = tiles()
         elif scenario == "slow":
-            out["t_loading"] = out["t0"]; pg.wait_for_timeout(6000); out["t_loaded"] = tiles()
+            with lock: out["held_at_snap"] = hits.get("slow_held", 0) >= 3 and not release.is_set() and hits.get("slow_cap", 0) == 0 and hits["still_ok"] == 0
+            out["t_loading"] = out["t0"]
+            # WALLDECK1 r2f: release only after prism-face's LAST startup pass has run (measured in the page, not a fixed
+            # navigation-time sleep), plus 300 ms, so the deck still carries cams-resting when the stills land and the
+            # tile-level rest-layer rule (prism-face.css) is what must hide the pill, under any load
+            PASSES = "() => ({ t0: window.__prismT0, p: window.__prismPasses || [] })"
+            seen = None
+            for _ in range(300):   # up to 15 s
+                pp = pg.evaluate(PASSES)
+                if pp["t0"] is not None and pp["p"]:
+                    dmax = max(x["d"] for x in pp["p"])
+                    if dmax >= 2200: seen = pp; break
+                pg.wait_for_timeout(50)
+            out["prism_last_pass_seen"] = seen is not None
+            out["prism_passes"] = sorted(x["d"] for x in (seen or {"p": []})["p"])
+            pg.wait_for_timeout(300)
+            out["deck_rest_at_release"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")
+            with lock: out["released_before_cap"] = hits.get("slow_cap", 0) == 0 and hits["still_ok"] == 0
+            release.set()
+            pg.wait_for_load_state("load", timeout=120000); pg.wait_for_timeout(6000); out["t_loaded"] = tiles()
+            # WALLDECK1 r2f: the deck must still be flagged resting when the loaded snapshot is taken, or the CSS red is vacuous
+            out["deck_rest_at_loaded"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")
+            # WALLDECK1 r2e: a later prism-face pass (kids data ready) must read the loaded deck as live, not resting
+            pg.evaluate("() => document.dispatchEvent(new Event('house:kids-data-ready'))"); pg.wait_for_timeout(300)
+            out["deck_rest_after_ready"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")
+            out["t_ready"] = tiles()
         elif scenario in ("feed401", "feed503", "stateD"):
             pg.clock.run_for(20000); pg.wait_for_timeout(1500); out["t20"] = tiles()
         elif scenario == "motion":

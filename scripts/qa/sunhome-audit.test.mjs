@@ -615,9 +615,10 @@ test("wall board stays one 1920x1080 canvas at portrait and phone viewports", { 
     assert.ok(wall.pair === "none" || wall.pair === "missing", wall.pair);
     const shown = wall.tiles.filter((t) => t.h >= 1);
     assert.ok(shown.length >= 4, "roster tiles " + shown.length);
+    assert.equal(wall.kids.length, 3, "three kid strips");
     for (const k of wall.kids) {
       assert.equal(Math.round(k.w), 438);
-      assert.equal(Math.round(k.h), 420);
+      assert.equal(Math.round(k.h), 110, "WALLDECK1 r2 locked grid: each kid is a 438x110 strip on the right rail (was the 438x420 card)");
       assert.match(k.bg, /kidtile-/);
     }
     /* FIT1920PHONE · Atlas ruling Dec 3 2026 (Nov 9 lock): no phone hub layout. A phone gets the same 1920x1080 canvas, scaled. */
