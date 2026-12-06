@@ -245,3 +245,16 @@ html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .gri
 html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile .roster-plate:not(.roster-empty) :is(.roster-time, .roster-title) { color: #f3f5f8 !important; opacity: 1 !important; }
 html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #house-wx .status-note, html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #index-sensi-chip .status-note { opacity: 1 !important; }
 html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #house-wx, html.wd1.wd1.wd1.wd1.wd1.wd1:not(#wd1-off):not(#wd1-off) body .wardos-stage #index-sensi-chip { background-color: rgba(9, 13, 21, .42) !important; }
+/* WALLFIX1 #3 · Alfred 12:22 live-wall FAIL: in the PLAYING state the meta stack (kick + title + artist + device + bar) grew the
+   auto row to ~125 px and pushed the 64 px control row out of the 152 px card (clipped, untappable) with 20 px lines under G4.
+   The card keeps its 438x152 box at 48,704 (no move for the hub card above). The control row is reserved (64 px, always inside),
+   the meta row takes only what is left (48 px) and shows ONE 24 px line: the track title, ellipsized when long, over the bar.
+   Kick, artist and device lines (all 20 px) stay off the wall card; the full player page still shows them. */
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage .panel.panel > #hub-spotify-tile { grid-template-rows: minmax(0, 1fr) 64px !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-meta { min-height: 0 !important; max-height: 100% !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 6px !important; align-self: stretch !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-kick,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-artist,
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-dev { display: none !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-title { font-size: 24px !important; line-height: 28px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; flex: 0 0 auto !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-ctrls { grid-row: 2 !important; align-self: stretch !important; height: 64px !important; min-width: 0 !important; overflow: visible !important; }
+html.wd1.wd1.wd1.wd1.wd1.wd1.wd1 body .wardos-stage #hub-spotify-tile .sp-btn.sp-speaker { max-width: 160px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; flex: 0 1 auto !important; }

@@ -34,7 +34,7 @@
     var out = [];
     ["today", "upcoming", "school", "sports", "week", "appointments"].forEach(function (k) {
       var list = kid[k];
-      if (Array.isArray(list)) out = out.concat(list);
+      if (Array.isArray(list)) list.forEach(function (r) { out.push(k === "today" && r && typeof r === "object" ? { row: r, today: true } : r); });
     });
     if (kid.hottest && typeof kid.hottest === "object") out.push(kid.hottest);
     return out;
@@ -46,36 +46,82 @@
     return D.summarize(row, audience);
   }
 
-  function whenMs(row) {
-    var direct = Date.parse((row && (row.startIso || row.start)) || "");
-    if (isFinite(direct)) return direct;
-    var when = String((row && row.when) || "");
-    var t = when.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i);
-    if (!t || /\ball day\b/i.test(when)) return NaN;
-    if (/\b(mon|tue|wed|thu|fri|sat|sun)\b/i.test(when) && !/today/i.test(when)) return NaN;
-    var h = (+t[1]) % 12;
-    if (/pm/i.test(t[3])) h += 12;
-    var now = new Date(nowMs());
-    var day = "";
-    var off = "-06:00";
-    try {
-      day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-      var tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "shortOffset" }).format(now);
-      var m = tz.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-      if (m) off = m[1] + (m[2].length === 1 ? "0" : "") + m[2] + ":" + (m[3] || "00");
-    } catch (e) { return NaN; }
-    return Date.parse(day + "T" + (h < 10 ? "0" : "") + h + ":" + t[2] + ":00" + off);
+  /* WALLFIX1 #2 (Alfred 12:22) · a kid row counts from its ISO start and stays on until its ISO end (the refresh stamps startIso /
+     endIso on every kids-week row). The glass law reads `when` down to the clock ('Sun · 12:05' arrives as '12:05'), so a row with no
+     ISO is read only from the kid's own `today` list: today's Chicago date, am/pm from Dad's calendar rows at that clock (cal-live,
+     same day), else 12 and 1-6 read pm, 7-11 read am. With no end known it stays on for an hour after its start. */
+  var HOLD_NO_END = 60 * 60000, GRACE_NO_END = 10 * 60000;
+  function chicagoParts(ms) {
+    var day = "", off = "-06:00";
+    var d = new Date(ms);
+    day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    var tz = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "shortOffset" }).format(d);
+    var m = tz.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (m) off = m[1] + (m[2].length === 1 ? "0" : "") + m[2] + ":" + (m[3] || "00");
+    return { day: day, off: off };
   }
+  function calRowsOn(day) {
+    var H = global.HouseBoardStrip && HouseBoardStrip._h;
+    var cal = H && typeof H.lastCal === "function" ? H.lastCal() : null;
+    var list = (cal && (cal.upcomingLeaves || cal.events)) || [];
+    return list.filter(function (e) {
+      if (!e || e.allDay) return false;
+      var st = Date.parse(e.startIso || e.start || "");
+      if (!isFinite(st)) return false;
+      try { return chicagoParts(st).day === day; } catch (x) { return false; }
+    });
+  }
+  function clockOf(ms) {
+    try {
+      var t = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(ms));
+      return t.replace(/\s*[AP]M$/i, "");
+    } catch (e) { return ""; }
+  }
+  function span(item) {
+    var row = item && item.row ? item.row : item;
+    if (!row) return null;
+    var st = Date.parse(row.startIso || row.start || "");
+    if (isFinite(st)) {
+      var en = Date.parse(row.endIso || row.end || "");
+      return { start: st, end: isFinite(en) && en > st ? en : st + GRACE_NO_END, row: row };
+    }
+    if (!item.row || !item.today) return null;
+    var when = String(row.when || row.time || "");
+    if (/\ball day\b/i.test(when)) return null;
+    var t = when.match(/(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?/i);
+    if (!t) return null;
+    var p;
+    try { p = chicagoParts(nowMs()); } catch (e) { return null; }
+    var h12 = (+t[1]) % 12, hit = null;
+    if (!t[3]) {
+      var clock = (+t[1]) + ":" + t[2];
+      calRowsOn(p.day).forEach(function (e) {
+        var es = Date.parse(e.startIso || e.start);
+        if (!hit && clockOf(es) === clock) {
+          var ee = Date.parse(e.endIso || e.end || "");
+          hit = { start: es, end: isFinite(ee) && ee > es ? ee : es + HOLD_NO_END };
+        }
+      });
+      if (hit) return { start: hit.start, end: hit.end, row: row };
+    }
+    var pm = t[3] ? /p/i.test(t[3]) : (h12 === 0 || h12 <= 6);
+    var hh = h12 + (pm ? 12 : 0);
+    var ms = Date.parse(p.day + "T" + (hh < 10 ? "0" : "") + hh + ":" + t[2] + ":00" + p.off);
+    return isFinite(ms) ? { start: ms, end: ms + HOLD_NO_END, row: row } : null;
+  }
+  function whenMs(row) { var s = span(row); return s ? s.start : NaN; }
   function soonest(kid, audience, leaveOnly) {
     var best = null;
     var now = nowMs();
-    rowsOf(kid).forEach(function (row) {
+    rowsOf(kid).forEach(function (item) {
+      var sp = span(item);
+      var row = item && item.row ? item.row : item;
       var view = viewOf(row, audience);
       if (!view || !view.title) return;
       if (/nothing next|nothing else/i.test(view.title)) return;
       if (leaveOnly && !LEAVE[view.title]) return;
-      var ms = whenMs(row);
-      if (!isFinite(ms) || ms < now - 10 * 60000) return;
+      if (!sp || !(sp.end > now)) return;   /* WALLFIX1 #2 · on until it ends, not until it starts */
+      var ms = sp.start;
       if (!view.time) {
         var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
         if (clock) view = { title: view.title, time: clock[1] };
@@ -163,7 +209,8 @@
     if (week && week.kids) {
       Object.keys(NAMES).forEach(function (id) {
         var kid = week.kids[id];
-        rowsOf(kid).forEach(function (row) {
+        rowsOf(kid).forEach(function (item) {
+          var row = item && item.row ? item.row : item;
           var view = viewOf(row, "shared");
           if (!view || !LEAVE[view.title]) return;
           var ms = Date.parse(row.startIso || row.start || "");

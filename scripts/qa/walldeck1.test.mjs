@@ -64,6 +64,8 @@ const HIDES = [
     " .kf-face > .kf-kicker", " .kf-face > .kf-loud", " .kf-face > .kf-title", " .kf-rows > .kf-row ~ .kf-row"].map((t) => [q + t, "locked 438x110 strip: name + one next-up line"])),
   /* WALLDECK1 r2 · H1P2D3: a kid strip whose live face HAS a row drops its empty-plate stand-in (never Dad's live plate). */
   ["a.tile.tile.kid-flip:has(> .kf-stage .kf-row) > .roster-plate.roster-empty:not([data-dad-stage])", "H1P2D3: empty plate yields to a live next-up row"],
+  /* WALLFIX1 · Alfred 12:22 #3: the playing Spotify card keeps the title + controls inside the 48px safe area at 64px touch; kicker, artist and device hide. */
+  ...[".sp-kick", ".sp-artist", ".sp-dev"].map((c) => ["#hub-spotify-tile " + c, "WALLFIX1 #3: playing card is title + controls only"]),
 ];
 test("the deck css hides only ruled nodes (exact list)", () => {
   const css = read("wardos-deck.css").replace(/\/\*[\s\S]*?\*\//g, "");

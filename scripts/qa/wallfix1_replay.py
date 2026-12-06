@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""WALLFIX1 · real-path replay. Serves a feeds dir (kids-week / cal-live / cal-months) through a loopback stand-in for
+/api/private, pins the wall clock with ?now=&freeze=1 and reports MASKED facts only: per page and time, how many hub
+roster plates read 'Nothing next', how many Day-layout stops are on, whether each cue (strings read from a private
+cue file, never printed) is on the glass, '12:00a' / midnight chips, and services-class hits in the painted text.
+
+  python3 scripts/qa/wallfix1_replay.py --feeds DIR --cues FILE --now ISO [--now ISO ...] [--pages a.html,b.html] --out FILE
+"""
+import argparse, json, threading
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fixture_clock import open_context, release_context, stop_httpd
+from pw_chrome import launch_kw
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+ap = argparse.ArgumentParser()
+ap.add_argument("--feeds", required=True)
+ap.add_argument("--cues", default="")
+ap.add_argument("--now", action="append", required=True)
+ap.add_argument("--pages", default="sheet-index.html,kid-hayes.html,kid-harris.html")
+ap.add_argument("--out", required=True)
+ap.add_argument("--settle", type=int, default=2500)
+ap.add_argument("--svc-law", default="", help="checker file for services on screen (default: scripts/qa/svc-indep-check.js, an independent counter that shares no code with house-face-law.js; a law file with HouseFaceLaw.isServices also works), the same checker on every glass")
+a = ap.parse_args()
+FEEDS = {}
+for n in ("kids-week", "cal-live", "cal-months"):
+    p = Path(a.feeds) / (n + ".json")
+    if p.is_file():
+        FEEDS["/api/private/%s.json" % n] = p.read_bytes()
+FEEDS["/api/private/private-names.json"] = b'{"school":[]}'
+CUES = json.loads(Path(a.cues).read_text()) if a.cues else []
+SVC = None
+law = Path(a.svc_law).read_text() if a.svc_law else (Path(__file__).resolve().parent / "svc-indep-check.js").read_text()   # r5 (Alfred 15:07 #4) · never the law under test
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *x):
+        pass
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path in FEEDS:
+            body = FEEDS[path]
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+        rel = path.lstrip("/") or "index.html"
+        f = (ROOT / rel).resolve()
+        if not str(f).startswith(str(ROOT)) or not f.is_file():
+            self.send_error(404); return
+        data = f.read_bytes()
+        kind = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml"}.get(f.suffix, "application/octet-stream")
+        self.send_response(200); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+
+PROBE = r"""([cues, lawSrc]) => {
+  /* r4b: the checker is a fixed law loaded in a sandbox (not the page's own law), so an old glass is counted with the new class */
+  const box = {}; try { new Function("window", "document", lawSrc)(box, undefined); } catch (e) { box.err = String(e); }
+  const CK = box.SvcIndep || box.HouseFaceLaw;   /* r5: the independent counter by default */
+  const vis = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0 && r.width > 0 && r.height > 0; };
+  const text = (document.body && document.body.innerText) || '';
+  const plates = [...document.querySelectorAll('.roster-plate')].filter(vis);
+  const empty = plates.filter((p) => /nothing next/i.test(p.textContent)).length;
+  const stops = [...document.querySelectorAll('.lb-day-stop')].filter(vis).length;
+  const svcRx = (CK && CK.SVC_SRC) ? (text.match(new RegExp('(?<![\\p{L}\\p{N}])(?:' + CK.SVC_SRC + ')(?![\\p{L}\\p{N}])', 'giu')) || []).length : 0;
+  /* r4: the folded class too (fullwidth, look-alike, soft-hyphen spellings), per painted line */
+  const svcFold = (CK && CK.isServices) ? text.split('\n').filter((l) => CK.isServices(l)).length : -1;
+  const svc = Math.max(svcRx, svcFold);
+  return { plates: plates.length, nothingNext: empty, dayStops: stops,
+    midnight: (text.match(/12:00\s?(?:a|A|AM|am)(?![a-z])/g) || []).length,
+    chipTimes: [...document.querySelectorAll('.lb-day-tchip strong, .lb-day-t')].filter(vis).map((e) => e.textContent.trim()).filter((t) => /^(?:\d{1,2}:\d{2}\s?[ap]?m?|Day|All day)$/i.test(t)),
+    svc: svc, checker: CK && CK.isServices ? (CK.kind || 'law') : 'missing', probeRows: (text.match(/Qzala school day|school early out|Qzv(?:day|gym|loc)/g) || []).length, cues: cues.map((c) => text.indexOf(c) >= 0),
+    /* r4: masked shape of each painted line that carries a cue word or a clock time (letters become x, digits kept) */
+    hero: (() => { const h = document.querySelector('[data-mount-consume-next]'); if (!h) return null; const q = (c) => { const e = h.querySelector(c); return e ? e.textContent.trim() : ''; };
+      return { when: q('.consume-hero-when'), countdown: q('.consume-countdown').replace(/[A-Za-z]{4,}/g, (w) => /^(?:NOW|LIVE|DONE)$/i.test(w) ? w : 'x'.repeat(w.length)), name: q('.consume-hero-name').replace(/\p{L}/gu, 'x'), empty: h.classList.contains('empty'), cue: cues.map((c) => h.textContent.indexOf(c) >= 0) }; })(),
+    cueWhere: cues.map((c) => [...document.querySelectorAll('body *')].filter((e) => vis(e) && e.children.length === 0 && e.textContent.indexOf(c) >= 0).map((e) => (e.parentElement && e.parentElement.className ? String(e.parentElement.className).split(' ')[0] + '>' : '') + (String(e.className || e.tagName).split(' ')[0])).slice(0, 6)),
+    times: [...new Set(text.match(/\b\d{1,2}:\d{2}\b/g) || [])].slice(0, 30) };
+}"""
+
+httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+threading.Thread(target=httpd.serve_forever, daemon=True).start()
+PORT = httpd.server_address[1]
+INIT = "localStorage.setItem('wardos-private-feed-token','wf1-fixture-key');"
+out = {}
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(**launch_kw(p, headless=True))
+        try:
+            for now in a.now:
+                for href in a.pages.split(","):
+                    ctx, page = open_context(browser, init=INIT, viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+                    try:
+                        page.goto("http://127.0.0.1:%d/%s?pfBase=http://127.0.0.1:%d&now=%s&freeze=1&spook=0" % (PORT, href, PORT, now), wait_until="load", timeout=15000)
+                        page.wait_for_timeout(a.settle)
+                        out.setdefault(now, {})[href] = page.evaluate(PROBE, [CUES, law])
+                    except Exception as e:
+                        out.setdefault(now, {})[href] = {"error": str(e)[:160]}
+                    finally:
+                        release_context(page, ctx)
+        finally:
+            browser.close()
+finally:
+    stop_httpd(httpd)
+Path(a.out).write_text(json.dumps(out, indent=1))
+print(json.dumps(out))

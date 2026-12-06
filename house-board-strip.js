@@ -169,6 +169,36 @@
     return parseMs(ev.start || ev.startDateTime || ev.dateTime);
   }
 
+  /* WALLFIX1 #1 · a timed row stays on until it ends; no usable end = start + the 10-minute grace layoutDay always gave */
+  function eventEndMs(ev) {
+    var st = eventStartMs(ev);
+    var en = ev ? (ev.endMs && Number.isFinite(ev.endMs) ? ev.endMs : parseMs(ev.end || ev.endIso || ev.endDateTime)) : NaN;
+    return Number.isFinite(en) && en > st ? en : st + 10 * 60000;
+  }
+  /* WALLFIX1 #4 · all-day is honoured whatever the row shape: allDay true, a date-only start, or a span from Chicago midnight
+     to a later Chicago midnight (24 h or more). An all-day row never prints a clock. */
+  function ctMidnight(ms) {
+    try {
+      var t = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Chicago", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+      return t === "00:00";
+    } catch (e) { return false; }
+  }
+  function isAllDayEv(ev) {
+    if (!ev) return false;
+    if (ev.allDay === true || ev.allDay === "true") return true;
+    var s = String(ev.start || ev.startIso || ev.startDateTime || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return true;
+    var st = parseMs(s), en = parseMs(ev.end || ev.endIso || "");
+    return !!(Number.isFinite(st) && Number.isFinite(en) && en - st >= 23 * 3600000 && ctMidnight(st) && ctMidnight(en));
+  }
+  function withAllDay(ev) {
+    if (!ev || ev.allDay === true || !isAllDayEv(ev)) return ev;
+    var o = {}; for (var k in ev) if (Object.prototype.hasOwnProperty.call(ev, k)) o[k] = ev[k];
+    o.allDay = true;
+    return o;
+  }
+  function timeLabel(ev, allText) { return isAllDayEv(ev) ? allText : shortTime(ev.start || ev.startIso); }
+
   /** Chicago calendar day for timed events; date-only for all-day (Z midnight = that UTC date). */
   function eventDayIso(ev) {
     if (!ev) return "";
@@ -225,7 +255,7 @@
   }
   function listEvents(cal) {
     var l = (cal && (cal.upcomingLeaves || cal.events)) || [];
-    return l.filter(function (e) {
+    return l.map(withAllDay).filter(function (e) {
       if (!e || SOFT_TITLE.test(String(e.summary || e.title || ""))) return false;
       if (!lawOk(e)) return false;
       var D = global.HouseEventDisplay;
@@ -278,7 +308,7 @@
         out.push(ev);
         continue;
       }
-      if (eventStartMs(ev) > nowMs) out.push(ev);
+      if (eventEndMs(ev) > nowMs) out.push(ev);   /* WALLFIX1 #1 · in progress stays on */
     }
     out.sort(function (a, b) {
       var ka = isKidActivity(a) ? 0 : (isNoiseEvent(a) ? 2 : 1);
@@ -1064,7 +1094,7 @@
       prep = '<div class="lb-day-prep">Before: ' + esc(prepList.map(dayTitle).join(" · ")) + "</div>";
     }
     return '<div class="lb-day-stop' + (isNext ? " is-next" : "") + '">' +
-      '<span class="lb-day-t">' + esc(ev.allDay ? "All day" : shortTime(ev.start)) + "</span>" +
+      '<span class="lb-day-t">' + esc(timeLabel(ev, "All day")) + "</span>" +
       '<span class="lb-day-what">' + esc(dayTitle(ev)) + "</span>" +
       '<div class="lb-day-tags">' + tags + "</div>" + prep + "</div>";
   }
@@ -1097,7 +1127,7 @@
     stops = stops.filter(function (s) {
       if (!s.ev || s.ev.allDay) return true;
       var ms = eventStartMs(s.ev);
-      return !ms || ms >= nowMs - 10 * 60000;
+      return !ms || eventEndMs(s.ev) > nowMs;   /* WALLFIX1 #1 · until it ends (no end: start + 10 min, as before) */
     });
     var nextSet = false;
     for (var j = 0; j < stops.length; j++) {
@@ -1144,7 +1174,7 @@
       var showT = capByClock(tItems, 6); /* TMRSORT1 */
       for (var t = 0; t < showT.length; t++) {
         var e2 = showT[t];
-        html += '<span class="lb-day-tchip"><strong>' + esc(e2.allDay ? "Day" : shortTime(e2.start)) + "</strong>" +
+        html += '<span class="lb-day-tchip"><strong>' + esc(timeLabel(e2, "Day")) + "</strong>" +
           esc(dayTitle(e2)) + "</span>";
       }
     }
@@ -1406,7 +1436,9 @@
       return global.__wardosFixture || null;
     } catch (e) { return null; }
   }
-  function loadCal(cb) {
+  var LAST_CAL = null;   /* WALLFIX1 #2 · the hub roster reads am/pm for a clock-only kid row from Dad's same-day rows */
+  function loadCal(cb0) {
+    var cb = function (e, d) { if (!e && d && typeof d === "object") LAST_CAL = d; cb0(e, d); };
     var fx = testCal();
     if (fx) { cb(null, fx.cal || fx); return; }
     var urls = [
@@ -1536,7 +1568,7 @@
         for (var w = 0; w < who.length; w++) {
           tags += '<span class="lb-day-tag" data-who="' + esc(who[w]) + '">' + esc(who[w]) + "</span>";
         }
-        html += '<div class="lb-wk-row"><span class="lb-wk-t">' + esc(e.allDay ? "All day" : shortTime(e.start)) +
+        html += '<div class="lb-wk-row"><span class="lb-wk-t">' + esc(timeLabel(e, "All day")) +
           '</span><span class="lb-wk-what">' + esc(dayTitle(e)) + '<span class="lb-day-tags">' + tags + "</span></span></div>";
       }
       html += "</div>";
@@ -1591,7 +1623,7 @@
     paintDan: paintDan,
     CAL_FRESH_MS: CAL_FRESH_MS,
     /* DADSEAT1 · read-only helpers for the Dad seat page */
-    _h: { loadCal: loadCal, listEvents: listEvents, eventStartMs: eventStartMs, eventDayIso: eventDayIso,
+    _h: { lastCal: function () { return LAST_CAL; }, eventEndMs: eventEndMs, isAllDayEv: isAllDayEv, loadCal: loadCal, listEvents: listEvents, eventStartMs: eventStartMs, eventDayIso: eventDayIso,
       whoNames: whoNames, dayTitle: dayTitle, shortTime: shortTime, isPrep: isPrep, addDaysIso: addDaysIso }
   };
 })(typeof window !== "undefined" ? window : globalThis);
