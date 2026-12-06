@@ -180,7 +180,9 @@ html body #hub-cam-deck.cams-resting .hub-cam-foot {
   min-height: 0 !important;
   max-height: 200px !important;
 }
-html body #hub-cam-deck.cams-resting .hub-cam-rest {
+/* WALLDECK1 r2e: the forced rest layer belongs only to a tile that is still resting; a tile whose still has loaded drops it at once,
+   even while the deck-level cams-resting class (set by prism-face.js on its startup timers) has not caught up */
+html body #hub-cam-deck.cams-resting .hub-cam.hub-cam-resting .hub-cam-rest {
   display: flex !important;
   align-items: center !important;
   height: 200px !important;

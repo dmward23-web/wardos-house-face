@@ -111,7 +111,7 @@ test("PAIRUI1 · source: readyWord has no Ready, the cam word keeps Camera resti
   assert.match(N, /restWord = why === "pair" \? "Needs pairing" : "Camera resting"/);
   assert.match(read("sheet-index.html"), /house-board-strip\.js\?v=WALLDECK1/);
   assert.match(read("sheet-index.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · kid pad hides when not connected */
-  assert.match(read("sheet-index.html"), /house-nest\.js\?v=CAMREST3"/); /* CAMREST3 · house-nest.js changed again */
+  assert.match(read("sheet-index.html"), /house-nest\.js\?v=WD1R2E"/); /* CAMREST3 · house-nest.js changed again; WALLDECK1 r2e · and again (unrest aria) */
   assert.match(read("kid-harris.html"), /house-lights\.js\?v=SUNHOME1"/); /* CAMREST5 · re-tokened; SUNHOME1 · again */
 });
 

@@ -52,6 +52,7 @@ const STALE = [
   ["house-lights.js", "CAMREST4"], /* CAMREST5 · house-lights.js changed again (kid pad CSS) */
   ["house-lights.js", "CAMREST5"], /* SUNHOME1 · hide an unconnected kid room card */
   ["house-nest.js", "CAMREST2"],
+  ["house-nest.js", "CAMREST3"], /* WALLDECK1 r2e · house-nest.js changed (unrest aria) */
   ["livinghouse/scene-packs.js", "H1P2D3"],
   /* HOTFIX1 · wg-glass.css drops the KIDZ1 plate lift; every page moves off COLDLOAD1 */
   ["wg-glass.css", "COLDLOAD1"],

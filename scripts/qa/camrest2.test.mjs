@@ -88,8 +88,15 @@ test("P2 · recovery: a private still that 5xxs twice then heals comes back on i
 test("P2 · the image shows only after it loads (rest while a slow still is in flight)", SKIP, async () => {
   const o = (await all())["slow"];
   assert.deepEqual(o.errors, []);
+  /* WALLDECK1 r2e: the stub holds every still until this snapshot, so the in-flight state is proven, not raced */
+  assert.equal(o.held_at_snap, true, "snapshot taken while all three stills were held " + J(o.hits));
   for (const t of o.t_loading.tiles) assert.ok(t.resting && !t.imgVisible, "in flight " + J(t));
+  assert.equal(o.deck_rest_at_release, true, "stills land while the deck is still flagged resting (exercises the tile-level rest rule)");
   for (const t of o.t_loaded.tiles) assert.ok(!t.resting && t.imgVisible && t.imgOk, "loaded " + J(t));
+  /* WALLDECK1 r2e: a loaded tile drops the rest pill and the "resting" announcement at once, and a later pass never re-rests the deck */
+  for (const t of o.t_loaded.tiles) assert.ok(!t.restPill && !/resting/i.test(t.aria), "loaded tile shows no rest pill, aria not resting " + J(t));
+  assert.equal(o.deck_rest_after_ready, false, "deck not flagged resting after a later prism pass");
+  for (const t of o.t_ready.tiles) assert.ok(!t.resting && !t.restPill && t.imgVisible && !/resting/i.test(t.aria), "after ready " + J(t));
 });
 
 test("P2 · one offline feed (calendar 503) does not rest the cameras", SKIP, async () => {
@@ -170,7 +177,7 @@ test("static · spec values in the CSS, outage word unchanged, no LOCKED · PAIR
   assert.ok(js.includes('"Camera resting"'));
   assert.ok(!js.includes("LOCKED · PAIR"));
   const g = read("sheet-google-home.html");
-  assert.ok(g.includes("tokens-hub-cams.css?v=CAMREST5") /* CAMREST4 · tokens-hub-cams.css changed (rest clip); CAMREST5 · cam label 14px */ && g.includes("house-nest.js?v=CAMREST3") /* CAMREST3 · house-nest.js changed again */ && /private-feed\.js\?v=(?:CAMREST2|HALLOWEEN1|HUBPAIR1|HUBPAIR1B|HUBPAIR1D|R53AR1|PFCHIP1)"/.test(g)) /* PFCHIP1 (0010) · private-feed.js changed (wall-scaled pairing chip) */; /* H1-CB: halloween1 changed private-feed.js and re-tokens it */
+  assert.ok(g.includes("tokens-hub-cams.css?v=CAMREST5") /* CAMREST4 · tokens-hub-cams.css changed (rest clip); CAMREST5 · cam label 14px */ && g.includes("house-nest.js?v=WD1R2E") /* CAMREST3 · house-nest.js changed again; WALLDECK1 r2e · and again (unrest aria) */ && /private-feed\.js\?v=(?:CAMREST2|HALLOWEEN1|HUBPAIR1|HUBPAIR1B|HUBPAIR1D|R53AR1|PFCHIP1)"/.test(g)) /* PFCHIP1 (0010) · private-feed.js changed (wall-scaled pairing chip) */; /* H1-CB: halloween1 changed private-feed.js and re-tokens it */
   /* sheet-index.html keeps its CAMREST1 busters in this commit: its inherited Atlas deep-link id trips PIIGUARD2 on any
      edit; the bump is a separate one-line change once that line is cleared. The page still loads these same files. */
   assert.ok(/tokens-hub-cams\.css\?v=CAMREST\d/.test(read("sheet-index.html")));

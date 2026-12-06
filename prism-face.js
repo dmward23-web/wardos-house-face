@@ -92,7 +92,9 @@
     if (deck) {
       var cams = deck.querySelectorAll(".hub-cam");
       var resting = cams.length > 0 && Array.prototype.every.call(cams, function (cam) {
-        return /rest|unavailable/i.test((cam.className || "") + " " + (cam.textContent || ""));
+        /* WALLDECK1 r2e: rest is read from the tile's class, not its text; the hidden "Camera resting" word stays in the DOM
+           after a still loads, so a text test kept a live deck flagged resting */
+        return /\brest/i.test(cam.className || "") || /unavailable/i.test(cam.textContent || "");
       });
       /* CANVASJS1: the hub and kid boards always sit on the 1920x1080 stage, so the resting-camera wall test reads the
          canvas, not the device window (an iPad or phone showed "Camera N · resting" rows the wall never shows). */
