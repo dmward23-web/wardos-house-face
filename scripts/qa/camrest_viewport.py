@@ -121,6 +121,19 @@ with sync_playwright() as pw:
         return route.fulfill(status=503, body="")
     pg.route("**/*", gate)
     pg.clock.install()
+    if scenario == "slow":
+        # WALLDECK1 r2f (Alfred r2e F1): record prism-face's own startup passes. A timer that prism-face.js arms while it runs
+        # (document.currentScript is its tag) is wrapped so each pass logs its delay and the page time it finished. The harness
+        # then releases the held stills only after the LAST pass (the largest delay) has really run, whatever the box load.
+        pg.add_init_script("""(() => { const st = window.setTimeout; window.__prismPasses = []; window.__prismT0 = null;
+          window.setTimeout = function (fn, ms, ...a) {
+            const cs = document.currentScript;
+            if (cs && cs.id === 'prism-face-js' && typeof fn === 'function') {
+              if (window.__prismT0 === null) window.__prismT0 = performance.now();
+              const d = +ms || 0, f = fn;
+              fn = function () { try { return f.apply(this, arguments); } finally { window.__prismPasses.push({ d: d, t: performance.now() }); } };
+            }
+            return st.call(this, fn, ms, ...a); }; })()""")
     # WALLDECK1 r2e: the slow run snapshots while the held stills are still in flight, so it may not wait for the load event
     pg.goto(base + "/sheet-index.html?pfBase=" + base, wait_until=("domcontentloaded" if scenario == "slow" else "load"), timeout=120000)
     # WALLDECK1 r2 (Dan Dec 5 4:55 PM via Atlas): home no longer shows the camera deck. The rest-logic contracts
@@ -161,12 +174,26 @@ with sync_playwright() as pw:
         elif scenario == "slow":
             with lock: out["held_at_snap"] = hits.get("slow_held", 0) >= 3 and not release.is_set() and hits.get("slow_cap", 0) == 0 and hits["still_ok"] == 0
             out["t_loading"] = out["t0"]
-            # WALLDECK1 r2e: release only after prism-face's last startup pass (2.2 s), so the deck still carries cams-resting
-            # when the stills land: the tile-level rest-layer rule is then what must hide the pill
-            pg.wait_for_timeout(max(0, 2600 - int(pg.evaluate("() => performance.now()"))))
+            # WALLDECK1 r2f: release only after prism-face's LAST startup pass has run (measured in the page, not a fixed
+            # navigation-time sleep), plus 300 ms, so the deck still carries cams-resting when the stills land and the
+            # tile-level rest-layer rule (prism-face.css) is what must hide the pill, under any load
+            PASSES = "() => ({ t0: window.__prismT0, p: window.__prismPasses || [] })"
+            seen = None
+            for _ in range(300):   # up to 15 s
+                pp = pg.evaluate(PASSES)
+                if pp["t0"] is not None and pp["p"]:
+                    dmax = max(x["d"] for x in pp["p"])
+                    if dmax >= 2200: seen = pp; break
+                pg.wait_for_timeout(50)
+            out["prism_last_pass_seen"] = seen is not None
+            out["prism_passes"] = sorted(x["d"] for x in (seen or {"p": []})["p"])
+            pg.wait_for_timeout(300)
             out["deck_rest_at_release"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")
+            with lock: out["released_before_cap"] = hits.get("slow_cap", 0) == 0 and hits["still_ok"] == 0
             release.set()
             pg.wait_for_load_state("load", timeout=120000); pg.wait_for_timeout(6000); out["t_loaded"] = tiles()
+            # WALLDECK1 r2f: the deck must still be flagged resting when the loaded snapshot is taken, or the CSS red is vacuous
+            out["deck_rest_at_loaded"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")
             # WALLDECK1 r2e: a later prism-face pass (kids data ready) must read the loaded deck as live, not resting
             pg.evaluate("() => document.dispatchEvent(new Event('house:kids-data-ready'))"); pg.wait_for_timeout(300)
             out["deck_rest_after_ready"] = pg.evaluate("() => { const d = document.getElementById('hub-cam-deck'); return !!d && d.classList.contains('cams-resting'); }")

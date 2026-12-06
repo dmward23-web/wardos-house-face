@@ -128,3 +128,16 @@ test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, 
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
     assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=FACESTRIP1"'), src + " in " + f);
 });
+/* WALLDECK1 r2f (Atlas Dec 6 8:12, finding) · prism-face.css/js changed in WALLDECK1 r2e with no ?v token, so a wall holding the
+   old copy could pair new house-nest.js with old prism-face. Every page that loads either asset loads it with ?v=WD1R2F, never bare. */
+test("H1-CB · WALLDECK1 r2f · every prism-face.css/js reference carries ?v=WD1R2F", () => {
+  const bare = [], tok = [];
+  for (const f of pages(ROOT)) {
+    const s = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f);
+    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === "?v=WD1R2F" ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
+  }
+  assert.deepEqual(bare, []);
+  assert.ok(tok.length >= 30, "prism-face references found: " + tok.length);
+  for (const f of ["sheet-index.html", "sheet-google-home.html", "kid-harris.html", "month.html"])
+    for (const a of ["prism-face.css", "prism-face.js"]) assert.ok(tok.some((x) => x.startsWith(f + " " + a + "?v=")), f + " " + a);
+});
