@@ -359,6 +359,29 @@
     if (/hayes|harris/.test(skels.join(""))) return true;
     return false;
   }
+  /* TILECUE1 r2 (Atlas APPT1 label ruling, Dec 6 2026) · the generator's marked neutral row reads "Ainsley · appt" on every
+     shared surface (hub Next/Day, Dad's board, Month, Today). Only Ainsley's own board keeps the plain "Appointment". */
+  var NEUTRAL_APPT = "Ainsley \u00b7 appt";
+  var NEUTRAL_TAIL = /^\d{1,2}(?::\d{2})?\s?(?:[ap]\.?m?\.?)?$/i;
+  function neutralText(t) {   /* the exact neutral label, optionally with a time tail (Month writes "<label> · 2:20p") */
+    t = String(t == null ? "" : t).replace(/\s+/g, " ").trim();
+    if (t === NEUTRAL_APPT) return t;
+    var pre = NEUTRAL_APPT + " \u00b7 ";
+    if (t.indexOf(pre) === 0 && NEUTRAL_TAIL.test(t.slice(pre.length))) return t;
+    return "";
+  }
+  function neutralAppt(ev) {
+    if (!ev || typeof ev !== "object") return "";
+    return neutralText(ev.summary || ev.title || ev.what || ev.label || ev.text || ev.l || "");
+  }
+  function ownAinsleyPage() {
+    try { return !!(global.location && /\/kid-ainsley(?:\.html)?$/.test(String(global.location.pathname || ""))); }
+    catch (eLoc) { return false; }
+  }
+  function apptLabel(ev) {
+    var n = neutralAppt(ev);
+    return n && !ownAinsleyPage() ? n : "Appointment";
+  }
   function titleBlob(ev) {
     if (!ev || typeof ev !== "object") return nfkc(textOf(ev));
     return nfkc([ev.summary, ev.title, ev.what, ev.label, ev.text, ev.l].map(textOf).filter(Boolean).join("\n"));
@@ -583,7 +606,11 @@
     var extra = false;
     function walk(v, key, seen) {
       if (extra || v == null) return;
-      if (typeof v === "string") { if (key && key.charAt(0) !== "_" && !skip[key]) extra = true; return; }
+      if (typeof v === "string") {
+        if (key === "dow" && /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/.test(v)) return;   /* TILECUE1 r3 · the law's own weekday tag, exact form only */
+        if (key && key.charAt(0) !== "_" && !skip[key]) extra = true;
+        return;
+      }
       if (typeof v !== "object") return;
       if (seen) { if (seen.has(v)) return; seen.add(v); }
       if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) walk(v[i], key, seen); return; }
@@ -612,10 +639,10 @@
         if (zwBoyTitle(ev)) return null;
         if (!wardosShow(ev)) return null;
         if (boyAnywhere(ev) && !/hayes|harris/i.test(titleBlob(ev))) return null;
-        title = "Appointment";
+        title = apptLabel(ev);
       } else {
         if (slot === "boy" || boyAnywhere(ev) || !wardosShow(ev)) return null;
-        title = "Appointment";
+        title = apptLabel(ev);
       }
     } else {
       if (lockedHide(ev, who)) return null;
@@ -640,6 +667,19 @@
       endIso: textOf(ev.endIso || ""),
       audience: who
     };
+  }
+
+  /* TILECUE1 r3 (Alfred 18:09 #1) · the rebuild below keeps only the clock, so a row with no ISO lost its day and a kid hero
+     painted a bare time for a later-day row. Carry the source's own weekday (a Mon..Sun word at the start of dow / when /
+     whenLabel / badge) as dow, "Wed" form; nothing else of the old when survives. */
+  var DAY_WORD = /^\s*(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\.?(?![a-z])/i;
+  function dayTag(row) {
+    var keys = ["dow", "when", "whenLabel", "badge"];
+    for (var i = 0; i < keys.length; i++) {
+      var m = DAY_WORD.exec(String((row && row[keys[i]]) || ""));
+      if (m) return m[1].charAt(0).toUpperCase() + m[1].slice(1, 3).toLowerCase();
+    }
+    return "";
   }
 
   function clearProse(row) {
@@ -667,8 +707,10 @@
       startIso: textOf(row.startIso || (typeof row.start === "string" ? row.start : "")),
       endIso: textOf(row.endIso || "")
     };
+    var dtag = dayTag(row);
+    if (dtag) next.dow = dtag;
     if (view.allDay) next.allDay = true;
-    if (label === "Appointment") next.wardosShow = true;
+    if (label === "Appointment" || neutralText(label)) next.wardosShow = true;
     if (kid) next.kid = kid;
     var oldKeys = Object.keys(row);
     for (var i = 0; i < oldKeys.length; i++) delete row[oldKeys[i]];
@@ -743,10 +785,13 @@
     allowTitle: cannedTitle,
     isAppointment: isAppointment,
     keepAppointment: keepAppointment,
+    NEUTRAL_APPT: NEUTRAL_APPT,
+    isNeutralLabel: function (t) { return !!neutralText(t); },
+    apptLabel: apptLabel,
     timeLabel: timeLabel,
     summarize: summarize,
     lockedHide: lockedHide,
-    LABELS: ["School pickup", "School drop", "Leave for swim", "Swim", "Leave for soccer", "Soccer", "Leave for baseball", "Baseball", "Leave for flag", "Flag", "School specials", "No school", "Field trip", "Art club", "Conference", "Picture day", "Homework", "Choir", "Raffle", "Book order", "Donation", "HOA", "Nothing else today", "More on the month calendar", "Appointment"],
+    LABELS: ["School pickup", "School drop", "Leave for swim", "Swim", "Leave for soccer", "Soccer", "Leave for baseball", "Baseball", "Leave for flag", "Flag", "School specials", "No school", "Field trip", "Art club", "Conference", "Picture day", "Homework", "Choir", "Raffle", "Book order", "Donation", "HOA", "Nothing else today", "More on the month calendar", "Appointment", NEUTRAL_APPT],
     scrubPayload: scrubPayload,
     scrubKid: scrubKid,
     escapeText: escapeText,

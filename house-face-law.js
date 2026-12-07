@@ -1,5 +1,5 @@
 if (typeof document !== "undefined" && typeof document.write === "function" && document.readyState === "loading" && !window.HouseEventDisplay) {
-  document.write('<script src="house-event-display.js?v=ACERFIX1"><\/script>');
+  document.write('<script src="house-event-display.js?v=TILECUE1"><\/script>');
 }
 /* LIVELAW1 · Dan's face laws applied at render time to calendar-fed rows (never by editing data/*-live.json or kids-week.json).
  *  1. School colour days ("<school> Orange Day", "Red Day") and dress-up / spirit / pajama / costume days never show as kid rows or
@@ -446,6 +446,18 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     if (v.kids || v.days || v.upcomingLeaves || kidContainer(v)) return false;
     return !!(v.organizer || v.attendees || v.conferenceData || v.extendedProperties || v.eventType);
   }
+  /* TILECUE1 r3 (Alfred 18:09 #1) · timeOnly keeps only the clock, so a row with no ISO lost its day and a kid hero painted a
+     bare time for a later-day row. Carry the source's own weekday (a Mon..Sun word at the start of dow / when / whenLabel /
+     badge) as dow, "Wed" form; nothing else of the old when survives. */
+  var DAY_WORD = /^\s*(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\.?(?![a-z])/i;
+  function dayTag(v) {
+    var keys = ["dow", "when", "whenLabel", "badge"];
+    for (var i = 0; i < keys.length; i++) {
+      var m = DAY_WORD.exec(String((v && typeof v[keys[i]] === "string") ? v[keys[i]] : ""));
+      if (m) return m[1].charAt(0).toUpperCase() + m[1].slice(1, 3).toLowerCase();
+    }
+    return "";
+  }
   function isoOnly(s) {
     return typeof s === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.test(s) ? s : "";
   }
@@ -540,6 +552,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     o.startIso = isoOnly(v.startIso) || isoOnly(typeof v.start === "string" ? v.start : "");
     o.start = o.startIso;
     o.id = opaqueId(v.id);
+    if (dayTag(v)) o.dow = dayTag(v);   /* TILECUE1 r3 */
     if (!o.what && !o.summary && !o.title && !o.l) return null;
     return o;
   }
@@ -599,7 +612,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       if (faced === plain && typeof D.isAppointment === "function" && D.isAppointment(row)) return null;
       label = faced;
     } else {
-      label = view.title === "Appointment" ? "Appointment" : (faced || view.title);
+      label = (view.title === "Appointment" || (D.isNeutralLabel && D.isNeutralLabel(view.title))) ? view.title : (faced || view.title);   /* TILECUE1 r2 */
     }
     if (!label) return null;
     var next = {
@@ -613,8 +626,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     /* WALLFIX1 #4 · the rebuilt row keeps the all-day flag (dropping it painted all-day rows as 12:00a); booleans only */
     if (v.allDay === true || v.allDay === "true") next.allDay = true; else if (v.allDay === false) next.allDay = false;
     if (typeof v.busy === "boolean") next.busy = v.busy;
+    if (dayTag(v)) next.dow = dayTag(v);   /* TILECUE1 r3 · the source weekday, "Wed" form only */
     if (v.c === "hay" || v.c === "har" || v.c === "ain" || v.c === "shr" || v.c === "aware") next.c = v.c;
-    if (label === "Appointment") next.wardosShow = true;
+    if ((label === "Appointment" || (D.isNeutralLabel && D.isNeutralLabel(label)))) next.wardosShow = true;
     var extra = Object.keys(v);
     for (var j = 0; j < extra.length; j++) if (SKIP_KEY.test(extra[j]) && next[extra[j]] == null) next[extra[j]] = v[extra[j]];
     return next;

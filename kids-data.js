@@ -1971,9 +1971,67 @@
     if (/\ball day\b/i.test(when)) return false;
     var parsed = consumeParseWhen(when);
     if (parsed.dow && !/today/i.test(when)) return false;
+    /* TILECUE1 r3 (Alfred 18:09 #1) · the glass keeps a no-ISO row's clock and carries its weekday as dow; a later-day row is not
+       stale by its clock (only a row on today's Chicago weekday is time-checked) */
+    var rdow = consumeRowDow(row);
+    if (rdow && rdow !== consumeIsoDow(clockNow().getTime())) return false;
     var mins = consumeTimeMin(parsed.time);
     if (mins == null) return false;
     return mins + 10 < consumeNowCtMin();
+  }
+
+  /* TILECUE1 r3 (Alfred 18:09 #1) · Chicago weekday of a time, "Wed" form (CONSUME_DOW) */
+  function consumeIsoDow(ms) {
+    try { return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(new Date(ms)).slice(0, 3); }
+    catch (eId) { return ""; }
+  }
+  /* the weekday house-event-display carried for a row with no ISO (dayTag), "Wed" form, or "" */
+  function consumeRowDow(row) {
+    var d = String((row && row.dow) || "").slice(0, 3).toLowerCase();
+    for (var i = 0; i < 7; i++) if (CONSUME_DOW[i].toLowerCase() === d) return CONSUME_DOW[i];
+    return "";
+  }
+  function consumeIsoClockMin(ms) {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+      return (+p.hour % 24) * 60 + (+p.minute);
+    } catch (eIc) { return null; }
+  }
+  /* TILECUE1 r3 · every copy of this kid's rows that carries a real ISO start (hottest + the kid lists) */
+  function consumeIsoCopies(kid) {
+    var out = [];
+    function add(r) {
+      if (!r || typeof r !== "object" || !r.what) return;
+      var ms = Date.parse(r.startIso || "");
+      if (!isFinite(ms)) return;
+      out.push({ what: kidsSafeGlass(r.what), min: consumeIsoClockMin(ms), dow: consumeIsoDow(ms), startIso: String(r.startIso),
+        endIso: isFinite(Date.parse(r.endIso || "")) ? String(r.endIso) : "" });
+    }
+    add(kid && kid.hottest);
+    ["today", "sports", "school", "appointments", "upcoming"].forEach(function (l) { ((kid && kid[l]) || []).forEach(add); });
+    return out;
+  }
+  /* TILECUE1 r3 · a no-ISO row borrows the ISO span of the one copy with the same label and the same Chicago clock; a carried
+     weekday must match that copy's weekday, and two different spans mean no borrow (the weekday fallback paints instead) */
+  function consumeBorrowIso(what, when, dow, copies) {
+    var min = consumeTimeMin(consumeParseWhen(when).time);
+    if (min == null) return null;
+    var seen = {}, hits = [];
+    for (var i = 0; i < copies.length; i++) {
+      var c = copies[i];
+      if (c.what !== what || c.min !== min || (dow && c.dow !== dow) || seen[c.startIso]) continue;
+      seen[c.startIso] = 1;
+      hits.push(c);
+    }
+    return hits.length === 1 ? hits[0] : null;
+  }
+  /* TILECUE1 r3 · the hero cue for a row with no ISO: its carried weekday when that is not today's Chicago weekday */
+  function consumeDowCue(dow) {
+    var d = consumeRowDow({ dow: dow });
+    if (!d || d === consumeIsoDow(clockNow().getTime())) return "";
+    return d.toUpperCase();
   }
 
   function consumeIsoForParsed(parsed, weekIsos) {
@@ -1994,10 +2052,11 @@
 
   function consumeCollectEvents(kid) {
     var list = [];
+    var isoCopies = consumeIsoCopies(kid);
     function push(arr, bucket) {
       (arr || []).forEach(function (it) {
         if (!it || !it.what) return;
-        list.push({
+        var row = {
           when: it.when || "",
           what: kidsSafeGlass(it.what),
           hint: kidsSafeGlass(it.hint || ""),
@@ -2006,8 +2065,16 @@
           bucket: bucket,
           /* WALLFIX1 r4 · keep the feed's ISO span so rowTooOld holds an in-progress row to its end (generated feeds stamp these) */
           startIso: it.startIso || "",
-          endIso: it.endIso || ""
-        });
+          endIso: it.endIso || "",
+          dow: consumeRowDow(it)   /* TILECUE1 r3 */
+        };
+        /* TILECUE1 r3 (Alfred 18:09 #1) · the glass gives a sports / upcoming copy no ISO; take the span of its ISO twin so the
+           hero cue, the countdown and rowTooOld all read the real start */
+        if (!isFinite(Date.parse(row.startIso))) {
+          var twin = consumeBorrowIso(row.what, row.when, row.dow, isoCopies);
+          if (twin) { row.startIso = twin.startIso; row.endIso = twin.endIso; }
+        }
+        list.push(row);
       });
     }
     push(kid.today, "today");
@@ -2042,6 +2109,17 @@
 
   function schoolIcon() {
     return '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 14 L16 6 L28 14"/><path d="M8 13 V26 H24 V13"/><path d="M14 26 V18 H18 V26"/></svg>';
+  }
+  function consumeDayCue(iso) {
+    var ms = Date.parse(iso || "");
+    if (!isFinite(ms)) return "";
+    var now = clockNow().getTime();
+    if (!(ms > now)) return "";
+    try {
+      var f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" });
+      if (f.format(new Date(ms)) === f.format(new Date(now))) return "";
+      return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(new Date(ms)).toUpperCase();
+    } catch (eDc) { return ""; }
   }
   function faceClock(iso) {
     if (!iso) return "";
@@ -2186,6 +2264,7 @@
         summary: e0.hint || "",
         startIso: e0.startIso || "",
         endIso: e0.endIso || "",
+        dow: e0.dow || "",   /* TILECUE1 r3 */
         kind: e0.bucket,
         source: "kid"
       };
@@ -2197,9 +2276,12 @@
         badge: "",
         title: kidsSafeGlass(kid.hottest.what || "Next up"),
         summary: kidsSafeGlass(kid.hottest.where || ""),
-        startIso: "",
-        endIso: "",
+        /* TILECUE1 r2 (Alfred 17:01 #1) · the glass law rebuilds hottest.when as a bare clock and keeps startIso, so the hero
+           reads its day from startIso (an unparseable value is dropped) */
+        startIso: isFinite(Date.parse(kid.hottest.startIso || "")) ? String(kid.hottest.startIso) : "",
+        endIso: isFinite(Date.parse(kid.hottest.endIso || "")) ? String(kid.hottest.endIso) : "",
         kind: "hot",
+        dow: consumeRowDow(kid.hottest),   /* TILECUE1 r3 */
         source: "hottest"
       };
     }
@@ -2404,6 +2486,16 @@
         var shown = title;
         var ico = consumeEventIcon(title);
         var clock = faceClock(next.startIso) || "";
+        /* TILECUE1 r2 (Alfred 17:01 #1) · a later-day row leads with its Chicago weekday, same rule as hub tileTime */
+        var heroDay = consumeDayCue(next.startIso);
+        if (heroDay) clock = heroDay + " " + (clock || "All day");
+        /* TILECUE1 r3 (Alfred 18:09 #1) · no ISO anywhere for this row: lead with its carried weekday (later day only) */
+        else if (!clock) {
+          var dowCue = consumeDowCue(next.dow);
+          var pw = consumeParseWhen(next.whenLabel);
+          if (dowCue) clock = dowCue + " " + (next.time || pw.time || (pw.allDay ? "All day" : "")).replace(/\s+$/, "");
+          clock = clock.replace(/\s+$/, "");
+        }
         nextMount.className = "consume-hero";
         nextMount.innerHTML =
           '<div class="consume-hero-inner">' +

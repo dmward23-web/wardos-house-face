@@ -128,7 +128,31 @@
       }
       if (!best || ms < best.ms) best = { ms: ms, view: view };
     });
-    return best ? best.view : null;
+    if (!best) return null;
+    var out = {};
+    for (var k in best.view) if (Object.prototype.hasOwnProperty.call(best.view, k)) out[k] = best.view[k];
+    out.startMs = best.ms;   /* TILECUE1 · the tile reads the day from the row's own start */
+    return out;
+  }
+
+  /* TILECUE1 (Alfred 16:22 P1) · a tile row that starts on a later Chicago day leads with its weekday ("MON 8:10 AM", "WED All day"),
+     the same day rule as house-hub-tiles-bind.js mtFor (today: time only; any other day: day badge + time). A row already running
+     (started before now, e.g. an all-day row or one that began yesterday) reads as now and gets no day. */
+  function dayCue(view) {
+    if (!view || !isFinite(view.startMs)) return "";
+    var now = nowMs();
+    if (!(view.startMs > now)) return "";
+    try {
+      if (chicagoParts(view.startMs).day === chicagoParts(now).day) return "";
+      return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(new Date(view.startMs)).toUpperCase();
+    } catch (e) { return ""; }
+  }
+  function tileTime(view) {
+    if (!view) return "";
+    var t = view.time ? String(view.time).replace(/\b([ap])m\b/i, function (_, ap) { return ap.toUpperCase() + "M"; }) : "";
+    var d = dayCue(view);
+    if (!d) return t;
+    return d + " " + (t || "All day");
   }
 
   function setText(parent, cls, text) {
@@ -159,11 +183,13 @@
     if (id === "dan") plate.setAttribute("data-dad-stage", "");
     var time = document.createElement("span");
     time.className = "roster-time";
-    time.textContent = view && view.time ? String(view.time).replace(/\b([ap])m\b/i, function (_, ap) { return ap.toUpperCase() + "M"; }) : "";
+    time.textContent = tileTime(view);   /* TILECUE1 */
     var title = document.createElement("span");
     title.className = "roster-title";
     if (view && view.title) {
-      title.textContent = view.title;
+      /* TILECUE1 r2 · Ainsley's own tile may say plain Appointment; the neutral label is for shared surfaces */
+      var ED = global.HouseEventDisplay;
+      title.textContent = (id === "ainsley" && ED && ED.isNeutralLabel && ED.isNeutralLabel(view.title)) ? "Appointment" : view.title;
       plate.classList.remove("roster-empty");
     } else if (data()) {
       title.textContent = "Nothing next";
@@ -190,7 +216,7 @@
     if (global.HouseAudit && HouseAudit.href) dest = HouseAudit.href(dest);
     anchor.setAttribute("href", dest);
     var label = spec[0] + " " + spec[1];
-    if (view && view.title) label += " " + (view.time ? view.time + " " : "") + view.title;
+    if (view && view.title) label += " " + (tileTime(view) ? tileTime(view) + " " : "") + view.title;   /* TILECUE1 */
     anchor.setAttribute("aria-label", label);
   }
 
