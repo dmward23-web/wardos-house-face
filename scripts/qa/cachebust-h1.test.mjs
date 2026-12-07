@@ -18,10 +18,12 @@ const STALE = [
   ["away-filter.js", "LIVEFIX2"],
   ["away-filter.js", "LIVEFIX3"],
   ["house-board-strip.js", "P1FIX"],
+  ["house-board-strip.js", "WALLDECK1"], ["hub-compose.js", "ACERFIX1"], /* TILECUE1 · WALLFIX1 r6 changed both under the old tokens; the wall must take the new copy */
   ["house-clock.js", "PRIVFEED3"],
   ["house-face-law.js", "LIVEFIX1"],
   ["house-face-law.js", "LIVEFIX3"],
   ["house-face-law.js", "HALLOWEEN1"], ["house-face-law.js", "PRIVFEED3"], /* FACESTRIP1 · faceText strips money on every feed */
+  ["house-face-law.js", "FACESTRIP1"], ["house-event-display.js", "ACERFIX1"], ["kids-data.js", "DAYPKG1"], ["kid-world.js", "WORLD23"], /* TILECUE1 r3 · weekday carry + twin borrow changed all four under these tokens */
   ["house-lights.js", "FOLLOWUP6"],
   ["house-ori-calm.js", "CALM1"],
   ["house-ori-calm.js", "SUNHOME1"], ["house-ori-calm.js", "WORLD23"] /* WALLDECK1 r2 · the dock Cameras tile skips the leave veil */, ["hub-compose.css", "ACERFIX1"], /* r15g · ORBSTAGE1 + DADFIT1 moved these to WORLD23 on the hub */
@@ -114,7 +116,7 @@ test("H1-CB · no served page loads a halloween1-changed asset with its pre-rang
   assert.deepEqual(hits, []);
 });
 /* HUBPAIR1 · a script changed again after halloween1 carries the newer token */
-const NEWER = { "house-board-strip.js": "WALLDECK1" /* WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
+const NEWER = { "house-board-strip.js": "TILECUE1" /* TILECUE1, was WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
 test("H1-CB · the six named scripts are re-tokened on the pages that load them", () => {
   const want = { "house-board-strip.js": "sheet-index.html", "house-lights.js": "sheet-lights.html", "house-ori-calm.js": "sheet-index.html",
     "house-spotify.js": "sheet-spotify.html", "house-trips-bind.js": "sheet-us.html", "school-names.js": "kid-hayes.html" };
@@ -126,7 +128,7 @@ test("H1-CB · the check is not a blanket pass", () => {
 });
 test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, load-day and livinghouse pages", () => {
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
-    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=FACESTRIP1"'), src + " in " + f);
+    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=TILECUE1"'), src + " in " + f); /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });
 /* WALLDECK1 r2f (Atlas Dec 6 8:12, finding) · prism-face.css/js changed in WALLDECK1 r2e with no ?v token, so a wall holding the
    old copy could pair new house-nest.js with old prism-face. Every page that loads either asset loads it with ?v=WD1R2F, never bare. */

@@ -264,15 +264,15 @@ test("FACESTRIP1 static: every page that reads a calendar feed loads private-fee
   for (const p of pages) {
     const s = read(p), loads = js.filter((f) => s.includes(path.basename(f) + "?") || s.includes(path.basename(f) + '"'));
     if (!CONSUMERS.test(s.replace(/<script src[^>]*>/g, "")) && !loads.length) continue; n++;
-    if (!/private-feed\.js/.test(s) || !/house-face-law\.js\?v=FACESTRIP1/.test(s)) bad.push(p + " (" + loads.join(",") + ")");
+    if (!/private-feed\.js/.test(s) || !/house-face-law\.js\?v=TILECUE1/.test(s)) bad.push(p + " (" + loads.join(",") + ")");
   }
   assert.ok(n >= 15, "consumer pages found: " + n);
   assert.deepEqual(bad, []);
 });
-test("FACESTRIP1 static: house-face-law.js is re-tokened FACESTRIP1 on every page that loads it", () => {
+test("FACESTRIP1 static: house-face-law.js is re-tokened FACESTRIP1 on every page that loads it", () => { /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
   const SKIPD = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/, hits = [], old = []; let n = 0;
   (function walk(d) { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = d ? d + "/" + e.name : e.name; if (e.isDirectory()) { if (!SKIPD.test(e.name)) walk(p); }
-    else if (e.name.endsWith(".html")) for (const m of read(p).matchAll(/house-face-law\.js(\?v=[A-Za-z0-9_.-]+)?["']/g)) { n++; if (m[1] !== "?v=FACESTRIP1") old.push(p + " " + (m[1] || "(no token)")); } } })("");
+    else if (e.name.endsWith(".html")) for (const m of read(p).matchAll(/house-face-law\.js(\?v=[A-Za-z0-9_.-]+)?["']/g)) { n++; if (m[1] !== "?v=TILECUE1") old.push(p + " " + (m[1] || "(no token)")); } } })("");
   assert.ok(n >= 47, "tags found " + n); assert.deepEqual(old, []);
 });
 

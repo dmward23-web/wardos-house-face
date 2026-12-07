@@ -113,13 +113,13 @@ const KID_BASE_CI_SKIP = ciOnlySkip("LIVEFIX3", gitOk(["rev-parse", "--is-shallo
    the private-feed.js?v=R53AR1 bump (token only; THEME_STRIP already folds it), the prism-face.css link,
    house-event-display.js?v=ACERFIX1, and the prism-face.js script tag. Any other drift still fails. */
 const BOY_CSS = '<link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=WD1R2F">\n';   /* WALLDECK1 r2f · prism-face assets carry a ?v token */
-const BOY_DISP = '<script src="house-event-display.js?v=ACERFIX1"></script>\n';
+const BOY_DISP = '<script src="house-event-display.js?v=TILECUE1"></script>\n'; /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 const BOY_JS = '<script id="prism-face-js" src="prism-face.js?v=WD1R2F"></script>\n';
 function boyFaceOnce(t, file) {
   assert.equal(t.split(BOY_CSS).length - 1, 1, file + " prism-face.css once");
   assert.ok(t.includes(BOY_CSS + "</head>"), file + " prism-face.css immediately before </head>");
   assert.equal(t.split(BOY_DISP).length - 1, 1, file + " house-event-display once");
-  assert.match(t, /<script src="house-tapsync\.js\?v=[^"]+"><\/script>\n<script src="house-event-display\.js\?v=ACERFIX1"><\/script>\n/, file + " display script immediately after tapsync");
+  assert.match(t, /<script src="house-tapsync\.js\?v=[^"]+"><\/script>\n<script src="house-event-display\.js\?v=TILECUE1"><\/script>\n/, file + " display script immediately after tapsync");
   assert.equal(t.split(BOY_JS).length - 1, 1, file + " prism-face.js once");
   assert.ok(t.includes(BOY_JS + '<script src="kid-world.js'), file + " prism-face.js immediately before kid-world.js");
   return t.replace(BOY_CSS, "").replace(BOY_DISP, "").replace(BOY_JS, "");

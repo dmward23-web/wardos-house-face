@@ -23,6 +23,7 @@ ap.add_argument("--now", action="append", required=True)
 ap.add_argument("--pages", default="sheet-index.html,kid-hayes.html,kid-harris.html")
 ap.add_argument("--out", required=True)
 ap.add_argument("--settle", type=int, default=2500)
+ap.add_argument("--shot", default="", help="TILECUE1 · also save a 1920x1080 PNG per time and page into this dir (neutral fixtures only, never a live feed)")
 ap.add_argument("--svc-law", default="", help="checker file for services on screen (default: scripts/qa/svc-indep-check.js, an independent counter that shares no code with house-face-law.js; a law file with HouseFaceLaw.isServices also works), the same checker on every glass")
 a = ap.parse_args()
 FEEDS = {}
@@ -72,7 +73,15 @@ PROBE = r"""([cues, lawSrc]) => {
     hero: (() => { const h = document.querySelector('[data-mount-consume-next]'); if (!h) return null; const q = (c) => { const e = h.querySelector(c); return e ? e.textContent.trim() : ''; };
       return { when: q('.consume-hero-when'), countdown: q('.consume-countdown').replace(/[A-Za-z]{4,}/g, (w) => /^(?:NOW|LIVE|DONE)$/i.test(w) ? w : 'x'.repeat(w.length)), name: q('.consume-hero-name').replace(/\p{L}/gu, 'x'), empty: h.classList.contains('empty'), cue: cues.map((c) => h.textContent.indexOf(c) >= 0) }; })(),
     cueWhere: cues.map((c) => [...document.querySelectorAll('body *')].filter((e) => vis(e) && e.children.length === 0 && e.textContent.indexOf(c) >= 0).map((e) => (e.parentElement && e.parentElement.className ? String(e.parentElement.className).split(' ')[0] + '>' : '') + (String(e.className || e.tagName).split(' ')[0])).slice(0, 6)),
-    times: [...new Set(text.match(/\b\d{1,2}:\d{2}\b/g) || [])].slice(0, 30) };
+    times: [...new Set(text.match(/\b\d{1,2}:\d{2}\b/g) || [])].slice(0, 30),
+    /* TILECUE1 · hub kid tiles: the painted roster-time per tile (a weekday and a clock, no title), and the Day layout's part labels */
+    rosterTimes: Object.fromEntries([...document.querySelectorAll('a.tile')].filter((a) => a.querySelector('.roster-time')).map((a) => [String(a.className).split(' ').filter((c) => /^(ainsley|hayes|harris|dan)$/.test(c))[0] || 'x', a.querySelector('.roster-time').textContent.trim()])),
+    dayParts: [...document.querySelectorAll('.lb-day-part')].filter(vis).map((e) => e.textContent.trim()),
+    /* TILECUE1 r2 (Atlas) · the Today sheet day list: visible rows, and which cues sit inside that list */
+    todayList: (() => { const u = [...document.querySelectorAll('ul.today-day-list')].filter(vis)[0]; if (!u) return null; const t = u.innerText || ''; return { rows: [...u.children].filter(vis).length, cues: cues.map((c) => t.indexOf(c) >= 0) }; })(),
+    /* TILECUE1 r2 (Alfred 17:01 #2) · how many times the drawn All day part says "all day" (label plus any chip); 1 means no repeat */
+    allDayWords: [...document.querySelectorAll('.lb-day-part')].filter(vis).filter((e) => /^all day$/i.test(e.textContent.trim())).map((e) => (((e.parentElement && e.parentElement.innerText) || '').match(/all\s*day/gi) || []).length),
+    dayCols: (() => { const g = [...document.querySelectorAll('.lb-day-cols')].filter(vis)[0]; if (!g) return null; const r = g.getBoundingClientRect(); const cols = [...g.querySelectorAll('.lb-day-col')].filter(vis).map((c) => c.getBoundingClientRect()); return { n: cols.length, rows: new Set(cols.map((c) => Math.round(c.top))).size, inside: cols.every((c) => c.left >= r.left - 1 && c.right <= r.right + 1), bottom: Math.round(Math.max(0, ...cols.map((c) => c.bottom))), cardBottom: (() => { const u = g.closest('.hub-upper'); return u ? Math.round(u.getBoundingClientRect().bottom) : null; })() }; })() };
 }"""
 
 httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
@@ -91,6 +100,8 @@ try:
                         page.goto("http://127.0.0.1:%d/%s?pfBase=http://127.0.0.1:%d&now=%s&freeze=1&spook=0" % (PORT, href, PORT, now), wait_until="load", timeout=15000)
                         page.wait_for_timeout(a.settle)
                         out.setdefault(now, {})[href] = page.evaluate(PROBE, [CUES, law])
+                        if a.shot:
+                            page.screenshot(path=str(Path(a.shot) / ("%s-%s.png" % (now[:16].replace(":", ""), href.replace(".html", "")))))
                     except Exception as e:
                         out.setdefault(now, {})[href] = {"error": str(e)[:160]}
                     finally:

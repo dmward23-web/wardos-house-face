@@ -122,5 +122,5 @@ test("audit flag is appended to hub, home, and HouseLinks targets", () => {
   }
   assert.match(read("house-hub.js"), /house-audit\.js\?v=AUDIT1/);
   assert.match(read("mercury-run.html"), /house-hub\.js/);
-  assert.match(read("house-face-law.js"), /house-event-display\.js\?v=ACERFIX1/);
+  assert.match(read("house-face-law.js"), /house-event-display\.js\?v=TILECUE1/); /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });

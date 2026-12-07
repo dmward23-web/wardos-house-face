@@ -138,7 +138,7 @@ test("DAYPKG1 v2d (Atlas A): the public allowance page has no Paid control and d
   assert.ok(!/Hold for Paid|Tour Jar|payday/i.test(h), "no public payday copy");
   assert.ok(!/WardKids\.dadPaid\(/.test(h), "the public page does not call dadPaid");
   assert.ok(!/\b(window\.)?(prompt|confirm)\s*\(/.test(h), "no prompt");
-  assert.match(h, /<script src="kids-data\.js\?v=DAYPKG1"><\/script>/);
+  assert.match(h, /<script src="kids-data\.js\?v=TILECUE1"><\/script>/); /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });
 
 test("public setCheck does not write dad-ledger:v1", () => {

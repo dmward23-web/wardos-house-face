@@ -1005,6 +1005,7 @@
   var DAY_CSS = [
     ".lb-day{display:flex;flex-direction:column;gap:8px}",
     ".lb-day-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
+    ".lb-day-cols.lb-day-cols4{grid-template-columns:repeat(4,minmax(0,1fr))}",
     ".lb-day-col{background:rgba(255,255,255,.04);border:1px solid rgba(255,224,128,.14);border-radius:12px;padding:6px 7px;min-width:0}",
     ".lb-day-col.is-past{opacity:.35}",
     ".lb-day-col.is-now{border-color:rgba(255,224,128,.55);box-shadow:0 0 18px rgba(255,180,30,.18)}",
@@ -1083,7 +1084,7 @@
     return t.replace(/\s*([AP])M$/i, function (_, ap) { return ap.toLowerCase(); });
   }
 
-  function stopHtml(ev, isNext, prepList) {
+  function stopHtml(ev, isNext, prepList, noTime) {
     var who = whoNames(ev);
     var tags = "";
     for (var i = 0; i < who.length; i++) {
@@ -1094,7 +1095,7 @@
       prep = '<div class="lb-day-prep">Before: ' + esc(prepList.map(dayTitle).join(" · ")) + "</div>";
     }
     return '<div class="lb-day-stop' + (isNext ? " is-next" : "") + '">' +
-      '<span class="lb-day-t">' + esc(timeLabel(ev, "All day")) + "</span>" +
+      (noTime ? "" : '<span class="lb-day-t">' + esc(timeLabel(ev, "All day")) + "</span>") +   /* TILECUE1 r2 (Alfred 17:01 #2) · the All day part label already says it */
       '<span class="lb-day-what">' + esc(dayTitle(ev)) + "</span>" +
       '<div class="lb-day-tags">' + tags + "</div>" + prep + "</div>";
   }
@@ -1106,6 +1107,7 @@
     }
     var today = ((strip && strip.today) || []).slice();
     var parts = [
+      { key: "allday", label: "All day", from: -1, to: 0, items: [] },   /* TILECUE1 P3 (Alfred 16:22) · all-day rows are not Morning */
       { key: "am", label: "Morning", from: 0, to: 12, items: [] },
       { key: "pm", label: "Afternoon", from: 12, to: 17, items: [] },
       { key: "eve", label: "Evening", from: 17, to: 24, items: [] }
@@ -1131,7 +1133,7 @@
     });
     var nextSet = false;
     for (var j = 0; j < stops.length; j++) {
-      var h = stops[j].ev.allDay ? 0 : ctHour(stops[j].ev.start);
+      var h = stops[j].ev.allDay ? -1 : ctHour(stops[j].ev.start);   /* TILECUE1 P3 */
       if (h == null) h = 0;
       for (var p = 0; p < parts.length; p++) {
         if (h >= parts[p].from && h < parts[p].to) { parts[p].items.push(stops[j]); break; }
@@ -1144,7 +1146,8 @@
       });
     }
     var nowH = nowCtHour();
-    var html = '<div class="lb-layout lb-day" aria-label="Today at a glance"><div class="lb-day-cols">';
+    var drawn = parts.filter(function (pt) { return pt.items.length; }).length;   /* TILECUE1 P3 · 4 parts drawn = 4 columns, never a wrap */
+    var html = '<div class="lb-layout lb-day" aria-label="Today at a glance"><div class="lb-day-cols' + (drawn > 3 ? " lb-day-cols4" : "") + '">';
     for (var q = 0; q < parts.length; q++) {
       var part = parts[q];
       if (!part.items.length) continue;
@@ -1156,7 +1159,7 @@
       for (var r = 0; r < part.items.length; r++) {
         var isNext = !nextSet && !part.items[r].ev.allDay;
         if (isNext) nextSet = true;
-        html += stopHtml(part.items[r].ev, isNext, part.items[r].prep);
+        html += stopHtml(part.items[r].ev, isNext, part.items[r].prep, part.key === "allday");
       }
       html += "</div>";
     }
