@@ -19,6 +19,7 @@ const STALE = [
   ["away-filter.js", "LIVEFIX3"],
   ["house-board-strip.js", "P1FIX"],
   ["house-board-strip.js", "WALLDECK1"], ["hub-compose.js", "ACERFIX1"], /* TILECUE1 · WALLFIX1 r6 changed both under the old tokens; the wall must take the new copy */
+  ["hub-compose.js", "TILECUE1"], /* SVCHUB1 · the strip services drop changed it under TILECUE1; the wall must take the new copy */
   ["house-clock.js", "PRIVFEED3"],
   ["house-face-law.js", "LIVEFIX1"],
   ["house-face-law.js", "LIVEFIX3"],

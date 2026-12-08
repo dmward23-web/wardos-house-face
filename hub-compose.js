@@ -110,6 +110,18 @@
     return isFinite(ms) ? { start: ms, end: ms + HOLD_NO_END, row: row } : null;
   }
   function whenMs(row) { var s = span(row); return s ? s.start : NaN; }
+  /* SVCHUB1 (Alfred WALLLOOK1 r4 P0 hotfix) · every string field of the row, nested ones included, through the same services test
+     the law uses (its own row test, rowServices, is not exported) */
+  function rowAnyServices(row) {
+    var FL = global.HouseFaceLaw, bag = [];
+    (function walk(v, depth) {
+      if (depth > 6 || v == null) return;
+      if (typeof v === "string") { bag.push(v); return; }
+      if (typeof v !== "object") return;
+      for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k) && !/iso$|^(start|end)$/i.test(k)) walk(v[k], depth + 1);
+    })(row, 0);
+    return bag.some(function (x) { return FL.isServices(x) && FL.servicesCut(x) == null; });
+  }
   function soonest(kid, audience, leaveOnly) {
     var best = null;
     var now = nowMs();
@@ -118,6 +130,15 @@
       var row = item && item.row ? item.row : item;
       var view = viewOf(row, audience);
       if (!view || !view.title) return;
+      /* SVCHUB1 (Alfred WALLLOOK1 r4 P0 hotfix) · the strip re-runs the shared-surface services law: a row whose fields carry a
+         services word the cut cannot clean drops, a title the cut cannot clean drops, and a cleanable title paints cut. Law
+         missing: fail closed (no row). */
+      var FL = global.HouseFaceLaw;
+      if (!FL || typeof FL.isServices !== "function" || typeof FL.servicesCut !== "function") return;
+      if (rowAnyServices(row)) return;
+      var cut = FL.servicesCut(view.title);
+      if (cut == null || !String(cut).trim()) return;
+      if (cut !== view.title) { var v2 = {}; for (var kv in view) if (Object.prototype.hasOwnProperty.call(view, kv)) v2[kv] = view[kv]; v2.title = String(cut).trim(); view = v2; }
       if (/nothing next|nothing else/i.test(view.title)) return;
       if (leaveOnly && !LEAVE[view.title]) return;
       if (!sp || !(sp.end > now)) return;   /* WALLFIX1 #2 · on until it ends, not until it starts */
