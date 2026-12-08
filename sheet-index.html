@@ -4650,8 +4650,9 @@ html body .tile.dan [data-dad-stage] .tile-label {
   html:not(#hf-wall-off) body .lb-day-stop,
   html:not(#hf-wall-off) body .lb-day-what { max-width: 100% !important; box-sizing: border-box !important; }
   html:not(#hf-wall-off) body .lb-day-cols { display: block !important; width: 100% !important; min-width: 0 !important; }
-  html:not(#hf-wall-off) body .lb-day-what,
-  html:not(#hf-wall-off) body .lb-day-t { min-width: 0 !important; white-space: normal !important; }
+  html:not(#hf-wall-off) body .lb-day-what { min-width: 0 !important; white-space: normal !important; }
+  /* WALLLOOK1 P1 (Alfred r5 gate #4): a long or wrapped title never squeezes the time chip; the time keeps its full label */
+  html:not(#hf-wall-off) body .lb-day-t { flex: 0 0 auto !important; min-width: max-content !important; white-space: nowrap !important; }
   html:not(#hf-wall-off) body .hub-next { width: 560px !important; max-width: 560px !important; overflow: hidden !important; }
   html:not(#hf-wall-off) body .hub-cam { height: 200px !important; min-height: 200px !important; overflow: hidden !important; }
   html:not(#hf-wall-off) body a.hub-cam { overflow: visible !important; height: auto !important; }

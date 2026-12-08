@@ -76,6 +76,11 @@ PROBE = r"""([cues, lawSrc]) => {
     times: [...new Set(text.match(/\b\d{1,2}:\d{2}\b/g) || [])].slice(0, 30),
     /* TILECUE1 · hub kid tiles: the painted roster-time per tile (a weekday and a clock, no title), and the Day layout's part labels */
     rosterTimes: Object.fromEntries([...document.querySelectorAll('a.tile')].filter((a) => a.querySelector('.roster-time')).map((a) => [String(a.className).split(' ').filter((c) => /^(ainsley|hayes|harris|dan)$/.test(c))[0] || 'x', a.querySelector('.roster-time').textContent.trim()])),
+    /* DAYTIME1 P1m (Alfred r5 gate #4, main-based) · each Day card time: its text, and whether every glyph rect sits inside its own box
+       and its row (4px vertical glyph-box tolerance), whether it clips, and whether its row title wraps */
+    dayTimes: [...document.querySelectorAll('.lb-day-stop .lb-day-t')].filter(vis).map((e) => { const row = e.closest('.lb-day-stop'), rr = row.getBoundingClientRect(), er = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e);
+      const rs = [...r.getClientRects()].filter((q) => q.width > 0); return { text: e.textContent.trim(), n: rs.length, inside: rs.length > 0 && rs.every((q) => q.left >= er.left - 1 && q.right <= er.right + 1 && q.left >= rr.left - 1 && q.right <= rr.right + 1 && q.top >= rr.top - 4 && q.bottom <= rr.bottom + 4), clip: e.scrollWidth > e.clientWidth + 1,
+        wrapped: (() => { const w = row.querySelector('.lb-day-what'); return !!w && w.getClientRects().length > 0 && Math.round(w.getBoundingClientRect().height) > Math.round(parseFloat(getComputedStyle(w).lineHeight) || 30) + 4; })() }; }),
     dayParts: [...document.querySelectorAll('.lb-day-part')].filter(vis).map((e) => e.textContent.trim()),
     /* TILECUE1 r2 (Atlas) · the Today sheet day list: visible rows, and which cues sit inside that list */
     todayList: (() => { const u = [...document.querySelectorAll('ul.today-day-list')].filter(vis)[0]; if (!u) return null; const t = u.innerText || ''; return { rows: [...u.children].filter(vis).length, cues: cues.map((c) => t.indexOf(c) >= 0) }; })(),
