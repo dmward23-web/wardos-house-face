@@ -8,7 +8,7 @@
 <script src="house-hub.js?v=HUBPAIR1"></script>
 <script src="private-feed.js?v=PFCHIP1"></script>
 <script src="school-names.js?v=SUNHOME1"></script>
-<script src="house-face-law.js?v=TILECUE1"></script>
+<script src="house-face-law.js?v=HOTFIX1"></script>
 <script src="house-pair.js?v=HUBPAIR1"></script>
 <script src="house-sound.js?v=MERGE1C"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -397,7 +397,7 @@
 <link rel="stylesheet" href="house-ori.css?v=WORLD23" />
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
-<script src="house-face-law.js?v=TILECUE1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
+<script src="house-face-law.js?v=HOTFIX1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
 <style id="p1fix-month-wall">
 /* P1FIX B32 · wall cells: 15 px items, max 3 lines each, "+N more" in a quiet line */
 @media (min-width:601px){
@@ -409,7 +409,7 @@
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
 <link rel="stylesheet" href="wardos-stage.css?v=CAMREST7" data-wardos-stage-css="1" />
 <script src="house-scene.js?v=ACERFIX1"></script>
-<script src="house-event-display.js?v=TILECUE1"></script>
+<script src="house-event-display.js?v=HOTFIX1"></script>
 <script src="wardos-stage.js?v=WALLMEDIA1"></script>
 <link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=WD1R2F">
 </head>
@@ -1052,7 +1052,7 @@
 })();
 </script>
 <script src="house-clock.js?v=LIVEWX2"></script>
-<script src="house-board-strip.js?v=TILECUE1"></script>
+<script src="house-board-strip.js?v=HOTFIX1"></script>
 <script>
 /* The time lives in the hero clock. Drop the repeated " · 3:00" from the title. */
 (function () {
@@ -1076,7 +1076,7 @@
   if (hero && window.MutationObserver) new MutationObserver(once).observe(hero, { childList: true, subtree: true, characterData: true });
 })();
 </script>
-<script src="livewx-core.js?v=R53AR1"></script><script src="house-weather.js?v=R53AR1"></script>
+<script src="livewx-core.js?v=HOTFIX1"></script><script src="house-weather.js?v=R53AR1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
 <script src="house-glass-bind.js?v=MERGE1C"></script>
 <script src="house-zoom.js"></script>
@@ -1169,7 +1169,7 @@
 })();
 </script>
 <!-- MARK1 (Atlas item 7, Dec 2): the WardOS mark is locked chrome on the hub and Month; top bar, inside the 48 px safe area, never tappable. -->
-<img id="wardos-mark" class="wardos-mark-chrome" src="wardos-mark-256x64.png" width="256" height="64" alt="WardOS" style="position:fixed;left:1180px;top:56px;width:256px;height:64px;pointer-events:none;z-index:45;margin:0;padding:0;border:0" data-chrome="MARK1">
+<!-- HOTFIX1 (b) NO-LOGO LOCK (Dan Dec 6 2026): no WardOS mark or wordmark on any surface -->
 <style>/* MONTHCHIP1 (Atlas item 8, Dec 2): Month chips wear the kid colors (the kid-chip hues: Ainsley #8a6394, Hayes #3f8b71, Harris #42679a, shared wheat #c4b49a per Prism; slate retired, it reads as Harris blue) on dark glass.
    heat-v3's generic .blk glass had flattened every chip to grey. */
 html body .month-grid .day .blk.ain:not(.more){background:rgba(138,99,148,.42)!important;border:1px solid rgba(138,99,148,.9)!important;border-left:5px solid #b48cc0!important;color:#fff!important;-webkit-text-fill-color:#fff!important}

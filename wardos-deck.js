@@ -51,7 +51,7 @@
 
   /* Header row: prism-face.js pins these with inline !important, so the deck pins them the same way and
      re-pins if anything moves them (style-attribute observer, no timers). */
-  var PINS = [[".hdr-brand", 48, 264], ["#house-wx", 336, 240], ["#index-sensi-chip", 588, 240], ["img#wardos-mark", 832, 256, 56, 64]];
+  var PINS = [[".hdr-brand", 48, 264], ["#house-wx", 336, 240], ["#index-sensi-chip", 588, 240]];   /* HOTFIX1 (b) NO-LOGO LOCK · no mark pin */
   function pinOne(el, l, w, t, h) {
     var st = el.style, want = l + "px";
     if (st.getPropertyValue("left") === want && st.getPropertyPriority("left") === "important" && st.getPropertyValue("top") === (t || 48) + "px") return;

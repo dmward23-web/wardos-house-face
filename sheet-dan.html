@@ -6,7 +6,7 @@
 <script src="private-feed.js?v=PFCHIP1"></script>
 <script src="school-names.js?v=SUNHOME1"></script>
 <script>window.WardosAudience="adult";</script>
-<script src="house-face-law.js?v=TILECUE1"></script>
+<script src="house-face-law.js?v=HOTFIX1"></script>
 <script src="house-pair.js?v=HUBPAIR1"></script>
 <script src="house-sound.js?v=MERGE1C"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -171,7 +171,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
 <link rel="stylesheet" href="house-ori.css?v=WORLD23" />
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
-<script src="house-face-law.js?v=TILECUE1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
+<script src="house-face-law.js?v=HOTFIX1"></script><!-- LIVELAW1 · Dan face laws (colour/dress-up days, ended rows, em dashes) before any board renders -->
 <link rel="stylesheet" href="house-wall-frame.css?v=P1FIX" />
 <style>
 @media (min-width: 1400px) and (orientation: landscape) {
@@ -237,6 +237,21 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
   }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day { grid-column: auto !important; padding: 10px 12px !important; gap: 4px !important; overflow: hidden !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-dh { flex-wrap: wrap !important; }
+  /* HOTFIX1 (a) (Atlas 4:13 PM Dec 8) · every row of a day shows on the wall (no "+N more · tap"): an open day takes a narrow
+     column, a day with rows grows with its row count, and a row reads time then title on one line that may wrap */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-grid { display: flex !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day { flex: 2 1 0 !important; min-width: 200px !important; } /* HOTFIX1 · a 200 px floor keeps a busy 7-day week on the 1920 canvas (DADFIT1080) and a short day readable */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day[data-ds-n="0"] { flex: 0 0 132px !important; min-width: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day:is([data-ds-n="3"], [data-ds-n="4"]) { flex-grow: 2.5 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day:is([data-ds-n="5"], [data-ds-n="6"], [data-ds-n="7"], [data-ds-n="8"], [data-ds-n="9"]) { flex-grow: 3 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-row { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-areas: "time title dots" !important; column-gap: 10px !important; align-items: baseline !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-rw { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; white-space: normal !important; line-height: 1.15 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-rt { white-space: nowrap !important; }
+  /* HOTFIX1 (a) · Next 24 hours shows every stop on the wall, two across, each time on one line (was two stops, the rest hidden) */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 18px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl > .ds-stop,
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl > .ds-stop:nth-child(n+3) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; padding: 6px 2px !important; border-top: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl .ds-st { white-space: nowrap !important; }
   /* DADX0 · Alfred final-aa23 #4: the world's 8 px side bleed made the page 1928 wide; held to the 1920 canvas */
   html:not(#hf-wall-off):not(#dadfit1080) body:has([data-dad-seat]) .ori-world { left: 0 !important; right: auto !important; width: 1920px !important; }
   /* DADTYPE24 · Alfred final-aa23 #4, wall law body text >= 24 px at 1080: every Dad-seat label, row and footer */
@@ -551,11 +566,11 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
  </footer>
 </div>
 <script src="house-clock.js?v=LIVEWX2"></script>
-<script src="house-event-display.js?v=TILECUE1"></script>
-<script src="house-board-strip.js?v=TILECUE1"></script>
+<script src="house-event-display.js?v=HOTFIX1"></script>
+<script src="house-board-strip.js?v=HOTFIX1"></script>
 <script src="house-tapsync.js?v=P1FIX"></script>
-<script src="kids-data.js?v=TILECUE1"></script>
-<script src="livewx-core.js?v=R53AR1"></script><script src="house-weather.js?v=R53AR1"></script>
+<script src="kids-data.js?v=HOTFIX1"></script>
+<script src="livewx-core.js?v=HOTFIX1"></script><script src="house-weather.js?v=R53AR1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
 <script>
 (function () {
@@ -640,7 +655,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
 </script>
 
 <script src="vendor/qrcode-generator-2.0.4.js"></script>
-<script src="dad-seat.js?v=MERGE1C"></script>
+<script src="dad-seat.js?v=HOTFIX1"></script>
 <script src="house-fresh.js?v=R53AR1"></script>
 <script src="house-hdr-home.js?v=MUTEHIT1"></script>
 <script src="house-links.js?v=LINKWEB1"></script>

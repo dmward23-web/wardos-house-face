@@ -353,15 +353,7 @@
     paintProcedural(poster.getContext("2d"), 1920, 1080);
     reflect();
 
-    if (!document.getElementById("wardos-mark")) {
-      var mark = document.createElement("img");
-      mark.id = "wardos-mark";
-      mark.alt = "WardOS";
-      mark.width = 320;
-      mark.height = 80;
-      mark.src = "wardos-mark.png";
-      document.body.appendChild(mark);
-    }
+    /* HOTFIX1 (b) NO-LOGO LOCK (Dan Dec 6 2026) · the scene no longer injects the WardOS mark */
     if (opts.fps && !document.getElementById("wardos-fps")) {
       fpsEl = document.createElement("p");
       fpsEl.id = "wardos-fps";

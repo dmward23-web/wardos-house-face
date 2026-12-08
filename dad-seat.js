@@ -65,13 +65,98 @@
   /* AWAYLAW1 · a kid item on another day names its day with the time ('SAT 9:00 AM'), never a bare '3:00p' */
   var KIDRX = /\b(Ainsley|Hayes|Harris|Boys|Kids)\b|\bschool\b|\b(No School|Early Release|Half Day|1\/2 Day)\b/i;   /* TEXTLAW3: same words as AwayFilter KID_RE */   /* privacy-scan:allow calendar_string */
   function isKid(e) { var t = (e && e.summary) || ""; return window.AwayFilter ? window.AwayFilter.isKidText(t) : KIDRX.test(t); }
+  function isSpec(e) { var FL = window.HouseFaceLaw; return !!(FL && FL.isSpecialText && FL.isSpecialText((e && e.summary) || "")); }
   function longTime(e) { return String(H.shortTime(e.start) || "").replace(/([ap])m?$/i, function (_, x) { return " " + x.toUpperCase() + "M"; }); }
   function kidDayTime(e, iso, todayIso) { return dayShort(iso).dow.toUpperCase() + " " + longTime(e); }
+
+  /* HOTFIX1 (a) (Atlas 4:13 PM Dec 8) · the Dad seat read only cal-live, so household rows that live only in kids-week
+     (kids.dan.week: "Wed 9 · 7:00", "Tue 8 · All day"; no ISO) never reached Up next, Next 24 hours or the week grid.
+     Each week row becomes an event on its own Chicago day; a clock without am/pm takes the cal-live clock it matches,
+     else 1-6 and 12 read PM, and a row earlier than the row before it on the same day moves to PM. Rows that cal-live
+     already has (same start, or same all-day date, and a shared word) are dropped; the rest go through the same
+     listEvents law as cal-live. */
+  var MON3 = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+  function ctOffsetMin(iso) {
+    try {
+      var d = new Date(iso + "T12:00:00Z");
+      var p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      var loc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+      return Math.round((loc - d.getTime()) / 60000);
+    } catch (e) { return -360; }
+  }
+  function isoAt(iso, mins) {
+    var off = ctOffsetMin(iso), sign = off < 0 ? "-" : "+", a = Math.abs(off);
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return iso + "T" + pad(Math.floor(mins / 60)) + ":" + pad(mins % 60) + ":00" + sign + pad(Math.floor(a / 60)) + ":" + pad(a % 60);
+  }
+  function words(t) { return String(t || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; }); }
+  function shareWord(a, b) { var wb = words(b); return words(a).some(function (w) { return wb.indexOf(w) >= 0; }); }
+  function weekEvents(kw, calAll, todayIso) {
+    var rows = (kw && kw.kids && kw.kids.dan && Array.isArray(kw.kids.dan.week)) ? kw.kids.dan.week : [];
+    var out = [], lastByDay = {};
+    var y = +todayIso.slice(0, 4), m = +todayIso.slice(5, 7), d0 = +todayIso.slice(8, 10);
+    var cursor = todayIso;
+    rows.forEach(function (r) {
+      var w = String((r && r.when) || ""), what = String((r && (r.what || r.title)) || "");
+      /* the raw feed says "Wed 9 · 7:00"; the face law rebuilds a row as { dow: "Wed", when: "7:00" } (TILECUE1 r3) */
+      var mm = /^\s*(?:(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\s+(\d{1,2})\s*·\s*)?(all\s*day|(\d{1,2}):(\d{2})\s*([ap])?\.?m?\.?)\s*$/i.exec(w);
+      if (!mm || !what) return;
+      var dow = String(mm[1] || (r && r.dow) || "").slice(0, 3).toLowerCase();
+      if (!(dow in MON3)) return;
+      var iso = "";
+      if (mm[2]) {
+        var dn = +mm[2], yy = y, mo = m;
+        if (dn < d0 - 14) { mo += 1; if (mo > 12) { mo = 1; yy += 1; } }
+        iso = yy + "-" + (mo < 10 ? "0" : "") + mo + "-" + (dn < 10 ? "0" : "") + dn;
+      } else {
+        /* rows come in day order: the first day on or after the last row's day with this weekday */
+        for (var k = 0; k < 7; k++) { var c = H.addDaysIso(cursor, k); if (new Date(c + "T12:00:00Z").getUTCDay() === MON3[dow]) { iso = c; break; } }
+      }
+      if (!iso) return;
+      var dt = new Date(iso + "T12:00:00Z");
+      if (dt.getUTCDay() !== MON3[dow]) return;   /* day word and date must agree */
+      cursor = iso;
+      /* HOTFIX1 (d) · a 7:00 school specials row is a day line, never a 7:00 timed stop (Atlas Dec 7 8:30 AM: "Show them as a
+         specials line, not as a 7:00 timed item"); both boys' rows fold into one line per day */
+      var FL = window.HouseFaceLaw;
+      if (FL && FL.isSpecialText && FL.isSpecialText(what)) {
+        if (out.some(function (o) { return o.allDay && o.start === iso && FL.isSpecialText(o.summary); })) return;
+        out.push({ summary: what, start: iso, end: iso, allDay: true, _hf1: 1 });
+        return;
+      }
+      if (/all/i.test(mm[3])) {
+        if (calAll.some(function (e) { return e.allDay && H.eventDayIso(e) === iso && shareWord(H.dayTitle(e), what); })) return;
+        out.push({ summary: what, start: iso, end: iso, allDay: true, _hf1: 1 });
+        return;
+      }
+      var h = +mm[4], mi = +mm[5], ap = (mm[6] || "").toLowerCase(), mins;
+      if (ap) mins = (h % 12 + (ap === "p" ? 12 : 0)) * 60 + mi;
+      else {
+        var am = (h % 12) * 60 + mi, pm = am + 720;
+        var calHit = calAll.filter(function (e) { return !e.allDay && H.eventDayIso(e) === iso; }).map(function (e) {
+          var p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour12: false, hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(H.eventStartMs(e)));
+          var hh = 0, mn = 0; p.forEach(function (x) { if (x.type === "hour") hh = +x.value % 24; if (x.type === "minute") mn = +x.value; });
+          return hh * 60 + mn;
+        });
+        if (calHit.indexOf(pm) >= 0 && calHit.indexOf(am) < 0) mins = pm;
+        else if (calHit.indexOf(am) >= 0) mins = am;
+        else mins = (h === 12 || (h >= 1 && h <= 6)) ? pm : am;
+        if (lastByDay[iso] != null && mins < lastByDay[iso] && mins + 720 < 1440) mins += 720;
+      }
+      lastByDay[iso] = mins;
+      var start = isoAt(iso, mins), st = Date.parse(start);
+      if (calAll.some(function (e) { return !e.allDay && H.eventStartMs(e) === st && (shareWord(H.dayTitle(e), what) || shareWord(e.summary, what)); })) return;
+      out.push({ summary: what, start: start, end: new Date(st + 30 * 60000).toISOString(), allDay: false, _hf1: 1 });
+    });
+    return H.listEvents({ upcomingLeaves: out });
+  }
   function paint() {
     var root = document.querySelector("[data-dad-seat]");
     if (!root || !_cal) return;
     var now = Date.now(), todayIso = ctIso(now);
-    var all = H.listEvents(_cal).filter(function (e) {
+    var calAll = H.listEvents(_cal);
+    var all = calAll.concat(weekEvents(_kw, calAll, todayIso)).filter(function (e) {
       var st = H.eventStartMs(e), en = Date.parse(e.end || "") || st;
       return e.allDay ? H.eventDayIso(e) >= todayIso : en > now;
     });
@@ -128,20 +213,25 @@
       var main = evs.filter(function (e) { return !AWARE.test(e.summary || ""); });
       var aware = evs.filter(function (e) { return AWARE.test(e.summary || ""); });
       var ds = dayShort(iso), isOpen = !!_open[iso];
-      var shown = isOpen ? main.concat(aware) : main.slice(0, 3);
-      var more = isOpen ? 0 : (evs.length - shown.length);
-      gh += '<button type="button" class="ds-day' + (isOpen ? " is-open" : "") + (i === 0 ? " is-first" : "") + '" data-ds-day="' + iso + '">' +
+      /* HOTFIX1 (a) · every row of the day shows (the wall cannot tap, so a "+N more · tap" cut hid most of tomorrow) */
+      var shown = main.concat(aware);
+      var more = 0;
+      gh += '<button type="button" class="ds-day' + (isOpen ? " is-open" : "") + (i === 0 ? " is-first" : "") + '" data-ds-day="' + iso + '" data-ds-n="' + Math.min(evs.length, 9) + '">' +
         '<div class="ds-dh"><span class="ds-dn">' + esc(i === 0 ? dayName(iso, todayIso) : ds.dow) + '</span><span class="ds-dd">' + ds.num + "</span>" +
         '<span class="ds-dc">' + (evs.length ? evs.length : "") + "</span></div>";
       if (!evs.length) gh += '<div class="ds-none">Open day</div>';
       shown.forEach(function (e) {
-        gh += '<div class="ds-row' + (AWARE.test(e.summary || "") ? " is-aware" : "") + '"><span class="ds-rt">' + esc(e.allDay ? "All day" : (iso !== todayIso && isKid(e) ? kidDayTime(e, iso, todayIso) : H.shortTime(e.start))) +
+        gh += '<div class="ds-row' + (AWARE.test(e.summary || "") ? " is-aware" : "") + '"><span class="ds-rt">' + esc(e.allDay ? (isSpec(e) ? "Specials" : "All day") : (iso !== todayIso && isKid(e) ? kidDayTime(e, iso, todayIso) : H.shortTime(e.start))) +
           '</span><span class="ds-rw">' + esc(H.dayTitle(e)) + '</span><span class="ds-rd">' + dots(e) + "</span></div>";
       });
       if (more > 0) gh += '<div class="ds-more">+' + more + " more · tap</div>";
       gh += "</button>";
     }
     root.querySelector("[data-ds-week]").innerHTML = gh;
+    fitWeek(root);
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { fitWeek(root); });
+    setTimeout(function () { fitWeek(root); }, 600);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitWeek(root); });
 
     /* Footer · rules + pick in one line */
     var dan = (_kw && _kw.kids && _kw.kids.dan) || {};
@@ -152,6 +242,43 @@
     var foot = root.querySelector("[data-ds-foot]");
     foot.textContent = bits.join("  ·  ");
     if (bits.length) foot.removeAttribute("hidden"); else foot.setAttribute("hidden", "");
+  }
+  /* HOTFIX1 (a) · a wall day card that holds more rows than its height steps its row type down 2 px at a time, never under
+     the 16 px wall floor (Atlas 11:34 AM Dec 8); a card still too tall at the floor says so (data-bug="overflow") instead of
+     hiding rows. Phones and the 1080 fit pass keep their own type. */
+  function fitWeek(root) {
+    var wall = window.matchMedia && window.matchMedia("(min-width: 1400px) and (orientation: landscape)").matches;
+    if (!wall || document.documentElement.id === "dadfit1080") return;
+    root.querySelectorAll(".ds-day").forEach(function (day) {
+      var cells = day.querySelectorAll(".ds-rt, .ds-rw");
+      day.removeAttribute("data-bug");
+      cells.forEach(function (c) { c.style.removeProperty("font-size"); });
+      for (var px = 24; day.scrollHeight > day.clientHeight + 1 && px > 16; ) {
+        px -= 2;
+        cells.forEach(function (c) { c.style.setProperty("font-size", px + "px", "important"); });
+      }
+      if (day.scrollHeight > day.clientHeight + 1) day.setAttribute("data-bug", "overflow");
+    });
+    /* HOTFIX1 (a) · a Next 24 hours title is never cut to "..." on the wall: the whole title shows, and when the stops outgrow
+       their card the stop type steps down 2 px to the 16 px floor (data-bug="overflow" if still too tall) */
+    var tl = root.querySelector("[data-ds-tl]"), card = tl && tl.parentElement;
+    if (!tl || !card) return;
+    var tcells = tl.querySelectorAll(".ds-st, .ds-sw");
+    tl.removeAttribute("data-bug");
+    tl.querySelectorAll(".ds-sw").forEach(function (c) {
+      ["display", "overflow", "-webkit-line-clamp", "overflow-wrap", "text-overflow"].forEach(function (k) { c.style.removeProperty(k); });
+      c.style.setProperty("display", "block", "important");
+      c.style.setProperty("overflow", "visible", "important");
+      c.style.setProperty("-webkit-line-clamp", "unset", "important");
+      c.style.setProperty("overflow-wrap", "normal", "important");
+    });
+    tcells.forEach(function (c) { c.style.removeProperty("font-size"); });
+    var tall = function () { return card.scrollHeight > card.clientHeight + 1; };
+    for (var tp = 26; tall() && tp > 16; ) {
+      tp -= 2;
+      tcells.forEach(function (c) { c.style.setProperty("font-size", tp + "px", "important"); });
+    }
+    if (tall()) tl.setAttribute("data-bug", "overflow");
   }
   function tick() {
     document.querySelectorAll("[data-ds-cd]").forEach(function (el) {

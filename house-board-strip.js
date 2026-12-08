@@ -1175,6 +1175,9 @@
       html += '<span class="lb-day-tchip">Clear</span>';
     } else {
       var showT = capByClock(tItems, 6); /* TMRSORT1 */
+      /* HOTFIX1 (d) · both boys' specials read the same day line after the law; one line, not two */
+      var seenT = {};
+      showT = showT.filter(function (e) { var key = (e.allDay ? "d" : timeLabel(e, "Day")) + "|" + dayTitle(e); if (seenT[key]) return false; seenT[key] = 1; return true; });
       for (var t = 0; t < showT.length; t++) {
         var e2 = showT[t];
         html += '<span class="lb-day-tchip"><strong>' + esc(timeLabel(e2, "Day")) + "</strong>" +
@@ -1205,6 +1208,9 @@
     paintLists(strip); /* keep legacy nodes in sync if present */
     fitStripRows();
     setTimeout(fitStripRows, 60);
+    /* HOTFIX1 (c) · the hub refits once the late hub type and fonts land, so a row never stays cut below the card */
+    setTimeout(fitStripRows, 700);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStripRows); } catch (eF) { /* old engine */ }
   }
 
   /* Rows that would paint under Music are replaced by a visible count. */
@@ -1214,7 +1220,9 @@
     if (!host || !canvas) return;
     host.style.setProperty("pointer-events", "auto", "important");
     host.style.setProperty("z-index", "40", "important");
-    host.style.setProperty("position", "fixed", "important");
+    /* HOTFIX1 (c) · on the hub the upper card owns this list's place; pinning it fixed here fought the hub layout every frame
+       (fixed at 436 px wide while fitting, back in flow at 388 px after), so rows were fitted at one width and painted at another */
+    if (!(host.closest && host.closest(".hub-upper"))) host.style.setProperty("position", "fixed", "important");
     var label = host.querySelector(".leaveby-mode-label");
     if (label) label.style.setProperty("font-size", "24px", "important");
     [].forEach.call(host.querySelectorAll(".leaveby-chip"), function (chip) {
@@ -1243,6 +1251,40 @@
     function hung(el) {
       var r = el.getBoundingClientRect();
       return r.height > k && r.bottom > edge + 0.5 * k;
+    }
+    /* HOTFIX1 (c) (Atlas 4:13 PM Dec 8) · on the hub a "+1 more" hid Hayes's 6:50 PM row. The hub list never hides a row: its
+       type steps down 2 px at a time to the 16 px wall floor, and a list still too long at the floor says so (data-bug="overflow"). */
+    if (host.closest && host.closest(".hub-upper")) {
+      /* the panel that clips is the hub's upper card, which can end above this host */
+      /* later hub restyles can grow the list after this fit, so the hub refits whenever the list box changes size */
+      if (typeof ResizeObserver === "function") {
+        if (!host._hf1Obs) {
+          var queued = false;
+          host._hf1Obs = new ResizeObserver(function () {
+            if (queued || host._hf1Fitting) return;
+            queued = true;
+            requestAnimationFrame(function () { queued = false; fitStripRows(); });
+          });
+        }
+        host._hf1Obs.disconnect();
+        host._hf1Obs.observe(canvas);
+        rows.forEach(function (r) { host._hf1Obs.observe(r); });
+      }
+      var clipBox = host.closest(".hub-upper").getBoundingClientRect();
+      if (clipBox.height > 0 && clipBox.bottom - 4 * k < edge) {
+        edge = clipBox.bottom - 4 * k;
+        hung = function (el) { var r = el.getBoundingClientRect(); return r.height > k && r.bottom > edge + 0.5 * k; };
+      }
+      var txt = [].slice.call(canvas.querySelectorAll(".lb-day-what, .lb-day-t, .lb-day-part, .lb-day-tchip, .lb-list-row"));
+      txt.forEach(function (t) { t.style.removeProperty("font-size"); });
+      host.removeAttribute("data-bug");
+      var anyPast = function () { return rows.some(function (r) { return hung(r); }); };
+      for (var px = 24; anyPast() && px > 16; ) {
+        px -= 2;
+        txt.forEach(function (t) { t.style.setProperty("font-size", px + "px", "important"); });
+      }
+      if (anyPast()) host.setAttribute("data-bug", "overflow");
+      return;
     }
     var hidden = 0;
     var guard = 0;

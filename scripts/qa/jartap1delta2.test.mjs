@@ -80,7 +80,7 @@ test("cache tokens: kid pages load all 5 changed files at ?v=JARTAP1D2", () => {
   for (const k of ["hayes", "harris", "ainsley"]) {
     const h = rd("kid-" + k + ".html");
     for (const f of ["house-fresh", "kids-data", "house-saves", "house-sfx"])
-      assert.match(h, new RegExp(f + (f === "kids-data" ? "\\.js\\?v=TILECUE1" : ["house-sfx", "house-saves"].includes(f) ? "\\.js\\?v=DAYPKG1" : "\\.js\\?v=JARTAP1D2")), k + " " + f); /* TILECUE1 r3 · token-only expectation refresh: kids-data re-tokened TILECUE1 */
+      assert.match(h, new RegExp(f + (f === "kids-data" ? "\\.js\\?v=HOTFIX1"/* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */  : ["house-sfx", "house-saves"].includes(f) ? "\\.js\\?v=DAYPKG1" : "\\.js\\?v=JARTAP1D2")), k + " " + f); /* TILECUE1 r3 · token-only expectation refresh: kids-data re-tokened TILECUE1 */
     assert.doesNotMatch(h, /house-money-bind\.js/, k + " does not load the money script");
   }
 });

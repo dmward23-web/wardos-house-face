@@ -638,6 +638,8 @@ function openSocket(url) {
   return ws;
 }
 
+/* HOTFIX1 (b) · the only base-vs-now delta allowed on the classic wall is the removed mark */
+const BASE_NO_MARK = `(function () { function add() { if (document.getElementById("hf1-nomark") || !document.documentElement) return; var st = document.createElement("style"); st.id = "hf1-nomark"; st.textContent = "#mark, #wardos-mark { display: none !important; }"; (document.head || document.documentElement).appendChild(st); } add(); document.addEventListener("DOMContentLoaded", add); })();`;
 async function openPage(port, url, extraScript, media, headers, phase) {
   const created = await (await fetch("http://127.0.0.1:" + port + "/json/new?" + encodeURIComponent("about:blank"), { method: "PUT" })).json();
   const ws = openSocket(created.webSocketDebuggerUrl);
@@ -650,7 +652,7 @@ async function openPage(port, url, extraScript, media, headers, phase) {
   if (media) await c.send("Emulation.setEmulatedMedia", { features: media });
   if (extraScript === "base-bytes") {
     headers = Object.assign({ "X-Wall-Bytes": "base" }, headers || {});
-    extraScript = "";
+    extraScript = BASE_NO_MARK;   /* HOTFIX1 (b) ruling inversion (Dan NO-LOGO LOCK Dec 6 2026, Atlas 5:03 PM Dec 8): the base bytes still carry the WardOS mark, so the base render drops only #mark and #wardos-mark before the exact compare; every other pixel must still match base */
   }
   if (headers) await c.send("Network.setExtraHTTPHeaders", { headers });
   await c.send("Page.addScriptToEvaluateOnNewDocument", { source: FREEZE + (extraScript || "") });
@@ -900,13 +902,14 @@ test("browser: cinema wall keeps every control, stays graded off the cards, and 
         if (r.height > 0 && r.bottom > 1032) textLow.push((el.id || el.textContent || "").trim().slice(0, 40));
       }
       const clock = document.getElementById("clock").getBoundingClientRect();
-      const mark = document.getElementById("wardos-mark").getBoundingClientRect();
+      /* HOTFIX1 (b) ruling inversion · NO-LOGO LOCK (Dan Dec 6 2026, Atlas 5:03 PM Dec 8): the scene no longer injects the WardOS mark */
+      const mark = document.getElementById("wardos-mark");
       const scene = document.getElementById("wardos-scene");
       const ui = document.getElementById("ui");
       return {
         hits, gaps, trunc, low: low.map((t) => t.id), textLow,
         clock: { right: clock.right, top: clock.top },
-        mark: { x: mark.x, y: mark.y, w: mark.width, h: mark.height },
+        mark: !!mark,
         zScene: getComputedStyle(scene).zIndex,
         zUi: getComputedStyle(ui).zIndex,
         cardInScene: !!scene.querySelector("#clock, .chip")
@@ -918,8 +921,7 @@ test("browser: cinema wall keeps every control, stays graded off the cards, and 
     assert.deepEqual(layout.low, []);
     assert.deepEqual(layout.textLow, []);
     assert.ok(layout.clock.right <= 440, "top-left card right " + layout.clock.right);
-    assert.ok(Math.abs(layout.mark.x - 48) <= 1 && Math.abs(layout.mark.y - 48) <= 1, JSON.stringify(layout.mark));
-    assert.ok(Math.abs(layout.mark.w - 320) <= 1 && Math.abs(layout.mark.h - 80) <= 1, JSON.stringify(layout.mark));
+    assert.equal(layout.mark, false, "NO-LOGO: no WardOS mark on the cinema wall");   /* HOTFIX1 (b) ruling inversion: was the 48,48 320x80 mark pin */
     assert.equal(layout.cardInScene, false);
     assert.ok(Number(layout.zUi) > Number(layout.zScene));
 

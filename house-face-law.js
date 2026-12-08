@@ -1,5 +1,5 @@
 if (typeof document !== "undefined" && typeof document.write === "function" && document.readyState === "loading" && !window.HouseEventDisplay) {
-  document.write('<script src="house-event-display.js?v=TILECUE1"><\/script>');
+  document.write('<script src="house-event-display.js?v=HOTFIX1"><\/script>');
 }
 /* LIVELAW1 · Dan's face laws applied at render time to calendar-fed rows (never by editing data/*-live.json or kids-week.json).
  *  1. School colour days ("<school> Orange Day", "Red Day") and dress-up / spirit / pajama / costume days never show as kid rows or
@@ -458,7 +458,10 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     }
     return "";
   }
+  /* HOTFIX1 (d) (Atlas 4:13 PM Dec 8) · a calendar all-day event carries a bare "2026-12-09" date; rejecting it blanked the
+     row's date and dropped tomorrow's specials day line from the wall and every board. A bare date is kept, nothing else. */
   function isoOnly(s) {
+    if (typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
     return typeof s === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.test(s) ? s : "";
   }
   function normClock(piece) {

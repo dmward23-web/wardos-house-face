@@ -1941,6 +1941,21 @@
     return out;
   }
 
+  /* HOTFIX1 (d) (Atlas 4:13 PM Dec 8) · the face law cuts a row's when to its clock and moves the weekday to row.dow (TILECUE1 r3),
+     so a parse of when alone lost the day and tomorrow fell to "Nothing on the schedule". The row's own weekday or ISO date fills
+     the gap. A school-specials row is a day line, never a 7:00 timed item (Atlas Dec 7 8:30 AM). */
+  function consumeParseRow(e) {
+    var p = consumeParseWhen(e && e.when);
+    if (!p.dayNum && !p.dow && e) {
+      var iso = String(e.startIso || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) { p.dayNum = String(Number(iso.slice(8, 10))); p.dow = CONSUME_DOW[dowIndexFromIso(iso)] || ""; }
+      else if (e.dow) p.dow = consumeRowDow(e);
+    }
+    var FL = global.HouseFaceLaw;
+    if (e && FL && FL.isSpecialText && FL.isSpecialText(String(e.what || ""))) { p.time = ""; p.leave = false; p.allDay = true; p.special = true; }
+    return p;
+  }
+
   /* AUDIT1 · "4:55" / "7:00am" → minutes after midnight CT (kid-schedule hours 1–6 read as pm) */
   function consumeTimeMin(t) {
     var m = /^(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(String(t || ""));
@@ -2209,10 +2224,13 @@
       var s0 = Date.parse(e.startIso || "");
       return isFinite(s0) && s0 <= now && rowEndMs(s0, Date.parse(e.endIso || "")) > now && !consumeIsHq(e) && !consumeIsRoutine(e) && !emptyNext(e.what);
     });
-    if (live.length) {
-      var l0 = live[0];
+    var liveTimed = live.filter(function (e) { return !consumeAllDay(e); });
+    if (liveTimed.length) {
+      var l0 = liveTimed[0];
       return { whenLabel: "NOW", time: "", badge: "", title: l0.what, summary: l0.hint || "", startIso: l0.startIso, endIso: l0.endIso || "", kind: l0.bucket, source: "live" };
     }
+    /* HOTFIX1 (e) · an all-day row on today holds the hero only when nothing timed is left today; it reads "All day", no countdown */
+    var allDayNow = live.length ? live[0] : null;
     var queue = consumeQueueForKid(data, kidId);
     for (var i = 0; i < queue.length; i++) {
       var it = queue[i];
@@ -2234,6 +2252,7 @@
         }
         if (hasUniqueLater && start && start > now + 45 * 60 * 1000) continue;
       }
+      if (allDayNow && start && consumeDayCue(it.startIso)) break;   /* HOTFIX1 (e) · today's all-day row before a later day's row */
       var qTitle = kidsSafeGlass(it.place || shortConsumeTitle(it.summary) || "Next up");
       if (emptyNext(qTitle)) continue;
       return {
@@ -2247,6 +2266,9 @@
         kind: it.kind || "",
         source: "queue"
       };
+    }
+    if (allDayNow) {
+      return { whenLabel: "All day", time: "", badge: "", title: allDayNow.what, summary: allDayNow.hint || "", startIso: allDayNow.startIso, endIso: allDayNow.endIso || "", kind: allDayNow.bucket, allDay: true, source: "live" };
     }
     /* Fallback: kid hottest / first unique timed event */
     var events = consumeCollectEvents(kid).filter(function (e) { return !consumeIsHq(e); });
@@ -2288,14 +2310,26 @@
     return null;
   }
 
+  /* HOTFIX1 (e) (Atlas 4:13 PM Dec 8) · a calendar title that leads with who it is for ("<kid> · Winter Music Program") kept only
+     the who part, so the hero read the kid's own name and the ahead list could not tell it was the hero row (5:35 PM twice).
+     Leading who-only segments drop; the first real segment is the title. */
+  var WHO_SEG = /^(?:(?:ainsley|hayes|harris|boys|kids|dad|all)(?:\s*(?:&|\+|,|and)\s*)?)+$/i;
   function shortConsumeTitle(summary) {
-    var s = String(summary || "");
-    s = s.replace(/\s·\s.*$/, "").trim();
-    return s;
+    var segs = String(summary || "").split(/\s·\s/).map(function (x) { return x.trim(); }).filter(Boolean);
+    while (segs.length > 1 && WHO_SEG.test(segs[0])) segs.shift();
+    return segs.length ? segs[0] : "";
+  }
+  /* HOTFIX1 (e) · an all-day row (the feed says all day, or its span runs a whole Chicago day from midnight) is never "NOW" at 12:00 AM */
+  function consumeAllDay(e) {
+    if (!e) return false;
+    if (e.allDay === true || /^\s*(?:[a-z]{3}\s+\d{1,2}\s*·\s*)?all\s*day\b/i.test(String(e.when || e.time || ""))) return true;
+    var s0 = Date.parse(e.startIso || ""), e0 = Date.parse(e.endIso || "");
+    if (!isFinite(s0) || !isFinite(e0) || e0 - s0 < 23 * 3600000) return false;
+    return (faceClock(e.startIso) || "") === "12:00 AM";
   }
 
   function consumeCountdown(next) {
-    if (!next) return "";
+    if (!next || next.allDay) return "";
     var start = Date.parse(next.startIso || "") || 0;
     if (!start) {
       if (/today/i.test(next.source || "") || (next.badge && /mon|tue|wed|thu|fri|sat|sun/i.test(next.badge))) {
@@ -2338,14 +2372,14 @@
     var seen = {}, out = [];
     consumeCollectEvents(kid).forEach(function (e) {
       if (consumeIsHq(e)) return;
-      var p = consumeParseWhen(e.when);
+      var p = consumeParseRow(e);
       var d = consumeIsoForParsed(p, wk);
       if (!d && !p.dayNum && !p.dow && e.bucket === "today") d = DAY_ISO;
       if (d !== iso) return;
       var key = String(e.what).toLowerCase().replace(/\s+/g, " ");
       if (seen[key]) return;
       seen[key] = 1;
-      out.push({ time: p.allDay ? "All day" : (p.time || ""), what: e.what, min: consumeTimeMin(p.time) });
+      out.push({ time: p.special ? "Specials" : p.allDay ? "All day" : (p.time || ""), what: e.what, min: consumeTimeMin(p.time) });
     });
     out.sort(function (a, b) { return (a.min == null ? -1 : a.min) - (b.min == null ? -1 : b.min); });
     return out;
@@ -2413,7 +2447,7 @@
     /* Dedupe by what+day */
     var seen = {};
     unique = unique.filter(function (e) {
-      var p = consumeParseWhen(e.when);
+      var p = consumeParseRow(e);
       var iso = consumeIsoForParsed(p, weekIsos) || e.when + "|" + e.what;
       var key = iso + "::" + String(e.what).toLowerCase().replace(/\s+/g, " ");
       if (seen[key]) return false;
@@ -2424,7 +2458,7 @@
     var byIso = {};
     weekIsos.forEach(function (iso) { byIso[iso] = []; });
     unique.forEach(function (e) {
-      var p = consumeParseWhen(e.when);
+      var p = consumeParseRow(e);
       var iso = consumeIsoForParsed(p, weekIsos);
       if (iso && byIso[iso]) byIso[iso].push({ e: e, p: p });
       else if (!p.dayNum && !p.dow && e.bucket === "today") {
@@ -2485,7 +2519,7 @@
         var title = consumeStripKidName(next.title, kid);
         var shown = title;
         var ico = consumeEventIcon(title);
-        var clock = faceClock(next.startIso) || "";
+        var clock = next.allDay ? "All day" : (faceClock(next.startIso) || "");   /* HOTFIX1 (e) · never 12:00 AM */
         /* TILECUE1 r2 (Alfred 17:01 #1) · a later-day row leads with its Chicago weekday, same rule as hub tileTime */
         var heroDay = consumeDayCue(next.startIso);
         if (heroDay) clock = heroDay + " " + (clock || "All day");
@@ -2501,7 +2535,7 @@
           '<div class="consume-hero-inner">' +
           '<div class="consume-hero-top">' +
           '<div class="consume-hero-when">' + esc(clock || next.whenLabel || "NEXT") + "</div>" +
-          '<div class="consume-countdown"><span class="pulse"></span><span>' + esc(cd) + "</span></div>" +
+          (cd ? '<div class="consume-countdown"><span class="pulse"></span><span>' + esc(cd) + "</span></div>" : "") +
           "</div>" +
           '<div class="consume-hero-title">' + (ico.html || "") + '<span class="consume-hero-name">' + esc(((ico.text ? ico.text + " " : "") + shown)) + "</span></div>" +
           (kidId === "ainsley" ? "" : '<div class="consume-hero-meta">YOUR board · <b>' + esc(meta.loadout) + "</b></div>") +

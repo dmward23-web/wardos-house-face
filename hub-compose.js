@@ -122,7 +122,32 @@
     })(row, 0);
     return bag.some(function (x) { return FL.isServices(x) && FL.servicesCut(x) == null; });
   }
-  function soonest(kid, audience, leaveOnly) {
+  /* HOTFIX1 (f) (Atlas 4:13 PM Dec 8) · the Dad tile never repeats a row a kid tile already shows (same start, same title once
+     kid names are set aside); it moves on to the next row instead */
+  function tileKey(title) { return String(title || "").toLowerCase().replace(/\b(ainsley|hayes|harris|boys|kids)\b/g, "").replace(/[^a-z0-9]+/g, ""); }
+  function shownOnKid(skip, ms, title) {
+    var k = tileKey(title);
+    return !!k && (skip || []).some(function (s) { return s.ms === ms && !!s.key && (s.key === k || k.indexOf(s.key) >= 0 || s.key.indexOf(k) >= 0); });
+  }
+  function calNextForDad(skip) {
+    var H = global.HouseBoardStrip && HouseBoardStrip._h;
+    var cal = H && typeof H.lastCal === "function" ? H.lastCal() : null;
+    if (!cal || typeof H.listEvents !== "function") return null;
+    var now = nowMs(), wrapped = [];
+    H.listEvents(cal).forEach(function (e) {
+      if (!e || e.allDay) return;
+      var st = Date.parse(e.startIso || e.start || "");
+      if (!isFinite(st) || !(st > now)) return;
+      wrapped.push(e);
+    });
+    wrapped.sort(function (a, b) { return Date.parse(a.startIso || a.start) - Date.parse(b.startIso || b.start); });
+    for (var i = 0; i < wrapped.length; i++) {
+      var v = soonest({ upcoming: [wrapped[i]] }, "shared", false, skip);
+      if (v) return v;
+    }
+    return null;
+  }
+  function soonest(kid, audience, leaveOnly, skip) {
     var best = null;
     var now = nowMs();
     rowsOf(kid).forEach(function (item) {
@@ -143,6 +168,7 @@
       if (leaveOnly && !LEAVE[view.title]) return;
       if (!sp || !(sp.end > now)) return;   /* WALLFIX1 #2 · on until it ends, not until it starts */
       var ms = sp.start;
+      if (shownOnKid(skip, ms, view.title)) return;
       if (!view.time) {
         var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
         if (clock) view = { title: view.title, time: clock[1] };
@@ -187,7 +213,11 @@
     if (!anchor || !spec) return;
     var kid = data() && data().kids ? data().kids[id] || data().kids[id === "dan" ? "dad" : id] : null;
     var audience = id === "ainsley" || id === "dan" ? "shared" : id;
-    var view = soonest(kid, audience, false);
+    var view = soonest(kid, audience, false, id === "dan" ? _kidShown : null);
+    /* HOTFIX1 (f) · once the Dad tile sets aside what the kid tiles show, an empty Dad slot reads the house's next timed stop
+       from the same calendar the left list paints (already law-cleaned and away-filtered), never a false "Nothing next" */
+    if (id === "dan" && !view) view = calNextForDad(_kidShown);
+    if (id !== "dan" && view && view.title) _kidShown.push({ ms: view.startMs, key: tileKey(view.title) });
     while (anchor.firstChild) anchor.removeChild(anchor.firstChild);
     var name = document.createElement("span");
     name.className = "roster-name";
@@ -241,10 +271,36 @@
     anchor.setAttribute("aria-label", label);
   }
 
+  /* HOTFIX1 (c) (Atlas 4:13 PM Dec 8) · a rail title longer than its two-line box no longer ends in a clamp "…" ("iReady 10:00-…"):
+     the clamp lifts and the type steps down 2 px at a time to the 16 px wall floor until the whole title fits the same box;
+     a title still too long at the floor says so (data-bug="overflow") */
+  function fitRoster() {
+    [].forEach.call(document.querySelectorAll("a.tile .roster-plate:not(.roster-empty) .roster-title"), function (t) {
+      t.style.removeProperty("font-size");
+      t.style.removeProperty("-webkit-line-clamp");
+      t.style.removeProperty("max-height");
+      t.removeAttribute("data-bug");
+      var box = t.clientHeight;
+      if (!(box > 0) || t.scrollHeight <= box + 1) return;
+      t.style.setProperty("-webkit-line-clamp", "unset", "important");
+      t.style.setProperty("max-height", box + "px", "important");
+      var px = parseFloat(getComputedStyle(t).fontSize) || 30;
+      while (t.scrollHeight > box + 1 && px > 16) {
+        px = Math.max(16, px - 2);
+        t.style.setProperty("font-size", px + "px", "important");
+      }
+      if (t.scrollHeight > box + 1) t.setAttribute("data-bug", "overflow");
+    });
+  }
+  var _kidShown = [];
   function paintRoster() {
-    Object.keys(NAMES).forEach(function (id) {
+    _kidShown = [];
+    ["ainsley", "hayes", "harris", "dan"].forEach(function (id) {
       paintCard(document.querySelector("a.tile." + id), id);
     });
+    fitRoster();
+    if (global.requestAnimationFrame) global.requestAnimationFrame(fitRoster);
+    setTimeout(fitRoster, 400);
   }
 
   function paintNext() {

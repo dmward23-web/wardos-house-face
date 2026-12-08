@@ -57,7 +57,12 @@
   /* /wx on this origin first (the hub serves the boards), then the pinned cams hub (HouseHub, HUBPIN1) for Pages-hosted
      boards. No URL input picks the target; no key is ever sent (the reply is public, coarse weather). */
   function wxUrls(win) {
+    /* HOTFIX1 (Atlas wall audit 4:10 PM Dec 8 2026) · a Pages host serves no /wx, so a Pages board never asks its own origin (the
+       404 in every Pages load); it goes straight to the pinned hub */
+    var pages = false;
+    try { pages = /(^|\.)github\.io$/i.test(String(win && win.location && win.location.hostname || "")); } catch (e) { pages = false; }
     var u = ["/wx"];
+    if (pages) u = [];
     try { var H = (win && win.HouseHub) || (win && win.parent && win.parent.HouseHub), b = H && H.cams && H.cams();
       if (b && !/\.invalid$/.test(b) && b !== win.location.origin) u.push(String(b).replace(/\/+$/, "") + "/wx"); } catch (e) { /* cross-origin parent */ }
     return u;

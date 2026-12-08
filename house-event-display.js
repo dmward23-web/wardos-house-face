@@ -649,7 +649,10 @@
       title = cannedTitle(ev);
       if (!title) {
         if (who === "adult") {
-          if (titleHasBoy(ev) || boyNamed(ev)) return null;
+          /* HOTFIX1 (a) (Atlas 4:13 PM Dec 8) · Dad's own board never shows less than the shared hub. A free-text row that
+             names a boy drops on Dad's board unless the shared law (plainShow, the shared lockedHide words) would keep it;
+             before this, a plain school event naming a boy showed on the wall but not on sheet-dan. */
+          if ((titleHasBoy(ev) || boyNamed(ev)) && !(plainShow(ev) && !lockedHide(ev, "shared"))) return null;
           title = plainTitle(ev);
         } else if (plainShow(ev) && !lockedHide(ev, who)) {
           title = plainTitle(ev);
