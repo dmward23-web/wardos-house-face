@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pw_chrome import launch_kw
+import fixture_clock  # IL-037 · cache stamps on the real clock
 ROOT = Path(__file__).resolve().parents[2]
 FEED = ROOT / "scripts/qa/fixtures/day0-dec4"
 T = {".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".jpg": "image/jpeg"}
@@ -16,7 +17,8 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r"api/private/([a-z-]+)\.json$", p)
         f = (FEED / ("feed-%s.json" % m.group(1))) if m else (ROOT / p).resolve()
         if not f.is_file(): s.send_error(404); return
-        d = f.read_bytes(); s.send_response(200); s.send_header("Content-Type", T.get(f.suffix, "application/octet-stream")); s.send_header("Content-Length", str(len(d))); s.end_headers()
+        d = fixture_clock.restamp_bytes(f.read_bytes()) if m else f.read_bytes(); s.send_response(200);  # IL-037
+        s.send_header("Content-Type", T.get(f.suffix, "application/octet-stream")); s.send_header("Content-Length", str(len(d))); s.end_headers()
         try: s.wfile.write(d)
         except Exception: pass
 httpd = ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=httpd.serve_forever, daemon=True).start()

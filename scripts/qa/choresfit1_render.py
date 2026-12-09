@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = {"feed": ROOT / "scripts" / "qa" / "fixtures" / "day0-dec4"}
@@ -52,6 +53,8 @@ class H(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         d = f.read_bytes()
+        if m:
+            d = fixture_clock.restamp_bytes(d)  # IL-037 · cache stamps on the real clock
         if m and m.group(1) == "kids-week":
             d = unique_whats(d)
         self.send_response(200)

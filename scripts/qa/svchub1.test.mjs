@@ -28,7 +28,7 @@ function feedsDir(forms) {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "svchub1-"));
   fs.chmodSync(dir, 0o700);
   const kw = JSON.parse(fs.readFileSync(path.join(FX, "kids-week.synthetic.json"), "utf8"));
-  kw.asOfIso = MON; kw.refreshedAt = "2026-12-07T13:55:00.000Z";
+  kw.asOfIso = MON; kw.refreshedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 · cache stamps age on the real clock (wallfix1_replay.py also restamps at serve) */
   assert.ok(kw.kids.dan, "Dad's list in the fixture");
   const k = kw.kids.dan;
   for (const l of ["today", "upcoming", "school", "sports", "week", "appointments"]) if (Array.isArray(k[l])) k[l] = [];
@@ -36,7 +36,7 @@ function feedsDir(forms) {
   k.hottest = allDay(forms[0]);
   fs.writeFileSync(path.join(dir, "kids-week.json"), JSON.stringify(kw));
   const cal = JSON.parse(fs.readFileSync(path.join(FX, "cal-live.synthetic.json"), "utf8"));
-  cal.fetchedAt = "2026-12-07T13:55:00.000Z"; cal.asOfIso = "2026-12-07"; cal.windowStart = "2026-12-05"; cal.windowEnd = "2026-12-20";
+  cal.fetchedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 · cache stamps age on the real clock (wallfix1_replay.py also restamps at serve) */ cal.asOfIso = "2026-12-07"; cal.windowStart = "2026-12-05"; cal.windowEnd = "2026-12-20";
   cal.upcomingLeaves = [];
   if (cal.nextLeave) cal.nextLeave = null;
   fs.writeFileSync(path.join(dir, "cal-live.json"), JSON.stringify(cal));

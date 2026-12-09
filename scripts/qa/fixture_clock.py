@@ -10,6 +10,39 @@ from zoneinfo import ZoneInfo
 CT = ZoneInfo("America/Chicago")
 
 
+
+# IL-037 (Dec 9 2026) · the board ages cache feeds (cal-live fetchedAt, kids-week refreshedAt, nest/lights/sensi updatedAt) on the
+# real clock, not the ?now= page pin (house-scene.js: cache clocks stay on Date.now()). A literal stamp in a fixture therefore
+# goes stale 6 h after it is written and the page falls to its empty stale state, so asserts can pass on an empty board or go red
+# days later. Serve every cache stamp a few minutes before the real clock; as-of day checks still run on the pinned clock.
+STAMP_KEYS = ("fetchedAt", "refreshedAt", "updatedAt")
+
+
+def fresh_iso(minutes=5):
+    from datetime import timezone
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def restamp(obj):
+    """Top-level cache stamps only; returns obj."""
+    if isinstance(obj, dict):
+        for k in STAMP_KEYS:
+            if k in obj and obj[k]:
+                obj[k] = fresh_iso()
+    return obj
+
+
+def restamp_bytes(data):
+    """A served feed body with its cache stamps moved to the real clock; non-JSON bodies pass through."""
+    import json
+    try:
+        obj = json.loads(data)
+    except Exception:
+        return data
+    if not isinstance(obj, dict) or not any(k in obj for k in STAMP_KEYS):
+        return data
+    return json.dumps(restamp(obj)).encode()
+
 def wall_now():
     raw = os.environ.get("WARDOS_WALL")
     if not raw:

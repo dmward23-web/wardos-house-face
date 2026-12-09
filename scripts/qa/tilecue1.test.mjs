@@ -20,7 +20,7 @@ const SUN = "2026-12-06T16:16:00-06:00", MON = "2026-12-07T08:00:00-06:00";
 function feedsDir(asOfDay, fetchedAt) {   /* cal-live is fresh only on its own as-of day and for 6 h, so each replay time gets its own feed */
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "tilecue1-"));
   const kw = JSON.parse(fs.readFileSync(path.join(FX, "kids-week.synthetic.json"), "utf8"));
-  kw.asOfIso = SUN; kw.refreshedAt = "2026-12-06T22:10:00.000Z";
+  kw.asOfIso = SUN; kw.refreshedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 · cache stamps age on the real clock (wallfix1_replay.py also restamps at serve) */
   const c = (iso) => iso;
   const rows = {
     hayes: { when: "Mon · 8:10", what: "Qzcl drop", startIso: c("2026-12-07T08:10:00-06:00"), endIso: c("2026-12-07T08:40:00-06:00") },   /* tomorrow from Sunday */

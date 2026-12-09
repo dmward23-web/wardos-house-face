@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 FEED = ROOT / "scripts/qa/fixtures/day0-dec4"
@@ -16,7 +17,7 @@ LONG = ("Tree farm trip and cocoa blankets " * 12).strip()
 
 
 def cal(events):
-    return {"status": "live", "fetchedAt": "2026-12-05T02:00:00.000Z", "asOfIso": "2026-12-04", "upcomingLeaves": events}
+    return {"status": "live", "fetchedAt": fixture_clock.fresh_iso(), "asOfIso": "2026-12-04", "upcomingLeaves": events}
 
 
 def week():
@@ -50,7 +51,7 @@ class H(BaseHTTPRequestHandler):
                 d = json.dumps(cal([{"summary": LONG, "start": "2026-12-04T16:00:00-06:00"}])).encode()
             else:
                 payload = json.loads((FEED / "feed-cal-live.json").read_text())
-                payload["fetchedAt"] = "2026-12-05T02:00:00.000Z"
+                payload["fetchedAt"] = fixture_clock.fresh_iso()
                 payload["status"] = "live"
                 d = json.dumps(payload).encode()
         else:

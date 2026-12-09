@@ -23,7 +23,7 @@ function tmp700(prefix) {
 function feedsDir() {
   const dir = tmp700("daytime1-");
   const kw = JSON.parse(fs.readFileSync(path.join(FX, "kids-week.synthetic.json"), "utf8"));
-  kw.asOfIso = MON; kw.refreshedAt = "2026-12-07T13:50:00.000Z";
+  kw.asOfIso = MON; kw.refreshedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 · cache stamps age on the real clock (wallfix1_replay.py also restamps at serve) */
   fs.writeFileSync(path.join(dir, "kids-week.json"), JSON.stringify(kw));
   const cal = JSON.parse(fs.readFileSync(path.join(FX, "cal-live.synthetic.json"), "utf8"));
   const ev = (id, s, e, t) => ({ id, summary: t, start: s, end: e, location: "Northside", busy: false, allDay: false });

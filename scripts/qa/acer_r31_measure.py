@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 DAY = "2026-11-10T12:30:00-06:00"
@@ -78,7 +79,7 @@ def main():
                 if "sensi-live" in url or url.endswith("/wx") or "/wx?" in url or "kids-week" in url or "weather.gov" in url:
                     body = '{"raw":{"current":{"temperature_2m":16.7,"weather_code":1,"is_day":1,"time":"2026-11-10T12:00","wind_speed_10m":8},"daily":{"temperature_2m_max":[18.3],"temperature_2m_min":[4.4]},"hourly":{"time":[],"precipitation_probability":[],"precipitation":[]}}}'
                     if "sensi-live" in url:
-                        body = '{"status":"live","updatedAt":"2026-11-10T18:00:00.000Z","writeSupported":false,"thermostat":{"name":"Thermostat","online":true,"ambient":65,"setpoint":68,"heatSetpoint":68,"coolSetpoint":74,"mode":"Heat","fan":"Auto","humidity":40,"hold":false}}'
+                        body = '{"status":"live","updatedAt":"' + fixture_clock.fresh_iso() + '","writeSupported":false,"thermostat":{"name":"Thermostat","online":true,"ambient":65,"setpoint":68,"heatSetpoint":68,"coolSetpoint":74,"mode":"Heat","fan":"Auto","humidity":40,"hold":false}}'
                     elif "/api/private/kids-week" in url:
                         body = '{"asOfIso":"2026-11-10","kids":{"hayes":{"today":[]},"harris":{"today":[]},"ainsley":{"today":[]},"dan":{"today":[]}}}'
                     elif "kids-week" in url:

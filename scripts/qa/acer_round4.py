@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pw_chrome import launch_kw
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path("/opt/cursor/artifacts/acer-r4")
@@ -50,13 +51,13 @@ def main():
             "ainsley": {"today": [{"id": "swim", "kind": "sport", "what": "Ainsley swim", "startIso": "2026-11-10T16:25:00-06:00"}]},
             "dan": {"today": [{"id": "pick", "kind": "school_pickup", "what": "School pickup", "startIso": "2026-11-10T15:15:00-06:00"}]}
         }}
-        nest = {"status": "live", "fetchedAt": "2026-11-06T21:46:00.000Z", "source": "synthetic", "cameras": [
+        nest = {"status": "live", "fetchedAt": fixture_clock.fresh_iso(), "source": "synthetic", "cameras": [
             {"id": "slot-a", "place": "Porch", "name": "Porch", "snapshotUrl": "", "snapCapturedAt": "2026-11-06T21:46:00.000Z"},
             {"id": "slot-b", "place": "Drive", "name": "Drive", "snapshotUrl": "", "snapCapturedAt": "2026-11-06T21:46:00.000Z"},
             {"id": "slot-c", "place": "Yard", "name": "Yard", "snapshotUrl": "", "snapCapturedAt": "2026-11-06T21:46:00.000Z"}
         ]}
         wx = {"stale": False, "ts": 1762800000000, "raw": {"current": {"temperature_2m": 16.7, "weather_code": 1, "is_day": 1, "time": "2026-11-10T12:00", "wind_speed_10m": 8}, "daily": {"temperature_2m_max": [18.3], "temperature_2m_min": [4.4]}, "hourly": {"time": [], "precipitation_probability": [], "precipitation": []}}}
-        sensi = {"status": "live", "updatedAt": "2026-11-10T18:00:00.000Z", "source": "synthetic", "writeSupported": False, "thermostat": {"name": "Thermostat", "online": True, "ambient": 65, "ambientRaw": 65, "setpoint": 68, "heatSetpoint": 68, "coolSetpoint": 74, "mode": "Heat", "fan": "Auto", "humidity": 40, "hold": False, "scale": "f"}}
+        sensi = {"status": "live", "updatedAt": fixture_clock.fresh_iso(), "source": "synthetic", "writeSupported": False, "thermostat": {"name": "Thermostat", "online": True, "ambient": 65, "ambientRaw": 65, "setpoint": 68, "heatSetpoint": 68, "coolSetpoint": 74, "mode": "Heat", "fan": "Auto", "humidity": 40, "hold": False, "scale": "f"}}
         def handle(route):
             url = route.request.url
             if route.request.method != "GET":

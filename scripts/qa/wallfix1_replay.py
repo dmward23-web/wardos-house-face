@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fixture_clock import open_context, release_context, stop_httpd
+from fixture_clock import open_context, release_context, stop_httpd, restamp_bytes
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 
@@ -30,7 +30,7 @@ FEEDS = {}
 for n in ("kids-week", "cal-live", "cal-months"):
     p = Path(a.feeds) / (n + ".json")
     if p.is_file():
-        FEEDS["/api/private/%s.json" % n] = p.read_bytes()
+        FEEDS["/api/private/%s.json" % n] = restamp_bytes(p.read_bytes())   # IL-037 · cache stamps on the real clock
 FEEDS["/api/private/private-names.json"] = b'{"school":[]}'
 CUES = json.loads(Path(a.cues).read_text()) if a.cues else []
 SVC = None

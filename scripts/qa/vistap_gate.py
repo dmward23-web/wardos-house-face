@@ -28,6 +28,7 @@ ROUTES = [r for r in a.routes.split(",") if r] or BETA
 sys.path.insert(0, str(T / "scripts/qa"))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
          ".webp": "image/webp", ".json": "application/json", ".jpg": "image/jpeg", ".woff2": "font/woff2"}
 class H(BaseHTTPRequestHandler):
@@ -37,7 +38,8 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r"api/private/([a-z-]+)\.json$", p)
         f = (FEED / ("feed-%s.json" % m.group(1))) if m else (T / p).resolve()
         if not f.is_file() or (not m and T not in f.parents and f != T): self.send_error(404); return
-        d = f.read_bytes(); self.send_response(200); self.send_header("Content-Type", TYPES.get(f.suffix, "application/octet-stream"))
+        d = fixture_clock.restamp_bytes(f.read_bytes()) if m else f.read_bytes(); self.send_response(200);  # IL-037
+        self.send_header("Content-Type", TYPES.get(f.suffix, "application/octet-stream"))
         self.send_header("Content-Length", str(len(d))); self.end_headers()
         try: self.wfile.write(d)
         except Exception: pass

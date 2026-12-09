@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 FEED = ROOT / "scripts/qa/fixtures/day0-dec4"
@@ -51,7 +52,7 @@ class H(BaseHTTPRequestHandler):
         m = re.match(r"api/private/([a-z-]+)\.json$", p)
         if m and m.group(1) == "cal-live":
             cal = json.loads((FEED / "feed-cal-live.json").read_text())
-            cal["fetchedAt"] = "2026-12-05T02:00:00.000Z"
+            cal["fetchedAt"] = fixture_clock.fresh_iso()
             cal["status"] = "live"
             d = json.dumps(cal).encode()
         elif m:

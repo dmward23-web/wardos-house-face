@@ -15,6 +15,7 @@ import io, json, os, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 from PIL import Image
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 TREE = os.path.abspath(sys.argv[1]); NF = int(sys.argv[sys.argv.index("--frames") + 1]) if "--frames" in sys.argv else 12
 JOUT = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
@@ -28,8 +29,8 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split("?", 1)[0]
         if p.startswith("/api/private/nest"): self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
-        if p.endswith("/kids-week.json"): b = json.dumps(FEED["week"]).encode()
-        elif p.endswith("/cal-live.json") or p.endswith("/cal-months.json"): b = json.dumps(FEED["cal"]).encode()
+        if p.endswith("/kids-week.json"): b = json.dumps(fixture_clock.restamp(dict(FEED["week"]))).encode()
+        elif p.endswith("/cal-live.json") or p.endswith("/cal-months.json"): b = json.dumps(fixture_clock.restamp(dict(FEED["cal"]))).encode()
         elif p.endswith("/private-names.json"): b = b"{}"
         else: return super().do_GET()
         self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)

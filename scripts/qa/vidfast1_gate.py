@@ -32,6 +32,7 @@ Usage: vidfast1_gate.py HEADURL --base BASEURL. Exit 0 only if every check passe
 import sys, asyncio, json, os
 from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 SRC = "xmas-hero-loop-1920x1080-25s-wall.mp4"
 POSTER = "xmas-hero-fallback-1920x1080-graded.png"
@@ -80,7 +81,7 @@ async def open_page(b, url, vp=None, mob=False, reduce=False, clock=None, route=
 
 def feed_handler():
     def rd(f): return open(os.path.join(FXDIR, f), "rb").read()
-    week, cal = rd("feed-kids-week.json"), rd("feed-cal-live.json")
+    week, cal = fixture_clock.restamp_bytes(rd("feed-kids-week.json")), fixture_clock.restamp_bytes(rd("feed-cal-live.json"))  # IL-037
     async def h(route):
         u = route.request.url.split("?", 1)[0]
         if "/api/private/nest" in u: return await route.fulfill(status=404, body="")

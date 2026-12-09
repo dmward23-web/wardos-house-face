@@ -7,6 +7,7 @@ import argparse, json, os, shutil, threading
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, urlencode, parse_qsl, urlunparse
 from pathlib import Path
+import fixture_clock  # IL-037 · cache stamps on the real clock
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = [
@@ -37,7 +38,7 @@ WEEK = {
     }
 }
 NEST = {
-    "status": "live", "fetchedAt": "2026-11-06T21:46:00.000Z", "source": "synthetic",
+    "status": "live", "fetchedAt": fixture_clock.fresh_iso(), "source": "synthetic",
     "cameras": [
         {"id": "slot-a", "place": "Porch", "name": "Porch", "snapshotUrl": "", "snapCapturedAt": "2026-11-06T21:46:00.000Z"},
         {"id": "slot-b", "place": "Drive", "name": "Drive", "snapshotUrl": "", "snapCapturedAt": "2026-11-06T21:46:00.000Z"},
@@ -54,7 +55,7 @@ WX = {
     }
 }
 SENSI = {
-    "status": "live", "updatedAt": "2026-11-10T18:00:00.000Z", "source": "synthetic", "writeSupported": False,
+    "status": "live", "updatedAt": fixture_clock.fresh_iso(), "source": "synthetic", "writeSupported": False,
     "thermostat": {"name": "Thermostat", "online": True, "ambient": 65, "ambientRaw": 65, "setpoint": 68, "heatSetpoint": 68, "coolSetpoint": 74, "mode": "Heat", "fan": "Auto", "humidity": 40, "hold": False, "scale": "f"}
 }
 

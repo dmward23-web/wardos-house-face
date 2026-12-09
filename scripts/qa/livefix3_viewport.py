@@ -7,6 +7,7 @@ import json, os, sys, threading, functools, re
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
+import fixture_clock  # IL-037 · cache stamps on the real clock
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FIX = os.path.join(ROOT, "scripts", "qa", "fixtures", "private")
 mode = sys.argv[1]
@@ -14,7 +15,7 @@ w = int(sys.argv[2]) if len(sys.argv) > 2 else 440
 h = int(sys.argv[3]) if len(sys.argv) > 3 else 956
 NOW = "2026-10-20T19:00:00-05:00"
 def at(hm): return "2026-10-21T" + hm + ":00-05:00"
-CAL = {"status": "live", "source": "synthetic", "fetchedAt": "2026-10-21T00:00:00.000Z", "tz": "America/Chicago", "asOfIso": "2026-10-20",
+CAL = {"status": "live", "source": "synthetic", "fetchedAt": fixture_clock.fresh_iso(), "tz": "America/Chicago", "asOfIso": "2026-10-20",
        "upcomingLeaves": [
          {"summary": "Harris · Smith conference (VIRTUAL) · 4:00", "start": at("16:00"), "end": at("16:15")},
          {"summary": "Hayes · QXS conference (VIRTUAL) · 4:30", "start": at("16:30"), "end": at("16:45")},
