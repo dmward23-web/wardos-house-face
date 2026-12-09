@@ -18,9 +18,13 @@ CT = ZoneInfo("America/Chicago")
 STAMP_KEYS = ("fetchedAt", "refreshedAt", "updatedAt")
 
 
-def fresh_iso(minutes=5):
+def fresh_iso(minutes=5, pin=None):
+    """A cache stamp a few minutes before the clock the page reads: the real clock, or with pin (an ISO time the
+    harness passes to clock.install) a few minutes before that pin, so a clock.install load never sees a stamp
+    from the future or one more than 6 h old (IL-037 r2, Alfred gate 1:22 PM; IL-049)."""
     from datetime import timezone
-    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    base = datetime.now(timezone.utc) if pin is None else datetime.fromisoformat(str(pin).replace("Z", "+00:00")).astimezone(timezone.utc)
+    return (base - timedelta(minutes=minutes)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def restamp(obj):

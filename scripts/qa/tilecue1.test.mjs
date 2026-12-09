@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const FX = path.join(ROOT, "scripts/qa/fixtures/private");
 const SUN = "2026-12-06T16:16:00-06:00", MON = "2026-12-07T08:00:00-06:00";
 
-function feedsDir(asOfDay, fetchedAt) {   /* cal-live is fresh only on its own as-of day and for 6 h, so each replay time gets its own feed */
+function feedsDir(asOfDay) {   /* cal-live is fresh only on its own as-of day and for 6 h, so each replay time gets its own feed */
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "tilecue1-"));
   const kw = JSON.parse(fs.readFileSync(path.join(FX, "kids-week.synthetic.json"), "utf8"));
   kw.asOfIso = SUN; kw.refreshedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 · cache stamps age on the real clock (wallfix1_replay.py also restamps at serve) */
@@ -36,7 +36,7 @@ function feedsDir(asOfDay, fetchedAt) {   /* cal-live is fresh only on its own a
   fs.writeFileSync(path.join(dir, "kids-week.json"), JSON.stringify(kw));
   const cal = JSON.parse(fs.readFileSync(path.join(FX, "cal-live.synthetic.json"), "utf8"));
   const ev = (id, s, e, allDay, t) => ({ id, summary: t, start: s, end: e, location: "Northside", busy: false, allDay });
-  cal.fetchedAt = fetchedAt; cal.asOfIso = asOfDay; cal.windowStart = "2026-12-05"; cal.windowEnd = "2026-12-20";
+  cal.fetchedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();   /* IL-037 r2 · no positional literal stamp; served on the real clock like refreshedAt */ cal.asOfIso = asOfDay; cal.windowStart = "2026-12-05"; cal.windowEnd = "2026-12-20";
   cal.upcomingLeaves = [
     ev("qa0", "2026-12-06T00:00:00-06:00", "2026-12-07T00:00:00-06:00", true, "Qzala fair"),   /* the 16:16 photo: an all-day row today */
     ev("qa5", "2026-12-06T18:00:00-06:00", "2026-12-06T18:30:00-06:00", false, "Qzrow supper"),
@@ -64,7 +64,7 @@ function replay(dir, times) {
 }
 
 test("TILECUE1 P1 + P3 replay: later-day tile rows lead with the weekday, today's do not; all-day rows get their own part", () => {
-  const dir = feedsDir("2026-12-06", "2026-12-06T22:10:00.000Z"), dirM = feedsDir("2026-12-07", "2026-12-07T13:55:00.000Z");
+  const dir = feedsDir("2026-12-06"), dirM = feedsDir("2026-12-07");
   try {
     const atS = replay(dir, [SUN]), atM = replay(dirM, [MON]);
     const at = (t) => (t === SUN ? atS : atM)(t);
@@ -138,7 +138,7 @@ const DOW = /^(?:SUN|MON|TUE|WED|THU|FRI|SAT)\b/;
 
 test("TILECUE1 r2: kid hero leads with the weekday at Sun 16:16 and 18:00 CT (browser in UTC); one All day; neutral label on shared glass", () => {
   const n = neutralLabel();
-  const dirS = feedsDir("2026-12-06", "2026-12-06T22:10:00.000Z"), dirE = feedsDir("2026-12-06", "2026-12-06T23:55:00.000Z"), dirM = feedsDir("2026-12-07", "2026-12-07T13:55:00.000Z");
+  const dirS = feedsDir("2026-12-06"), dirE = feedsDir("2026-12-06"), dirM = feedsDir("2026-12-07");
   try {
     for (const d of [dirS, dirE, dirM]) withNeutral(d, n);
     const atS = replayPages(dirS, [SUN], KIDS.concat(["sheet-index.html"]));
@@ -195,7 +195,7 @@ test("TILECUE1 r2: kid hero leads with the weekday at Sun 16:16 and 18:00 CT (br
 const SUN40 = "2026-12-06T16:40:00-06:00";
 const WED = { s: "2026-12-09T16:25:00-06:00", e: "2026-12-09T17:25:00-06:00" }, FRI = { s: "2026-12-11T16:25:00-06:00", e: "2026-12-11T17:25:00-06:00" };
 function heroFeed(shape) {
-  const dir = feedsDir("2026-12-06", "2026-12-06T22:10:00.000Z");
+  const dir = feedsDir("2026-12-06");
   const kw = JSON.parse(fs.readFileSync(path.join(dir, "kids-week.json"), "utf8"));
   const a = kw.kids.ainsley, P = "Qzrow practice";
   a.today = []; a.school = []; a.appointments = []; a.upcoming = []; a.sports = [];

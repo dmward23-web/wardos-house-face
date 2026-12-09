@@ -13,6 +13,7 @@ import sys, json, os, threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import p1fj
+import fixture_clock
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer
@@ -39,7 +40,7 @@ def edit_kw(kw):
                                       {"when": "Sat 5 · 10:00", "what": "Qztree trip", "tone": "act"}]
     return 1
 
-def edit_cal(cal, kw_names):
+def edit_cal(cal, kw_names, stamp):
     n1, n2 = kw_names
     L = cal.setdefault("upcomingLeaves", [])
     L += [{"summary": n2 + " · Qzmusic program", "start": "2026-12-04T17:35:00-06:00", "end": "2026-12-04T18:30:00-06:00"},
@@ -48,7 +49,7 @@ def edit_cal(cal, kw_names):
           {"summary": "Qztree trip · 8:28", "start": SAT + "T08:28:00-06:00", "end": SAT + "T09:28:00-06:00"}]
     for i, h in enumerate(range(9, 17)):
         L.append({"summary": "Qzsat stop %d" % (i + 1), "start": SAT + "T%02d:00:00-06:00" % h, "end": SAT + "T%02d:30:00-06:00" % h})
-    cal["status"] = "live"; cal["fetchedAt"] = "2026-12-04T22:00:00.000Z"
+    cal["status"] = "live"; cal["fetchedAt"] = stamp   # IL-037 r2 · a few minutes before the clock.install pin (fixture_clock.fresh_iso)
     return 1
 
 def open_edited(br, base, page, iso):
@@ -64,7 +65,7 @@ def open_edited(br, base, page, iso):
         except Exception: route.fulfill(response=r)
     def hc(route):
         r = route.fetch()
-        try: body = r.json(); hit.append(edit_cal(body, names)); route.fulfill(response=r, body=json.dumps(body))
+        try: body = r.json(); hit.append(edit_cal(body, names, fixture_clock.fresh_iso(pin=iso))); route.fulfill(response=r, body=json.dumps(body))
         except Exception: route.fulfill(response=r)
     ctx.route("**/api/private/kids-week.json*", hk)
     ctx.route("**/api/private/cal-live.json*", hc)
