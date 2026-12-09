@@ -23,7 +23,7 @@ test("sheet-index loads the deck css after every other stylesheet and the deck j
   assert.ok(css > 0, "deck css linked");
   const later = html.slice(css).match(/<link[^>]+rel="stylesheet"/g) || [];
   assert.equal(later.length, 0, "no stylesheet after the deck css");
-  const js = html.indexOf('src="wardos-deck.js?v=HOTFIX1"'); /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): wardos-deck.js re-tokened HOTFIX1 (no mark pin) */
+  const js = html.indexOf('src="wardos-deck.js?v=HOLD1"'); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   assert.ok(js > 0 && js < html.indexOf("</head>"), "deck js in head");
 });
 

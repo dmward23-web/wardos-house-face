@@ -98,7 +98,9 @@ const STALE = [
   /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
   ["wardos-stage.css", "ACERFIX1"],
   /* HOTFIX1 r5 (Alfred r4 gate #1) · house-links.js now writes the HOTFIX1 stage, house-fresh.js reads the renamed build tag and wardos-deck.css lost the mark rule, so every page moves off their old tokens */
-  ["house-links.js", "LINKWEB1"], ["house-links.js", "DAYPKG1"], ["house-fresh.js", "JARTAP1D2"], ["house-fresh.js", "R53AR1"], ["wardos-deck.css", "WALLDECK1"]
+  ["house-links.js", "LINKWEB1"], ["house-links.js", "DAYPKG1"], ["house-fresh.js", "JARTAP1D2"], ["house-fresh.js", "R53AR1"], ["wardos-deck.css", "WALLDECK1"],
+  /* HOLD1 (IL-043) · the hub-outage hold changed all three; every page moves off the token it carried on 3dd21690 */
+  ["private-feed.js", "PFCHIP1"], ["house-board-strip.js", "HOTFIX1"], ["wardos-deck.js", "HOTFIX1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

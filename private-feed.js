@@ -199,9 +199,15 @@
     }, retryWait(step));
     if (retryT[name] && retryT[name].unref) retryT[name].unref();
   }
+  /* HOLD1 (IL-043, Dec 9 2026) · the last good copy of each feed this page fetched, held in memory only for the life of the
+     page. Never written to any storage, so PFCACHE1 v3 holds. When the hub stops answering (box paused) the page keeps its
+     rows as "stale" instead of going offline and folding the schedule; a page that never had data still fails closed. */
+  var memLast = {};
   function getFeed(name) {
     var cacheKey = CACHE + name;
-    function fromCache(why) {
+    function fromCache(why, mayHold) {
+      var h = mayHold && !DEVICE[name] && memLast[name]; /* only a failed or unreachable hub holds; unpaired or forced offline never does */
+      if (h && h.data) { note(name, "stale", h.at, why); return { data: h.data, status: "stale", at: h.at, why: why, held: true }; }
       var c = null; if (!noCache(name)) { try { c = JSON.parse(lsGet(cacheKey) || "null"); } catch (e) { c = null; } } /* PFCACHE1 v3 · money feeds are never read from storage, any page */
       if (c && c.data && Date.now() - c.at < (DEVICE[name] ? DEVICE_MAX_AGE : MAX_AGE)) { note(name, "stale", c.at, why); return { data: c.data, status: "stale", at: c.at, why: why }; }
       note(name, "offline", 0, why);
@@ -211,7 +217,7 @@
     var tok = token();
     if (!tok) return Promise.resolve(fromCache("no device token"));
     return hubBase().then(function (b) {
-      if (!b) return fromCache("no hub");
+      if (!b) return fromCache("no hub"); /* HOLD1 · no hub configured (unpaired) never holds */
       return tfetch(b + "/api/private/" + name + ".json", { cache: "no-store", headers: { "X-Private-Feed-Token": tok }, credentials: "omit", referrerPolicy: "no-referrer" })
         .then(function (r) {
           if (!r.ok) { var err = new Error("HTTP " + r.status); err.status = r.status; throw err; }
@@ -221,11 +227,12 @@
           var at = Date.now();
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
           purgeMoneyCache();
+          if (!DEVICE[name]) memLast[name] = { at: at, data: d }; /* HOLD1 · memory only */
           note(name, "live", at);
           deliverFeed(name, d);
           return { data: d, status: "live", at: at };
         })
-        .catch(function (e) { armFeedRetry(name, e); return fromCache(String(e && e.message || e)); });
+        .catch(function (e) { armFeedRetry(name, e); return fromCache(String(e && e.message || e), !(e && (e.status === 401 || e.status === 403))); }); /* HOLD1 · a refused key never holds */
     });
   }
 

@@ -1387,6 +1387,35 @@
     }
   }
 
+  /* HOLD1 (IL-043, Dec 9 2026) · while PrivateFeed holds the last good feed in memory (hub not answering), the rows stay up
+     and one quiet cue says when the wall last heard the hub: "As of 11:31 AM" (sentence case, 12-hour, Chicago time). It is
+     hidden and empty whenever the feed is live. */
+  function asOfLabel(at) {
+    try {
+      var t = new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+      return "As of " + String(t).replace(/[\u00a0\u202f\s]+/g, " ").trim();
+    } catch (e) { return ""; }
+  }
+  function paintAsOf() {
+    var body = document.querySelector(".leaveby .leaveby-body");
+    if (!body) return;
+    var n = body.querySelector("[data-live='leaveby-asof']");
+    var st = null;
+    try { st = window.PrivateFeed && typeof window.PrivateFeed.state === "function" ? window.PrivateFeed.state() : null; } catch (e) { st = null; }
+    var f = st && st.feeds && st.feeds["cal-live"];
+    var held = !!(f && f.status === "stale" && f.at > 0); /* the schedule feed itself, even when another feed is offline */
+    if (!held) { if (n) { n.hidden = true; n.textContent = ""; } return; }
+    if (!n) {
+      n = document.createElement("div");
+      n.className = "leaveby-asof";
+      n.setAttribute("data-live", "leaveby-asof");
+      var after = body.querySelector("[data-live='leaveby-main']");
+      if (after && after.nextSibling) body.insertBefore(n, after.nextSibling); else body.appendChild(n);
+    }
+    n.hidden = false;
+    n.textContent = asOfLabel(f.at);
+  }
+
   function applyStrip(strip, clock) {
     var main = document.querySelector("[data-live='leaveby-main']");
     var detail = document.querySelector("[data-live='leaveby-detail']");
@@ -1460,6 +1489,8 @@
     _lastClock = clock;
     bindLayoutSwitcher();
     paintLayouts(strip, clock, getLayout());
+
+    paintAsOf();
 
     if (warn) {
       if (strip._stale) {

@@ -158,9 +158,11 @@ test("DAYPKG1 v2i guard (b): order in source: carry copy (blind move) before the
    (its max-width:700 phone placement), nothing else.
    Re-pinned in 0013 (Alfred 27dc7bc0 F1): HUBPAIR1e (0012) adds imgUnder() so shown images count as occupied chip space, nothing else.
    Re-pinned in 0014 (Alfred 95fbe44d P1): HUBPAIR1f skips full-bleed backdrop images (half the screen or more) in imgUnder() and
-   re-places the chip when any image finishes loading, nothing else. */
+   re-places the chip when any image finishes loading, nothing else.
+   Re-pinned in HOLD1 (Atlas 12:16 PM Dec 9, IL-043): memLast holds the last good non-device feed in memory only, and a failed or
+   unreachable hub (never 401/403, unpaired or forced offline) returns it as stale with held:true, nothing else. */
 test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, HUBPAIR1e and HUBPAIR1f, untouched otherwise", () => {
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "132a703d124c6fcd");
+  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "06bb971ecaceef22");
 });
 
 function feedBox(fetchImpl) {

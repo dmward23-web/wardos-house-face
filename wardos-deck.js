@@ -103,7 +103,9 @@
   var TIMED = /(?:^|\D)\d{1,2}:\d{2}\s*[ap]/i;
   function nextUp() {
     var c = d.querySelector(".panel > .hub-upper > .leaveby [data-live='leaveby-layouts']");
-    var empty = de.classList.contains("pf-offline") || !c || !TIMED.test(c.textContent || "");
+    /* HOLD1 (IL-043) · fold only when no timed item is painted. pf-offline no longer folds a card that still has rows: one feed
+       offline while the schedule is held from memory must not hide it. Boot with no data still has no rows, so it still folds. */
+    var empty = !c || !TIMED.test(c.textContent || "");
     if (de.classList.contains("wd1-nextup-empty") !== empty) de.classList.toggle("wd1-nextup-empty", empty);
   }
   function watchNextUp() {
