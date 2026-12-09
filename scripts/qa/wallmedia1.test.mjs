@@ -23,8 +23,8 @@ test("WALLMEDIA1 static: the stage judges width/height media against 1920x1080 b
   assert.match(bs, /var limit = edge - 32 \* k;/);
   for (const f of fs.readdirSync(ROOT).filter((n) => n.endsWith(".html"))) {
     const h = fs.readFileSync(path.join(ROOT, f), "utf8");
-    for (const m of h.matchAll(/wardos-stage\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "WALLMEDIA1", f + " wardos-stage.js token");
-    for (const m of h.matchAll(/house-board-strip\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "TILECUE1" /* TILECUE1 weekday cue + All day part, was WALLDECK1 (stale-cue fix), was WALLMEDIA1 */, f + " house-board-strip.js token");
+    for (const m of h.matchAll(/wardos-stage\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "HOTFIX1" /* HOTFIX1 r4 · token-only expectation refresh: the stage type lift skips data-type-fit blocks, was WALLMEDIA1 */, f + " wardos-stage.js token");
+    for (const m of h.matchAll(/house-board-strip\.js\?v=([A-Z0-9]+)/g)) assert.equal(m[1], "HOTFIX1" /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8), was TILECUE1 */ /* TILECUE1 weekday cue + All day part, was WALLDECK1 (stale-cue fix), was WALLMEDIA1 */, f + " house-board-strip.js token");
   }
 });
 

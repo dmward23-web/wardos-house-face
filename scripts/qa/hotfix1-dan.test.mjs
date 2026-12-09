@@ -39,3 +39,57 @@ test("HOTFIX1 (a) browser · torture: a long Next 24 hours title shows whole (no
   assert.equal(r.small, 0, "seat text under 16 px");
   assert.equal(r.more, 0, "+N more cuts");
 });
+
+/* HOTFIX1 r4 (Alfred r3 gate, Dec 8 2026 7:04 PM) · one browser red per r3 finding (scripts/qa/hotfix1_r4.py, Dec 4 fixture
+   plus neutral Qz rows added at run time; kid names come from the fixture at run time).
+   Can fail: base b8a3f00b7 (Saturday words split mid-word and stops run past the card; the hero holds the all-day
+   row; tomorrow specials read "All day"; the strip-queue hero reads the boy's name); revert the Dad-board boy filter in
+   house-event-display.js (Ma: no music row); dad-seat weekEvents -> [] (Ma2: no specials line, Saturday short a row);
+   drop the WHO_SEG title shift in kids-data.js (Me2: hero is the name, program shows twice); drop data-type-fit from the
+   stage lift (stops past the card); drop keep-all (split words); drop the tolerant dedupe (Qztree twice); drop the kids-data hero fix (all-day hero); drop the
+   ahead-strip day cue ("All day" on Saturday specials). */
+let r4 = null;
+const runR4 = () => {
+  if (r4) return r4;
+  const p = spawnSync("python3", [path.join(ROOT, "scripts/qa/hotfix1_r4.py")], { encoding: "utf8", timeout: 300000 });
+  assert.equal(p.status, 0, "hotfix1_r4.py exit " + p.status + " " + String(p.stderr).slice(-600));
+  r4 = JSON.parse(p.stdout.trim().split("\n").pop());
+  return r4;
+};
+test("HOTFIX1 r4 browser · Dad seat 5:10 PM: the boy's music row shows; Saturday holds all 14 rows inside the card, specials first, Qztree once, no split word, no data-bug, nothing under 16 px", SKIP, () => {
+  const r = runR4().dan;
+  assert.equal(r.seat, true, "Dad seat present");
+  assert.equal(r.errors, 0, "page errors");
+  assert.equal(r.edited, 4, "fixture rows injected");
+  assert.ok(r.music >= 1, "music row on the Dad seat (Ma)");
+  assert.equal(r.sat, true, "Saturday card present");
+  /* 14 = the fixture's own 4 Saturday rows + the week specials line + Qztree (cal 8:28 and week 10:00 fold to one) + 8 Qzsat stops */
+  assert.equal(r.satRows, 14, "Saturday rows = feed rows (Ma2)");
+  assert.equal(r.satInside, 14, "Saturday rows inside the card");
+  assert.equal(r.stops, 8, "Qzsat stops shown");
+  assert.equal(r.specialsFirst, true, "specials line leads Saturday");
+  assert.equal(r.tree, 1, "Qztree once (tolerant dedupe)");
+  assert.equal(r.split, 0, "words split across lines (Ruling A)");
+  assert.equal(r.bugs, 0, "day cards with data-bug");
+  assert.equal(r.small, 0, "seat text under 16 px");
+});
+for (const k of ["t17", "t18"]) {
+  test(`HOTFIX1 r4 browser · boy board ${k}: the 6:50 PM Qzhoops game is the hero, not the all-day row; tomorrow specials read SAT, not All day`, SKIP, () => {
+    const r = runR4()["hero_" + k];
+    assert.equal(r.hero, true, "hero present");
+    assert.equal(r.errors, 0, "page errors");
+    assert.equal(r.game, true, "hero is the game");
+    assert.equal(r.allDayHero, false, "hero is not the all-day row");
+    assert.equal(r.spRow, true, "tomorrow specials row on the ahead strip");
+    assert.equal(r.spDay, true, "specials row carries the day cue");
+    assert.equal(r.spAllDay, false, "specials row does not read All day");
+  });
+}
+test("HOTFIX1 r4 browser · strip-queue row '<name> · Qzmusic program': the hero reads the program, never the name, and the program shows once (Me2)", SKIP, () => {
+  const r = runR4().who;
+  assert.equal(r.hero, true, "hero present");
+  assert.equal(r.errors, 0, "page errors");
+  assert.equal(r.program, true, "hero title is the program");
+  assert.equal(r.nameOnly, false, "hero title is not the name");
+  assert.equal(r.times, 1, "program shows once on the board");
+});

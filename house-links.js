@@ -13,7 +13,7 @@
     var kidBoard = wallFile.indexOf("kid-") === 0 || (document.body && document.body.hasAttribute("data-kid-world"));
     if (!kidBoard && !document.querySelector('script[src*="wardos-stage.js"]') && !document.querySelector('script[src*="mercury-run.js"]')) {
       document.write('<link rel="stylesheet" href="wardos-stage.css?v=CAMREST7" data-wardos-stage-css="1">');
-      document.write('<script src="wardos-stage.js?v=WALLMEDIA1"><\/script>'); /* WALLMEDIA1/VPPIN1, was ACERFIX1 */
+      document.write('<script src="wardos-stage.js?v=HOTFIX1"><\/script>'); /* HOTFIX1 r4 stage type lift skips data-type-fit blocks, was WALLMEDIA1/VPPIN1, was ACERFIX1 */
     }
     /* IDLEONCE1 source: the stage script written above runs before this tag is parsed, so mark the queue first or it writes a second copy. */
     if (!window.__wardosHomeQueued && !document.querySelector('script[src*="house-home.js"]')) {

@@ -2267,7 +2267,17 @@
         source: "queue"
       };
     }
+    /* HOTFIX1 r4 (Alfred r3 #3) · before today's all-day row takes the hero, a timed row still ahead today wins (all-day plus a
+       6:50 PM game at 5:10 PM showed the all-day row); the queue can miss it or stop at a later day's row */
     if (allDayNow) {
+      var aheadToday = consumeCollectEvents(kid || {}).filter(function (e) {
+        var s1 = Date.parse(e.startIso || "");
+        return isFinite(s1) && s1 > now && !consumeDayCue(e.startIso) && !consumeAllDay(e) && !consumeIsHq(e) && !consumeIsRoutine(e) && !emptyNext(e.what);
+      }).sort(function (a, b) { return Date.parse(a.startIso) - Date.parse(b.startIso); });
+      if (aheadToday.length) {
+        var t0 = aheadToday[0], tClock = faceClock(t0.startIso) || "";
+        return { whenLabel: tClock, time: tClock, badge: "", title: kidsSafeGlass(t0.what), summary: kidsSafeGlass(t0.hint || ""), startIso: t0.startIso, endIso: t0.endIso || "", kind: t0.bucket, source: "kid" };
+      }
       return { whenLabel: "All day", time: "", badge: "", title: allDayNow.what, summary: allDayNow.hint || "", startIso: allDayNow.startIso, endIso: allDayNow.endIso || "", kind: allDayNow.bucket, allDay: true, source: "live" };
     }
     /* Fallback: kid hottest / first unique timed event */
@@ -2657,6 +2667,15 @@
       if (!rows.length) {
         ahead.innerHTML = '<div class="consume-ahead-empty">No unique events ahead · routines collapsed above</div>';
       } else {
+        /* HOTFIX1 r4 (Alfred r3 #4) · a day line never reads "All day" for school specials: the specials row takes its weekday
+           ("SAT", the title already says specials, so the title keeps its room) or "Today"; an all-day row on a later day leads
+           with its weekday ("SAT All day"), since the kid wall hides the day column */
+        var dayLine = function (r) {
+          var cue = r.iso === DAY_ISO ? "" : CONSUME_DOW[dowIndexFromIso(r.iso)].toUpperCase();
+          if (r.p.special) return cue || "Today";
+          if (!r.p.allDay) return "";
+          return cue ? cue + " All day" : "All day";
+        };
         ahead.innerHTML = rows.map(function (r) {
           var dow = CONSUME_DOW[dowIndexFromIso(r.iso)].toUpperCase();
           var dn = String(Number(r.iso.split("-")[2]));
@@ -2682,7 +2701,7 @@
           return '<div class="consume-ahead-row">' +
             '<span class="consume-ahead-day">' + esc(kidId === "ainsley" ? dow : (dow + " " + dn)) + "</span>" +   /* LIVEFIX3 */
             '<div class="consume-ahead-what">' + esc(what) + dim + "</div>" +
-            '<span class="consume-ahead-time">' + esc(time || (r.p.allDay ? "All day" : "")) + "</span>" + /* ALLDAY1 */
+            '<span class="consume-ahead-time">' + esc(time || dayLine(r)) + "</span>" + /* ALLDAY1 */
             "</div>";
         }).join("");
         fitAhead(ahead);

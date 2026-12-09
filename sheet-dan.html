@@ -248,6 +248,13 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-row { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-areas: "time title dots" !important; column-gap: 10px !important; align-items: baseline !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-rw { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; white-space: normal !important; line-height: 1.15 !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-rt { white-space: nowrap !important; }
+  /* HOTFIX1 r4 (Alfred r3 #1/#2, Ruling A) · a title breaks only between whole words (or at a hyphen it already has), never inside
+     a word; a card whose title will not fit beside its time stacks the time over a full-width title, and a card still too tall
+     at the 16 px floor reads in two columns (dad-seat.js fitWeek picks the step) */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-rw { overflow-wrap: normal !important; word-break: keep-all !important; hyphens: manual !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day.is-stack .ds-row { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "time dots" "title title" !important; row-gap: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day.is-2col { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 14px !important; align-content: start !important; flex-grow: 6 !important; min-width: 440px !important; }
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-day.is-2col > .ds-dh { grid-column: 1 / -1 !important; grid-row: 1 !important; }
   /* HOTFIX1 (a) · Next 24 hours shows every stop on the wall, two across, each time on one line (was two stops, the rest hidden) */
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 18px !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-tl > .ds-stop,

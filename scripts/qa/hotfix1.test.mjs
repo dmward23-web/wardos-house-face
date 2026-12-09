@@ -94,6 +94,33 @@ test("HOTFIX1 (d) · red: a when-only parse loses the day", () => {
   assert.deepEqual(J(ctx.WardKids.eventsForIso(KID, FACED(), "2026-12-09")), []);
 });
 
+/* HOTFIX1 r4 (Alfred r3 #5, WHO_SEG unit red) · a strip-queue title that leads with who it is for ("<Kid> · Qzmusic program",
+   the 5:35 PM Atlas row shape) keeps the program, never the name. The title helper is private, so the test adds a test-only
+   export to its own copy of the source (the shipped file is unchanged). Red: drop the WHO_SEG shift (Me2) and the title is
+   the name. */
+const WHO_EXPORT = ["    eventsForIso: consumeEventsForIso,", "    eventsForIso: consumeEventsForIso, _shortTitle: shortConsumeTitle,"];
+const SHIFT = "    while (segs.length > 1 && WHO_SEG.test(segs[0])) segs.shift();";
+function whoCtx(src) {
+  const ctx = kidsCtx();
+  const mut = src.replace(WHO_EXPORT[0], WHO_EXPORT[1]);
+  assert.notEqual(mut, src, "test export added");
+  vm.runInContext(mut, ctx);
+  return ctx.WardKids._shortTitle;
+}
+const NAME = KID.charAt(0).toUpperCase() + KID.slice(1);
+test("HOTFIX1 r4 · WHO_SEG: '<Kid> · Qzmusic program' titles as the program; 'Boys · Qzart · 7:00' as Qzart; a lone name stays", () => {
+  const t = whoCtx(rd("kids-data.js"));
+  assert.equal(t(NAME + " · Qzmusic program"), "Qzmusic program");
+  assert.equal(t("Boys · Qzart · 7:00"), "Qzart");
+  assert.equal(t(NAME), NAME);
+});
+test("HOTFIX1 r4 · red (Me2): without the WHO_SEG shift the title is the name", () => {
+  const src = rd("kids-data.js");
+  assert.equal(src.split(SHIFT).length, 2, "shift line present once");
+  const t = whoCtx(src.replace(SHIFT, ""));
+  assert.equal(t(NAME + " · Qzmusic program"), NAME);
+});
+
 /* /wx · a GitHub Pages host has no /wx; asking it was a 404 on every Pages load */
 function wx(host) {
   const ctx = vm.createContext({ Math, JSON, Date, console });

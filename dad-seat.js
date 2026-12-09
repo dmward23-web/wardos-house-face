@@ -92,6 +92,10 @@
   }
   function words(t) { return String(t || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4; }); }
   function shareWord(a, b) { var wb = words(b); return words(a).some(function (w) { return wb.indexOf(w) >= 0; }); }
+  function normTitle(t) {
+    return String(t || "").split(/\s·\s/).filter(function (x) { return !/^\s*\d{1,2}(:\d{2})?\s*([ap]\.?m?\.?)?\s*$/i.test(x); })
+      .join(" ").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
   function weekEvents(kw, calAll, todayIso) {
     var rows = (kw && kw.kids && kw.kids.dan && Array.isArray(kw.kids.dan.week)) ? kw.kids.dan.week : [];
     var out = [], lastByDay = {};
@@ -146,7 +150,14 @@
       }
       lastByDay[iso] = mins;
       var start = isoAt(iso, mins), st = Date.parse(start);
-      if (calAll.some(function (e) { return !e.allDay && H.eventStartMs(e) === st && (shareWord(H.dayTitle(e), what) || shareWord(e.summary, what)); })) return;
+      /* HOTFIX1 r4 (Alfred r3 risk) · a cal-live row with the same title on the same day (any clock: "Tree farm trip · 8:28" vs the
+         week's 10:00) or a shared word within 15 min is the same stop, so it prints once */
+      if (calAll.some(function (e) {
+        if (e.allDay || H.eventDayIso(e) !== iso) return false;
+        var nt = normTitle(H.dayTitle(e)), ns = normTitle(e.summary), nw = normTitle(what);
+        if (nw && (nt === nw || ns === nw)) return true;
+        return Math.abs(H.eventStartMs(e) - st) <= 15 * 60000 && (shareWord(H.dayTitle(e), what) || shareWord(e.summary, what));
+      })) return;
       out.push({ summary: what, start: start, end: new Date(st + 30 * 60000).toISOString(), allDay: false, _hf1: 1 });
     });
     return H.listEvents({ upcomingLeaves: out });
@@ -207,7 +218,6 @@
       var iso = H.addDaysIso(start, i);
       var evs = all.filter(function (e) { return H.eventDayIso(e) === iso && !(!e.allDay && H.isPrep(e)); });
       evs.sort(function (a, b) {
-        if (a.allDay !== b.allDay) return a.allDay ? 1 : -1;
         return H.eventStartMs(a) - H.eventStartMs(b);
       });
       var main = evs.filter(function (e) { return !AWARE.test(e.summary || ""); });
@@ -228,6 +238,10 @@
       gh += "</button>";
     }
     root.querySelector("[data-ds-week]").innerHTML = gh;
+    /* HOTFIX1 r4 · these two blocks fit their own type (fitWeek); the stage type lift leaves them alone */
+    root.querySelector("[data-ds-week]").setAttribute("data-type-fit", "");
+    var tlBox = root.querySelector("[data-ds-tl]");
+    if (tlBox) tlBox.setAttribute("data-type-fit", "");
     fitWeek(root);
     if (window.requestAnimationFrame) requestAnimationFrame(function () { fitWeek(root); });
     setTimeout(function () { fitWeek(root); }, 600);
@@ -243,22 +257,71 @@
     foot.textContent = bits.join("  ·  ");
     if (bits.length) foot.removeAttribute("hidden"); else foot.setAttribute("hidden", "");
   }
-  /* HOTFIX1 (a) · a wall day card that holds more rows than its height steps its row type down 2 px at a time, never under
-     the 16 px wall floor (Atlas 11:34 AM Dec 8); a card still too tall at the floor says so (data-bug="overflow") instead of
-     hiding rows. Phones and the 1080 fit pass keep their own type. */
+  /* HOTFIX1 (a) · a wall day card that holds more rows than its height steps its layout and row type (below), never under
+     the 16 px wall floor (Atlas 11:34 AM Dec 8); a card that still does not fit says so (data-bug="overflow", or
+     "long-word" when one word is wider than its line) instead of hiding rows. Phones and the 1080 fit pass keep their own type. */
   function fitWeek(root) {
     var wall = window.matchMedia && window.matchMedia("(min-width: 1400px) and (orientation: landscape)").matches;
     if (!wall || document.documentElement.id === "dadfit1080") return;
-    root.querySelectorAll(".ds-day").forEach(function (day) {
-      var cells = day.querySelectorAll(".ds-rt, .ds-rw");
-      day.removeAttribute("data-bug");
-      cells.forEach(function (c) { c.style.removeProperty("font-size"); });
-      for (var px = 24; day.scrollHeight > day.clientHeight + 1 && px > 16; ) {
-        px -= 2;
-        cells.forEach(function (c) { c.style.setProperty("font-size", px + "px", "important"); });
+    /* HOTFIX1 r4 (Alfred r3 #1/#2, Ruling A) · steps, in order, until the card fits: at each size from 24 down to 16 px, time
+       beside title, then time over a full-width title; then two columns, then two columns stacked, 24 down to 16 px. A step fits when no row runs past the card, no title word is
+       wider than its line (a word is never split), and no title takes more than 3 lines. A card that grows to two columns takes
+       width from the others, so every card is checked again (a card never steps back down in one pass). */
+    var STEPS = [[], ["is-stack"], ["is-2col"], ["is-2col", "is-stack"]];
+    var days = [].slice.call(root.querySelectorAll(".ds-day"));
+    var lvl = days.map(function () { return 0; });
+    var setStep = function (day, k) {
+      day.classList.remove("is-stack", "is-2col");
+      STEPS[k].forEach(function (c) { day.classList.add(c); });
+      var rows = [].slice.call(day.children).filter(function (c) { return !c.classList.contains("ds-dh"); });
+      var half = Math.ceil(rows.length / 2);
+      rows.forEach(function (r, n) {
+        if (day.classList.contains("is-2col")) {
+          r.style.setProperty("grid-column", String(n < half ? 1 : 2), "important");
+          r.style.setProperty("grid-row", String((n % half) + 2), "important");
+        } else { r.style.removeProperty("grid-column"); r.style.removeProperty("grid-row"); }
+      });
+    };
+    var setPx = function (day, px) {
+      day.querySelectorAll(".ds-rt, .ds-rw").forEach(function (c) {
+        if (px) c.style.setProperty("font-size", px + "px", "important"); else c.style.removeProperty("font-size");
+      });
+    };
+    var why = function (day, px) {
+      var bad = "";
+      day.querySelectorAll(".ds-rw").forEach(function (w) {
+        if (bad) return;
+        if (w.scrollWidth > w.clientWidth + 1) bad = "long-word";
+        else if (w.getBoundingClientRect().height > 3 * px * 1.15 + 2) bad = "overflow";
+      });
+      if (bad) return bad;
+      return (day.scrollHeight > day.clientHeight + 1 || day.scrollWidth > day.clientWidth + 1) ? "overflow" : "";
+    };
+    var fitDay = function (day, from) {
+      /* one column first: at each size the stacked row is tried before the type steps down, so a narrow card keeps 24 px
+         by layout (DADTYPE24) and only then shrinks; two columns only when one column does not fit at 16 px */
+      var tries = [];
+      for (var px = 24; px >= 16; px -= 2) [0, 1].forEach(function (k) { tries.push([k, px]); });
+      [2, 3].forEach(function (k) { for (var q = 24; q >= 16; q -= 2) tries.push([k, q]); });
+      for (var t = 0; t < tries.length; t++) {
+        if (tries[t][0] < from) continue;
+        setStep(day, tries[t][0]);
+        setPx(day, tries[t][1]);
+        if (!why(day, tries[t][1])) return { k: tries[t][0], bug: "" };
       }
-      if (day.scrollHeight > day.clientHeight + 1) day.setAttribute("data-bug", "overflow");
-    });
+      return { k: STEPS.length - 1, bug: why(day, 16) };
+    };
+    days.forEach(function (day) { day.removeAttribute("data-bug"); setPx(day, 0); setStep(day, 0); });
+    for (var pass = 0; pass < 3; pass++) {
+      var grew = false;
+      days.forEach(function (day, d) {
+        var r = fitDay(day, lvl[d]);
+        if (r.k > lvl[d] && STEPS[r.k].indexOf("is-2col") >= 0 && STEPS[lvl[d]].indexOf("is-2col") < 0) grew = true;
+        lvl[d] = r.k;
+        if (r.bug) day.setAttribute("data-bug", r.bug); else day.removeAttribute("data-bug");
+      });
+      if (!grew) break;
+    }
     /* HOTFIX1 (a) · a Next 24 hours title is never cut to "..." on the wall: the whole title shows, and when the stops outgrow
        their card the stop type steps down 2 px to the 16 px floor (data-bug="overflow" if still too tall) */
     var tl = root.querySelector("[data-ds-tl]"), card = tl && tl.parentElement;

@@ -374,6 +374,9 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     for (i = 0; i < nodes.length; i++) {
       el = nodes[i];
       if (el.closest && el.closest("canvas, script, style, svg")) continue;
+      /* HOTFIX1 r4 (Alfred r3 #1) · a block that fits its own type to the 16 px wall floor (Dad seat week and Next 24 hours)
+         marks itself data-type-fit; lifting it to 20 px after its fit pushed rows out of their card */
+      if (el.closest && el.closest("[data-type-fit]")) continue;
       px = parseFloat(getComputedStyle(el).fontSize) || 0;
       if (px > 0 && px < 20) el.style.setProperty("font-size", "20px", "important");
     }

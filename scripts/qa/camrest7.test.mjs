@@ -39,7 +39,7 @@ test("CAMREST7 · the changed stage files carry fresh tokens everywhere they are
   for (const f of fs.readdirSync(ROOT).filter((n) => n.endsWith(".html")).concat(["house-links.js"])) {
     const t = fs.readFileSync(path.join(ROOT, f), "utf8");
     for (const m of t.matchAll(/wardos-stage\.css\?v=([A-Z0-9]+)/g)) if (m[1] !== "CAMREST7") hits.push(f + " css " + m[1]);
-    for (const m of t.matchAll(/wardos-stage\.js\?v=([A-Z0-9]+)/g)) if (m[1] !== "WALLMEDIA1") hits.push(f + " js " + m[1]);
+    for (const m of t.matchAll(/wardos-stage\.js\?v=([A-Z0-9]+)/g)) if (m[1] !== "HOTFIX1" /* HOTFIX1 r4 · token-only expectation refresh: the stage type lift skips data-type-fit blocks, was WALLMEDIA1 */) hits.push(f + " js " + m[1]);
   }
   assert.deepEqual(hits, []);
   assert.match(fs.readFileSync(path.join(ROOT, "house-links.js"), "utf8"), /wardos-stage\.css\?v=CAMREST7/);
