@@ -96,7 +96,9 @@ const STALE = [
   /* WALLMEDIA1 · phone shows the wall: the stage judges media against the canvas and the leave-by fitter band is canvas px */
   ["wardos-stage.js", "ACERFIX1"], ["house-board-strip.js", "PAIRUI1"],
   /* CAMREST7 · KWFULL1/PADLIFT1 changed the stage sheet, so its deployed token retires */
-  ["wardos-stage.css", "ACERFIX1"]
+  ["wardos-stage.css", "ACERFIX1"],
+  /* HOTFIX1 r5 (Alfred r4 gate #1) · house-links.js now writes the HOTFIX1 stage, house-fresh.js reads the renamed build tag and wardos-deck.css lost the mark rule, so every page moves off their old tokens */
+  ["house-links.js", "LINKWEB1"], ["house-links.js", "DAYPKG1"], ["house-fresh.js", "JARTAP1D2"], ["house-fresh.js", "R53AR1"], ["wardos-deck.css", "WALLDECK1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
@@ -144,4 +146,11 @@ test("H1-CB · WALLDECK1 r2f · every prism-face.css/js reference carries ?v=WD1
   assert.ok(tok.length >= 30, "prism-face references found: " + tok.length);
   for (const f of ["sheet-index.html", "sheet-google-home.html", "kid-harris.html", "month.html"])
     for (const a of ["prism-face.css", "prism-face.js"]) assert.ok(tok.some((x) => x.startsWith(f + " " + a + "?v=")), f + " " + a);
+});
+/* HOTFIX1 r5 (Alfred r4 gate #1) · NO-LOGO changed wardos-scene.css, which wall.html loaded bare, so a wall holding the old sheet kept it */
+test("H1-CB · HOTFIX1 r5 · wall.html loads wardos-scene.css with a ?v token, never bare", () => {
+  const s = fs.readFileSync(path.join(ROOT, "wall.html"), "utf8");
+  const refs = [...s.matchAll(/["']wardos-scene\.css(\?v=[A-Za-z0-9_.-]+)?["']/g)];
+  assert.ok(refs.length >= 1, "wardos-scene.css reference found");
+  assert.deepEqual(refs.filter((m) => !m[1]).map((m) => m[0]), []);
 });

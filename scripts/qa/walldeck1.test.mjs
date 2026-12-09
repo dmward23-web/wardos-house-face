@@ -19,7 +19,7 @@ const ENC = Object.fromEntries(["xmas-hero-loop-1920x1080-25s-wall.mp4"].map((f)
 
 test("sheet-index loads the deck css after every other stylesheet and the deck js in head", () => {
   const html = read("sheet-index.html");
-  const css = html.lastIndexOf('href="wardos-deck.css?v=WALLDECK1"');
+  const css = html.lastIndexOf('href="wardos-deck.css?v=HOTFIX1"'); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): wardos-deck.css re-tokened HOTFIX1, was WALLDECK1 */
   assert.ok(css > 0, "deck css linked");
   const later = html.slice(css).match(/<link[^>]+rel="stylesheet"/g) || [];
   assert.equal(later.length, 0, "no stylesheet after the deck css");

@@ -74,6 +74,10 @@ def open_edited(br, base, page, iso):
     pg.clock.install(time=iso)
     pg.goto(base + "/" + page + "?pfBase=%s&now=%s&freeze=1" % (base, iso.replace("+", "%2B")), wait_until="domcontentloaded", timeout=30000)
     pg.wait_for_timeout(3500)
+    # HOTFIX1 r5 (Alfred r4 gate #2): a resize after paint runs the stage place() and its type lift at once, so a lift that
+    # undoes the fit shows up whether or not the 400 and 1200 ms lift timers have fired yet on a loaded box
+    pg.evaluate("() => window.dispatchEvent(new Event('resize'))")
+    pg.wait_for_timeout(300)
     return ctx, pg, hit, errs
 
 DAN = """(sat) => {

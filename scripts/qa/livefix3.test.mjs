@@ -87,7 +87,7 @@ const V2D_STRIP = (t) => {
      (#sec-jar) instead of the Paid sheet, house-links.js is re-tokened, and the comment no longer names the page. Exactly those
      three hrefs and that token are folded back; any other change still fails */
   t = t.replace(/^( *<a class="(?:primary-foil|unlock-cta|ftr-chip)"[^>\n]*? href=")#sec-jar(">)/gm, "$1sheet-allowance.html$2")
-    .replace(/<script src="house-links\.js\?v=DAYPKG1"><\/script>/, '<script src="house-links.js?v=LINKWEB1"></script>');
+    .replace(/<script src="house-links\.js\?v=HOTFIX1"><\/script>/, '<script src="house-links.js?v=LINKWEB1"></script>'); /* HOTFIX1 r5 · token-only refresh (Alfred r4 gate #1): house-links.js re-tokened HOTFIX1, was DAYPKG1 */
   return t.replace(/\n \/\* DAYPKG1 v2d · Atlas ruling \(Oct 28 12:15 AM CT\) A: no Paid button and no prompt on a kid board\. Dad taps Paid on\n    (?:sheet-allowance|the Dad sheet); this board only shows the stored Paid or Jar reset tick \(kids-data\.js renderBank\) \*\/\n/, "\n");
 };
 /* DAYPKG1 v2h · Atlas (Oct 28 3:48 AM CT): the Jar buttons (primary-foil, footer ftr-chip) are removed, the show Dad CTA is plain
