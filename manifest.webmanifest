@@ -1,5 +1,5 @@
 {
-  "name": "WardOS House",
+  "name": "House board",
   "short_name": "House",
   "description": "Family sheets home \u00b7 kids-safe \u00b7 no money",
   "start_url": "/wardos-house-face/sheet-index.html",
@@ -11,31 +11,31 @@
   "theme_color": "#041018",
   "icons": [
     {
-      "src": "/wardos-house-face/icon-192-20260926c.png",
+      "src": "/wardos-house-face/icon-192-hf1.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/wardos-house-face/icon-512-20260926c.png",
+      "src": "/wardos-house-face/icon-512-hf1.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/wardos-house-face/apple-touch-icon-20260926c.png",
+      "src": "/wardos-house-face/apple-touch-icon-hf1.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/wardos-house-face/icon-192.png",
+      "src": "/wardos-house-face/icon-192-hf1.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/wardos-house-face/icon-512.png",
+      "src": "/wardos-house-face/icon-512-hf1.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

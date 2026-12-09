@@ -371,6 +371,10 @@ icon-192-20260926c.png
 icon-192.png
 icon-512-20260926c.png
 icon-512.png
+# HOTFIX1 r3 (b) NO-LOGO (Dec 8 2026): neutral amber house glyph on dark, no W mark, no wordmark; drawn by script, opened and looked at
+apple-touch-icon-hf1.png
+icon-192-hf1.png
+icon-512-hf1.png
 icons-g2.svg
 wardos-mark-header.png
 wardos-mark.png

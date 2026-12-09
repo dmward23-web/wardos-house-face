@@ -133,10 +133,27 @@ function world23Once(t, file) {
   assert.equal(t.includes(W23_BASE), false, file + " old KIDWEEKLY1 world-manifest tag gone");
   return t.replace(W23_NOW, W23_BASE);
 }
+/* HOTFIX1 r3 (b) NO-LOGO · Atlas 5:03 PM and 5:55 PM Dec 8: every page carries the home-screen title "House board" right after
+   the charset and points its icons at the neutral -hf1 glyphs. Exactly these tags, once each, in exactly these places, fold back;
+   any other drift (or the old W-mark icon left anywhere) still fails. */
+const NL_TITLE = '<meta name="apple-mobile-web-app-title" content="House board" />\n';
+const NL_ICONS = [['href="icon-192-hf1.png"', 'href="icon-192.png"'], ['href="apple-touch-icon-hf1.png"', 'href="apple-touch-icon.png"']];
+function noLogoOnce(t, file) {
+  assert.equal(t.split(NL_TITLE).length - 1, 1, file + " home-screen title once");
+  assert.match(t, /<meta charset="(?:UTF-8|utf-8)"(?: \/)?>\n<meta name="apple-mobile-web-app-title" content="House board" \/>\n/, file + " home-screen title right after the charset");
+  t = t.replace(NL_TITLE, "");
+  assert.ok(t.includes(NL_ICONS[0][0]), file + " neutral icon-192");
+  for (const [now, old] of NL_ICONS) {
+    assert.equal(t.includes(old), false, file + " old W-mark " + old + " gone");
+    assert.ok(t.split(now).length - 1 <= 1, file + " " + now + " at most once");
+    t = t.replace(now, old);
+  }
+  return t;
+}
 test("the boys' pages match main 442eb257 apart from the theme layer and the face tags", { skip: KID_BASE_CI_SKIP }, () => {
   for (const f of ["kid-hayes.html", "kid-harris.html", "kid-hayes-pre-theme.html", "kid-harris-pre-theme.html"]) {
     const base = execFileSync("git", ["show", KID_BASE + ":" + f], { cwd: ROOT }).toString();
-    let now = fs.readFileSync(path.join(ROOT, f), "utf8");
+    let now = noLogoOnce(fs.readFileSync(path.join(ROOT, f), "utf8"), f);
     if (f === "kid-hayes.html" || f === "kid-harris.html") now = world23Once(boyFaceOnce(now, f), f);
     assert.equal(THEME_STRIP(V2D_STRIP(V2H_FOLD(MONEY_FOLD(now)))), THEME_STRIP(V2D_STRIP(V2H_FOLD(MONEY_FOLD(base)))), f + " drifted beyond the theme layer and the face tags");
   }

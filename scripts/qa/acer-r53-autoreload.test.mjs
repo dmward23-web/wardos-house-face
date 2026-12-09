@@ -19,8 +19,9 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 test("r53 the build token in version.json matches the wall meta tag", () => {
   const ver = JSON.parse(read("version.json"));
   const html = read("sheet-index.html");
-  const meta = html.match(/<meta name="wardos-build" content="([^"]+)"\s*\/?>/);
-  assert.ok(meta, "sheet-index.html has a wardos-build meta");
+  /* HOTFIX1 (b) NO-LOGO token refresh (Atlas 5:55 PM Dec 8 2026): the build meta is named house-build, same token */
+  const meta = html.match(/<meta name="house-build" content="([^"]+)"\s*\/?>/);
+  assert.ok(meta, "sheet-index.html has a house-build meta");
   assert.equal(meta[1], ver.token);
   assert.ok(!/[@]/.test(ver.token) && !/\d{3}[-.]\d{3}/.test(ver.token), "token is not an address or a phone");
 });
@@ -54,7 +55,8 @@ function freshPage(start, opts = {}) {
       readyState: "complete", hidden: false,
       addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
       querySelector(sel) {
-        if (sel === 'meta[name="wardos-build"]') return { getAttribute: () => opts.meta || "r53ar1" };
+        /* HOTFIX1 (b) token refresh: the wall reads house-build first, the old wardos-build name only as a fallback */
+        if (sel === 'meta[name="house-build"]') return { getAttribute: () => opts.meta || "r53ar1" };
         return null;
       },
       querySelectorAll: () => [],

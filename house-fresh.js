@@ -64,7 +64,7 @@
   function wallIdle() { return Date.now() - lastInput >= 60000 && !overlayOpen(); }
   function runningToken() {
     try {
-      var meta = document.querySelector && document.querySelector('meta[name="wardos-build"]');
+      var meta = document.querySelector && (document.querySelector('meta[name="house-build"]') || document.querySelector('meta[name="wardos-build"]')); /* HOTFIX1 (b) NO-LOGO: the build tag is house-build now; the old name still reads during the switch */
       return meta ? String(meta.getAttribute("content") || "") : "";
     } catch (e) { return ""; }
   }

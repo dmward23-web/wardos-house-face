@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const J = (v) => JSON.parse(JSON.stringify(v));   /* vm realm arrays → this realm */
@@ -108,7 +109,7 @@ test("HOTFIX1 /wx · a Pages board never asks its own origin", () => {
 });
 
 /* (b) NO-LOGO LOCK · the WardOS mark or wordmark on no surface, and it must not come back */
-const PAGE_DIRS = [".", "night"];
+const PAGE_DIRS = [".", "night", "livinghouse"];  /* r3: livinghouse too (Alfred pre-review 5:52 PM) */
 function pages() {
   const out = [];
   for (const d of PAGE_DIRS) for (const f of fs.readdirSync(path.join(ROOT, d))) if (f.endsWith(".html")) out.push(path.join(d, f));
@@ -119,16 +120,42 @@ function logoHits(name, html) {
   const body = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<title>[\s\S]*?<\/title>/gi, "");
   if (/<img[^>]*(wardos-mark|wardos-logo|wordmark)/i.test(body)) hits.push(name + " img mark");
   if (/aria-label="WardOS"|alt="WardOS"/i.test(body)) hits.push(name + " WardOS label");
-  const svg = body.match(/<svg[^>]*id="mark"[\s\S]*?<\/svg>/i);
-  if (svg && (/<(path|use|text|image)\b/i.test(svg[0]) || !/display:none!important/.test(svg[0]))) hits.push(name + " svg mark");
+  /* r2 (Alfred pre-review 5:52 PM): any mark element at all is a hit, art or not, hidden or not (no stub left behind) */
+  if (/<[a-z]+\b[^>]*\bid="(mark|wardos-mark|wardos-logo)"/i.test(body)) hits.push(name + " mark element");
+  /* r2: the wordmark as on-surface text (markup text outside script, style, head tags, comments and title) */
+  const text = body.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<style\b[\s\S]*?<\/style>/gi, "").replace(/<(meta|link)\b[^>]*>/gi, "");
+  if (/>[^<]*\bWardOS\b[^<]*</.test(text)) hits.push(name + " text wordmark");
+  if (/\.textContent\s*=\s*["'`][^"'`]*\bWardOS\b/.test(body)) hits.push(name + " script wordmark");
   if (/createElement\(["']img["']\)[\s\S]{0,200}wardos-mark/i.test(body)) hits.push(name + " injected mark");
+  /* r3 (Atlas 5:55 PM Dec 8 2026 via Alfred): mark CSS, mark class, WardOS in title or meta, icons, home-screen title */
+  if (/url\([^)]*wardos-(mark|logo)/i.test(body)) hits.push(name + " css url mark");
+  if (/wardos-mark-chrome/i.test(body)) hits.push(name + " mark class");
+  const t = html.match(/<title>([\s\S]*?)<\/title>/i);
+  if (t && /wardos/i.test(t[1])) hits.push(name + " title wordmark");
+  for (const m of body.matchAll(/<meta\b[^>]*>/gi)) if (/wardos/i.test(m[0])) hits.push(name + " meta wordmark");
+  for (const m of body.matchAll(/<link\b[^>]*>/gi)) {
+    const rel = (m[0].match(/rel="([^"]*)"/i) || [])[1] || "", href = (m[0].match(/href="([^"]*)"/i) || [])[1] || "";
+    if (/icon/i.test(rel) && !NEUTRAL_ICONS[href.split("?")[0].split("/").pop()]) hits.push(name + " icon not neutral");
+  }
+  if (/\.html$/.test(name)) {
+    const at = body.match(/<meta[^>]*name="apple-mobile-web-app-title"[^>]*content="([^"]*)"/i);
+    if (!at || at[1] !== "House board") hits.push(name + " home-screen title");
+  }
   return hits;
 }
+/* r3: the only icon art pages may link, each a neutral house glyph (no W, no mark); sha256 prefix pins the bytes */
+const NEUTRAL_ICONS = { "icon-192-hf1.png": "31d0595049d09e96", "icon-512-hf1.png": "041ffa739b4a48eb", "apple-touch-icon-hf1.png": "ee7f23b758671614" };
+const sha16 = (f) => createHash("sha256").update(fs.readFileSync(path.join(ROOT, f))).digest("hex").slice(0, 16);
 test("HOTFIX1 (b) · NO-LOGO: no page carries the WardOS mark or wordmark", () => {
   const hits = [];
   for (const p of pages()) hits.push(...logoHits(p, rd(p)));
   for (const js of ["wardos-scene.js", "wardos-deck.js", "prism-face.js"]) if (fs.existsSync(path.join(ROOT, js))) hits.push(...logoHits(js, rd(js)));
+  for (const css of fs.readdirSync(ROOT).filter((f) => f.endsWith(".css"))) if (/#wardos-mark|wardos-mark-chrome|url\([^)]*wardos-mark/i.test(rd(css))) hits.push(css + " mark css");
   assert.deepEqual(hits, []);
+  for (const [f, want] of Object.entries(NEUTRAL_ICONS)) assert.equal(sha16(f), want, f + " is the neutral glyph");
+  const man = JSON.parse(rd("manifest.webmanifest"));
+  assert.equal(/wardos/i.test(man.name + " " + man.short_name), false, "manifest names carry no wordmark");
+  for (const ic of man.icons) assert.ok(NEUTRAL_ICONS[ic.src.split("/").pop()], "manifest icon " + ic.src.split("/").pop() + " is neutral");
   assert.equal(/img#wardos-mark/.test(rd("wardos-deck.js").replace(/\/\*[\s\S]*?\*\//g, "")), false, "deck pins no mark");
 });
 test("HOTFIX1 (b) · red: each old mark form is caught", () => {
@@ -136,4 +163,17 @@ test("HOTFIX1 (b) · red: each old mark form is caught", () => {
   assert.ok(logoHits("m", '<svg id="mark" viewBox="0 0 200 200" aria-label="WardOS"><use href="#wpath"/></svg>').length > 0);
   assert.ok(logoHits("m", 'var mark = document.createElement("img"); mark.id = "wardos-mark"; mark.src = "wardos-mark.png";').length > 0);
   assert.ok(logoHits("m", '<svg id="mark" hidden><path d="M0 0"/></svg>').length > 0, "a hidden stub with art is still a mark");
+  assert.ok(logoHits("m", '<svg id="mark" hidden aria-hidden="true" width="0" height="0" style="display:none!important"><rect id="sweep"/></svg>').length > 0, "r2: an art-free hidden stub is still a mark");
+  assert.ok(logoHits("m", '<div class="brand">WardOS</div>').length > 0, "r2: a text wordmark");
+  assert.ok(logoHits("m", 'el.textContent = "WardOS House";').length > 0, "r2: a script-set wordmark");
+  assert.ok(logoHits("m.html", '<link rel="apple-touch-icon" href="apple-touch-icon-20260926c.png" />').some((h) => /icon not neutral/.test(h)), "r3: the old W icon");
+  assert.ok(logoHits("m.html", '<link rel="icon" href="../icon-192.png">').some((h) => /icon not neutral/.test(h)), "r3: the old W favicon");
+  assert.ok(logoHits("m.html", '<title>WardOS · Wall</title>').some((h) => /title wordmark/.test(h)), "r3: a title wordmark");
+  assert.ok(logoHits("m.html", '<meta name="description" content="WardOS House face" />').some((h) => /meta wordmark/.test(h)), "r3: a meta wordmark");
+  assert.ok(logoHits("m.html", '<meta name="apple-mobile-web-app-title" content="WardOS House" />').some((h) => /home-screen title/.test(h)), "r3: a home-screen wordmark");
+  assert.ok(logoHits("m.html", '<head></head>').some((h) => /home-screen title/.test(h)), "r3: a missing home-screen title");
+  assert.ok(logoHits("m", '.x{background:url(wardos-mark.png)}').some((h) => /css url mark/.test(h)), "r3: a css mark");
+  assert.ok(logoHits("m", '<div class="wardos-mark-chrome"></div>').some((h) => /mark class/.test(h)), "r3: the mark class");
+  assert.equal(logoHits("m.html", '<meta name="apple-mobile-web-app-title" content="House board" /><link rel="icon" href="icon-192-hf1.png" />').length, 0, "r3: the neutral head is clean");
+  assert.equal(logoHits("m", '<meta name="house-build" content="r1"><script>var k = "wardos-feed";</script><div id="wardos-pair-banner">Setting up</div>').length, 0, "r2: build tags, keys and ids are not a wordmark");  /* r3 ruling inversion (Atlas 5:55 PM): the build meta is house-build now; a wardos-build meta is a meta wordmark hit */
 });

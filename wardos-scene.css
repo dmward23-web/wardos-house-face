@@ -100,15 +100,6 @@ html[data-look=cinema] #snd {
   border-radius: 24px !important;
   color: #FFF6EE !important;
 }
-html[data-look=cinema] #wardos-mark {
-  position: fixed;
-  left: 48px;
-  top: 48px;
-  width: 320px;
-  height: 80px;
-  pointer-events: none;
-  z-index: 4;
-}
 html[data-look=cinema] #wardos-fps {
   position: fixed;
   left: 480px;

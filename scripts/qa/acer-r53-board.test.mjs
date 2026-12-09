@@ -33,7 +33,8 @@ test("r53b2 one offline message, a labeled music card, the day hero plate, and b
   const proof = read("scripts/qa/acer_r53_board.py");
   const version = read("version.json");
   assert.match(version, /"token":"r53b6"/);
-  assert.match(html, /<meta name="wardos-build" content="r53b6"\s*\/?>/);
+  /* HOTFIX1 (b) NO-LOGO token refresh (Atlas 5:55 PM Dec 8 2026): the build meta is named house-build */
+  assert.match(html, /<meta name="house-build" content="r53b6"\s*\/?>/);
   assert.match(html, /id="hub-offline-line"[^>]*>\s*<span data-offline-text>/);
   assert.match(css, /html\[data-pair-banner="1"\] body #hub-offline-line \{ display: none !important; \}/);
   assert.match(css, /#hub-offline-line \{[\s\S]*background: #101820 !important;/);

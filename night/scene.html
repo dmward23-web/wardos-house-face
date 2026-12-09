@@ -1,5 +1,5 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>WardOS · Night v5.2</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="apple-mobile-web-app-title" content="House board" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night v5.2</title>
 <style>
 html,body{margin:0;height:100%;background:#04060a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eef3f8}
 #bg{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover}
@@ -39,7 +39,6 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 <div id="ui"><div id="wvig"></div><div id="cvig"></div>
  <div id="clock"><div id="time"></div><div id="date"></div></div>
  <!-- HOTFIX1 (b) NO-LOGO LOCK (Dan Dec 6 2026, Atlas 5:03 PM Dec 8): the WardOS mark is gone; this empty hidden stub only keeps the ids the frame loop sets -->
- <svg id="mark" hidden aria-hidden="true" width="0" height="0" style="display:none!important"><rect id="sweep"/><circle id="halo"/><g id="sparks"/></svg>
 <button id="snd" type="button" aria-label="Sound on/off" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
  <div id="chips">
   <div class="chip" id="chip-family" data-href="../sheet-index.html" role="link" tabindex="0" data-n="Family"><svg viewBox="0 0 32 32"><circle cx="11" cy="11" r="4.5"/><circle cx="22" cy="12" r="3.6"/><path d="M3 26c1-5 4.5-7.5 8-7.5s7 2.5 8 7.5M17 26c.6-3.6 2.8-5.6 5.2-5.6S27.6 22 28.4 26"/></svg><span>Family</span></div>
@@ -619,8 +618,9 @@ function step(dt){const rm=RM.matches;rmHold();NOW+=dt*1000;T+=dt*(rm?.15:1);env
  for(const el of document.querySelectorAll('.chip')){let k=chipP.get(el)||0;if(!(press&&press.el===el))k=Math.max(0,k-dt/.6);chipP.set(el,k);const e=k*k*(3-2*k);
   el.style.transform=`translateY(${2.5*e}px) scale(${1-.035*e})`;el.style.boxShadow=`inset 0 1px 0 rgba(255,255,255,.22),0 ${10-6*e}px 30px rgba(0,0,0,.35),0 0 ${34*e}px rgba(255,196,120,${.55*e})`;
   el.style.borderColor=`rgba(255,${218-20*e},${180-40*e},${.18+.5*e})`}
- const sw=(T%10)/1.6;$('#sweep').setAttribute('x',sw<1?(-60+sw*300):-200);
- $('#halo').setAttribute('stroke',`rgba(255,205,140,${.22+.08*Math.sin(T*1.0472)+.45*flare})`);$('#sparks').setAttribute('opacity',(.55+.45*Math.sin(T*1.3)).toFixed(3))}
+ /* HOTFIX1 (b) NO-LOGO LOCK: the mark stub is gone, so its sweep, halo and sparks animate only if a mark ever exists (it must not) */
+ const sw=(T%10)/1.6;const swE=$('#sweep');if(swE)swE.setAttribute('x',sw<1?(-60+sw*300):-200);
+ const haE=$('#halo');if(haE)haE.setAttribute('stroke',`rgba(255,205,140,${.22+.08*Math.sin(T*1.0472)+.45*flare})`);const spE=$('#sparks');if(spE)spE.setAttribute('opacity',(.55+.45*Math.sin(T*1.3)).toFixed(3))}
 const fT=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}),fD=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'long',month:'long',day:'numeric'});
 const T0=Date.now();function tick(){const d=MANUAL?new Date(T0+NOW):new Date();$('#time').textContent=fT.format(d).replace(/\s?[AP]M/,'');$('#date').textContent=fD.format(d)}
 tick();setInterval(tick,1000);
