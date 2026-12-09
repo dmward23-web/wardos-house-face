@@ -2395,13 +2395,61 @@
     return out;
   }
 
-  /* A row that sticks out of the ahead box is replaced by a visible count. Names stay one line. */
+  /* A row that sticks out of the ahead box is replaced by a visible count. Names stay one line.
+     HOTFIX1 r7 (Alfred LIVE audit 7:08 AM Dec 9, defect 2) · with the real feed the strip rows ran past their own row box and
+     painted over the next row, and a clamped title read as a cut. A row now fits only when its whole text sits inside its own
+     box (no clamp hit, no spill) and the box sits inside the strip. A row that does not fit first loses its dim hint; if it still
+     does not fit it is hidden and counted in "+N more". Rows are never cut, never ellipsized, and never overlap. */
+  /* HOTFIX1 r7 · the stage type lift runs on resize and can grow the strip type after a fit; every strip fits again then */
+  var aheadResizeHooked = false;
+  function hookAheadResize() {
+    if (aheadResizeHooked || !global.addEventListener) return;
+    aheadResizeHooked = true;
+    var again = function () {
+      [].forEach.call(document.querySelectorAll("[data-mount-consume-ahead]"), function (a) { fitAhead(a); });
+    };
+    global.addEventListener("resize", function () { again(); setTimeout(again, 0); setTimeout(again, 250); });
+  }
   function fitAhead(ahead) {
     if (!ahead) return;
+    hookAheadResize();
     var old = ahead.querySelector(".consume-ahead-more");
     if (old) old.remove();
     var rows = [].slice.call(ahead.querySelectorAll(".consume-ahead-row"));
-    rows.forEach(function (row) { row.style.removeProperty("display"); });
+    rows.forEach(function (row) {
+      row.style.removeProperty("display");
+      row.style.setProperty("overflow", "hidden", "important");
+      row.removeAttribute("data-fit");
+      [].forEach.call(row.querySelectorAll(".dim"), function (d) { d.style.removeProperty("display"); });
+      /* r7 · no line clamp and no ellipsis on the strip: a title shows whole or its row is counted in "+N more" */
+      [].forEach.call(row.querySelectorAll(".consume-ahead-what"), function (w) {
+        w.style.setProperty("display", "block", "important");
+        w.style.setProperty("-webkit-line-clamp", "none", "important");
+        w.style.setProperty("overflow", "visible", "important");
+        w.style.setProperty("text-overflow", "clip", "important");
+        w.style.setProperty("padding-bottom", "4px", "important");
+      });
+    });
+    var shown = function (el) { return el.style.display !== "none"; };
+    /* the title keeps 4 px under its last 24 px line for the glyphs that ink below the line box, so nothing is shaved */
+    var SLACK = 2;
+    function spills(row) {
+      if (row.scrollHeight > row.clientHeight + SLACK || row.scrollWidth > row.clientWidth + 1) return true;
+      var kids = row.querySelectorAll(".consume-ahead-what, .consume-ahead-time");
+      for (var i = 0; i < kids.length; i++) {
+        var k = kids[i];
+        if (k.getBoundingClientRect().height < 1) continue;
+        /* two title lines at most (two line boxes plus the 4 px glyph room), the strip law the 64 px row was built for */
+        if (/consume-ahead-what/.test(k.className)) {
+          var lh = parseFloat(global.getComputedStyle(k).lineHeight) || 24;
+          if (k.getBoundingClientRect().height > 2 * lh + 4 + SLACK) return true;
+        }
+        if (k.scrollHeight > k.clientHeight + SLACK || k.scrollWidth > k.clientWidth + 1) return true;
+        var rb = row.getBoundingClientRect(), kb = k.getBoundingClientRect();
+        if (kb.bottom > rb.bottom + 0.5 || kb.right > rb.right + 0.5 || kb.top < rb.top - 0.5) return true;
+      }
+      return false;
+    }
     function past(el) {
       var box = ahead.getBoundingClientRect();
       var r = el.getBoundingClientRect();
@@ -2409,34 +2457,58 @@
     }
     var hidden = 0;
     var guard = 0;
-    while (guard < 80) {
+    var cue = null;
+    /* one loop for rows and the cue together: the "+N more" line takes room from the grid, so a row that fit before the cue
+       landed can spill after it, and it is fitted again in the same pass */
+    while (guard < 120) {
       guard += 1;
       var bad = null;
-      for (var i = 0; i < rows.length; i++) {
-        if (rows[i].style.display === "none") continue;
-        if (past(rows[i])) bad = rows[i];
+      for (var i = 0; i < rows.length && !bad; i++) {
+        if (!shown(rows[i])) continue;
+        if (spills(rows[i])) {
+          var dims = [].filter.call(rows[i].querySelectorAll(".dim"), shown);
+          if (dims.length) { dims.forEach(function (d) { d.style.setProperty("display", "none", "important"); }); bad = true; break; }
+          bad = rows[i];
+        }
       }
+      if (bad === true) continue;
+      if (!bad) for (var j = 0; j < rows.length; j++) { if (shown(rows[j]) && past(rows[j])) bad = rows[j]; }
       if (!bad) break;
       bad.style.setProperty("display", "none", "important");
+      bad.setAttribute("data-fit", "capped");
       hidden += 1;
-    }
-    if (!hidden) return;
-    var cue = document.createElement("div");
-    cue.className = "consume-ahead-more";
-    cue.textContent = "+" + hidden + " more";
-    ahead.appendChild(cue);
-    guard = 0;
-    while (past(cue) && guard < 40) {
-      guard += 1;
-      var last = null;
-      for (var j = rows.length - 1; j >= 0; j--) {
-        if (rows[j].style.display !== "none") { last = rows[j]; break; }
+      if (!cue) {
+        cue = document.createElement("div");
+        cue.className = "consume-ahead-more";
+        ahead.appendChild(cue);
       }
-      if (!last) break;
-      last.style.setProperty("display", "none", "important");
-      hidden += 1;
       cue.textContent = "+" + hidden + " more";
     }
+  }
+
+  /* HOTFIX1 r7 (Alfred LIVE audit defect 2) · every strip clock carries AM or PM. The face law can hand a later-day row its bare
+     clock ("8:10"); the row's own start time says which half of the day it is, and without one the kid-schedule hours rule
+     (consumeTimeMin: 1 to 6 read as PM) decides. */
+  function consumeAheadClock(e, time) {
+    var t = String(time || "").trim();
+    var m = t.match(/^(\d{1,2}):(\d{2})\s*(am|pm)$/i);
+    if (m) return m[1] + ":" + m[2] + " " + m[3].toUpperCase();
+    m = t.match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return t;
+    var iso = e && (e.startIso || e.start);
+    var ms = Date.parse(iso || "");
+    if (isFinite(ms) && /T\d{2}:\d{2}/.test(String(iso))) {
+      try {
+        var parts = {};
+        new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+          .formatToParts(new Date(ms)).forEach(function (x) { parts[x.type] = x.value; });
+        var hh = +parts.hour % 24;
+        if ((hh % 12 || 12) === (+m[1] % 12 || 12) && +parts.minute === +m[2]) return m[1] + ":" + m[2] + (hh >= 12 ? " PM" : " AM");
+      } catch (eTz) { /* fall through to the hours rule */ }
+    }
+    var min = consumeTimeMin(t);
+    if (min == null) return t;
+    return m[1] + ":" + m[2] + (min >= 12 * 60 ? " PM" : " AM");
   }
 
   function renderConsumeSchedule(kidId, data) {
@@ -2695,9 +2767,7 @@
               dim = ' <span class="dim">· ' + esc(parts.slice(1).join("·").trim()) + "</span>";
             }
           }
-          var time = r.p.time || "";
-          var clock = time.match(/^(\d{1,2}:\d{2})\s*(am|pm)$/i);
-          if (clock) time = clock[1] + " " + clock[2].toUpperCase();
+          var time = consumeAheadClock(r.e, r.p.time || "");   /* HOTFIX1 r7 · every clock keeps AM or PM */
           return '<div class="consume-ahead-row">' +
             '<span class="consume-ahead-day">' + esc(kidId === "ainsley" ? dow : (dow + " " + dn)) + "</span>" +   /* LIVEFIX3 */
             '<div class="consume-ahead-what">' + esc(what) + dim + "</div>" +
@@ -2707,6 +2777,9 @@
         fitAhead(ahead);
         setTimeout(function () { fitAhead(ahead); }, 60);
         setTimeout(function () { fitAhead(ahead); }, 400);
+        /* HOTFIX1 r7 · fonts and the late kid-world type can grow a row after the first passes; fit again once they land */
+        setTimeout(function () { fitAhead(ahead); }, 1200);
+        try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitAhead(ahead); }); } catch (eF) { /* old engine */ }
       }
     }
     if (kidId === "ainsley") consumeAinsleyScrub(root);   /* LIVEFIX3 */

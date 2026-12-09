@@ -1084,8 +1084,10 @@
     return t.replace(/\s*([AP])M$/i, function (_, ap) { return ap.toLowerCase(); });
   }
 
-  function stopHtml(ev, isNext, prepList, noTime) {
+  function stopHtml(ev, isNext, prepList, noTime, alsoEvs) {
     var who = whoNames(ev);
+    /* HOTFIX1 r7 · a merged all-day line keeps every kid's tag */
+    (alsoEvs || []).forEach(function (o) { whoNames(o).forEach(function (n) { if (who.indexOf(n) < 0) who.push(n); }); });
     var tags = "";
     for (var i = 0; i < who.length; i++) {
       tags += '<span class="lb-day-tag" data-who="' + esc(who[i]) + '">' + esc(who[i]) + "</span>";
@@ -1124,6 +1126,18 @@
     if (pending.length) {
       for (var k = 0; k < pending.length; k++) stops.push({ ev: pending[k], prep: [] });
     }
+    /* HOTFIX1 r7 (Alfred LIVE audit 7:08 AM Dec 9) · after the face law both boys' school specials read the same day line, so the
+       All day column listed "School specials" twice (tile law 8). One all-day line per title; the merged line keeps both tags. */
+    var seenAll = {};
+    stops = stops.filter(function (s) {
+      if (!s.ev || !s.ev.allDay) return true;
+      var key = String(dayTitle(s.ev) || "").toLowerCase().replace(/\s+/g, " ").trim();
+      if (!key) return true;
+      if (seenAll[key]) { seenAll[key].also.push(s.ev); return false; }
+      s.also = [];
+      seenAll[key] = s;
+      return true;
+    });
     var nowMs = Date.now();
     try { if (global.HouseScene && HouseScene.now) nowMs = HouseScene.now().getTime(); } catch (eNow) { /* live */ }
     stops = stops.filter(function (s) {
@@ -1159,7 +1173,7 @@
       for (var r = 0; r < part.items.length; r++) {
         var isNext = !nextSet && !part.items[r].ev.allDay;
         if (isNext) nextSet = true;
-        html += stopHtml(part.items[r].ev, isNext, part.items[r].prep, part.key === "allday");
+        html += stopHtml(part.items[r].ev, isNext, part.items[r].prep, part.key === "allday", part.items[r].also);
       }
       html += "</div>";
     }
@@ -1169,8 +1183,15 @@
       html += '<div class="lb-day-stop is-next lb-day-empty"><span class="lb-day-what">Nothing next</span></div>';
     }
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
-    html += '<div class="lb-day-tmr"><b>' + esc(tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow") + "</b>";
+    var tLabel = tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow";
+    html += '<div class="lb-day-tmr"><b data-tmr-label="' + esc(tLabel) + '">' + esc(tLabel) + "</b>";
     var tItems = (tmr.items || []).filter(function (e) { return e.allDay || !isPrep(e); });
+    /* HOTFIX1 r7 (Atlas 7:18 AM Dec 9, IL-019) · a daily all-day line that today's All day column already lists ("School specials")
+       is not repeated in the Tomorrow chips: the hub says it once */
+    tItems = tItems.filter(function (e) {
+      if (!e.allDay) return true;
+      return !seenAll[String(dayTitle(e) || "").toLowerCase().replace(/\s+/g, " ").trim()];
+    });
     if (!tItems.length) {
       html += '<span class="lb-day-tchip">Clear</span>';
     } else {
@@ -1185,8 +1206,12 @@
       }
     }
     html += "</div></div>";
+    _todayAllDay = Object.keys(seenAll);
     return html;
   }
+  /* HOTFIX1 r7 (Atlas 7:18 AM Dec 9, IL-019) · today's all-day lines as the Day layout last drew them; the hub kid tiles read this
+     so a tile does not repeat a line the All day column already shows */
+  var _todayAllDay = [];
 
   function paintLayouts(strip, clock, mode) {
     var el = document.querySelector("[data-live='leaveby-layouts']");
@@ -1204,6 +1229,9 @@
     else html = layoutList(strip);
     el.innerHTML = html; /* LAW8C1 · no "Layout · Day" debug banner on glass */
     el.setAttribute("data-layout", mode);
+    if (mode === "day") {
+      try { document.dispatchEvent(new CustomEvent("house:day-painted", { detail: { allDay: _todayAllDay.slice() } })); } catch (eDp) { /* old engine */ }
+    }
     syncChipUI(mode);
     paintLists(strip); /* keep legacy nodes in sync if present */
     fitStripRows();
@@ -1278,10 +1306,24 @@
       var txt = [].slice.call(canvas.querySelectorAll(".lb-day-what, .lb-day-t, .lb-day-part, .lb-day-tchip, .lb-list-row"));
       txt.forEach(function (t) { t.style.removeProperty("font-size"); });
       host.removeAttribute("data-bug");
-      var anyPast = function () { return rows.some(function (r) { return hung(r); }); };
+      /* HOTFIX1 r7 (Alfred r6 gate #4, IL-027) · reset the Tomorrow fold below before measuring again */
+      var tHead = canvas.querySelector(".lb-day-tmr > b[data-tmr-label]");
+      if (tHead) tHead.textContent = tHead.getAttribute("data-tmr-label");
+      var tChips = [].slice.call(canvas.querySelectorAll(".lb-day-tmr > .lb-day-tchip"));
+      tChips.forEach(function (c) { c.style.removeProperty("display"); });
+      var anyPast = function () { return rows.some(function (r) { return r.style.display !== "none" && hung(r); }); };
       for (var px = 24; anyPast() && px > 16; ) {
         px -= 2;
         txt.forEach(function (t) { t.style.setProperty("font-size", px + "px", "important"); });
+      }
+      /* HOTFIX1 r7 (IL-027) · a live day (four parts, both boys) at the 16 px floor still ran the Tomorrow block past the card.
+         Today's rows never hide (HOTFIX1 (c)), so Tomorrow's chips fold from the end into a count on the Tomorrow line
+         ("Tmr Thu · +3 more"), never silently. Only a list still past the card after that says so (data-bug="overflow"). */
+      var folded = 0;
+      for (var tf = tChips.length - 1; tf >= 0 && anyPast(); tf--) {
+        tChips[tf].style.setProperty("display", "none", "important");
+        folded += 1;
+        if (tHead) tHead.textContent = tHead.getAttribute("data-tmr-label") + " \u00b7 +" + folded + " more";
       }
       if (anyPast()) host.setAttribute("data-bug", "overflow");
       return;

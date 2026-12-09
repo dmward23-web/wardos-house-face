@@ -256,6 +256,7 @@
     var foot = root.querySelector("[data-ds-foot]");
     foot.textContent = bits.join("  ·  ");
     if (bits.length) foot.removeAttribute("hidden"); else foot.setAttribute("hidden", "");
+    fitWeek(root);   /* HOTFIX1 r7 · fit once more with the footer text in its row */
   }
   /* HOTFIX1 (a) · a wall day card that holds more rows than its height steps its layout and row type (below), never under
      the 16 px wall floor (Atlas 11:34 AM Dec 8); a card that still does not fit says so (data-bug="overflow", or
@@ -267,6 +268,22 @@
        beside title, then time over a full-width title; then two columns, then two columns stacked, 24 down to 16 px. A step fits when no row runs past the card, no title word is
        wider than its line (a word is never split), and no title takes more than 3 lines. A card that grows to two columns takes
        width from the others, so every card is checked again (a card never steps back down in one pass). */
+    /* HOTFIX1 r7 (Alfred LIVE audit 7:08 AM Dec 9, defect 3) · the panel's own markup keeps height auto (inline), and the clock
+       header sits above the seat inside it, so the 904 px seat ran 98 px past the 904 px panel band and the leave-by footer
+       painted at y 1087, under the 1080 edge. The seat takes only what is left of the band under the header, so the footer row
+       is inside the fit budget and the week row (minmax(0, 1fr)) gives the room; the day cards below fit to that height. */
+    var seat = root.matches && root.matches("[data-dad-seat]") ? root : root.querySelector("[data-dad-seat]");
+    if (seat && seat.offsetParent) {
+      var band = 904 - seat.offsetTop;
+      if (band > 0 && band < 904) seat.style.setProperty("height", band + "px", "important");
+      else seat.style.removeProperty("height");
+      /* the leave-by line is never cut at the right edge either: when one line does not hold it, it wraps at its spaces */
+      var footEl = seat.querySelector("[data-ds-foot]");
+      if (footEl) {
+        footEl.style.removeProperty("white-space");
+        if (footEl.scrollWidth > footEl.clientWidth + 1) footEl.style.setProperty("white-space", "normal", "important");
+      }
+    }
     var STEPS = [[], ["is-stack"], ["is-2col"], ["is-2col", "is-stack"]];
     var days = [].slice.call(root.querySelectorAll(".ds-day"));
     var lvl = days.map(function () { return 0; });

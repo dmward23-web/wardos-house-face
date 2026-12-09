@@ -169,6 +169,9 @@
       if (!sp || !(sp.end > now)) return;   /* WALLFIX1 #2 · on until it ends, not until it starts */
       var ms = sp.start;
       if (shownOnKid(skip, ms, view.title)) return;
+      /* HOTFIX1 r7 (Atlas 7:18 AM Dec 9, IL-019) · a kid tile skips a today row whose line the Day panel already lists under All day
+         ("School specials" painted on Harris's tile at 7:00 AM as well as in the column) and shows that kid's next row instead */
+      if (_dayAll.length && sameChicagoDay(ms, now) && _dayAll.indexOf(tileKey(view.title)) >= 0) return;
       if (!view.time) {
         var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
         if (clock) view = { title: view.title, time: clock[1] };
@@ -293,6 +296,10 @@
     });
   }
   var _kidShown = [];
+  var _dayAll = [];
+  function sameChicagoDay(a, b) {
+    try { return chicagoParts(a).day === chicagoParts(b).day; } catch (e) { return false; }
+  }
   function paintRoster() {
     _kidShown = [];
     ["ainsley", "hayes", "harris", "dan"].forEach(function (id) {
@@ -423,6 +430,13 @@
       paintOffline();
       paintRoster();
       paintNext();
+    });
+    /* HOTFIX1 r7 (IL-019) · the Day panel paints after the tiles; the tiles repaint when its All day list changes */
+    document.addEventListener("house:day-painted", function (ev) {
+      var keys = ((ev && ev.detail && ev.detail.allDay) || []).map(tileKey).filter(Boolean).sort();
+      if (keys.join("|") === _dayAll.join("|")) return;
+      _dayAll = keys;
+      paintRoster();
     });
     document.addEventListener("house:kids-data-missing", function () {
       hubDown = true;
