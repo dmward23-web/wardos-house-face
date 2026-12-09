@@ -5,7 +5,9 @@
    with tomorrow past the card and tomorrow plus a kid tile repeat the specials); Mfit (old fitAhead), Mtwo (drop the two-line title
    cap in fitAhead spills), Mhook (drop the strip refit on resize), Mclock (old clock regex in the row builder), Mfoot (drop the seat band block in dad-seat.js fitWeek), Mwrap (drop the footer wrap), Mdup (drop the
    all-day dedupe in house-board-strip.js layoutDay), Mtags (drop the tag union in stopHtml), Mfold (drop the Tomorrow fold in
-   fitStripRows), Mtmr (drop the Tomorrow skip of today's all-day lines), Mtile (drop the kid tile skip in hub-compose.js soonest). */
+   fitStripRows), Mtmr (drop the Tomorrow skip of today's all-day lines), Mtile (drop the kid tile skip in hub-compose.js soonest),
+   Mfstep (drop the footer type step-down in dad-seat.js fitWeek: a live-length footer wraps and takes a line from the week),
+   Mftag (drop the footer's data-type-fit mark: the stage type lift sets the stepped footer back to 20 px and it runs past the right edge). */
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -79,4 +81,17 @@ test("HOTFIX1 r7 browser · hub 7:00 AM full day (IL-027): the Day panel fits it
   assert.equal(r.folded, r.chips - r.chipsShown, "+N more counts every folded chip");
   assert.equal(r.tmrSpecials, 0, "tomorrow repeats today's all-day specials");
   assert.equal(r.specials, 1, "specials on the whole hub");
+});
+test("HOTFIX1 r7 browser · Dad sheet 5:10 PM with a six-stop tomorrow and a live-length footer: the footer steps its type down to one line inside 1080, no day card marked", SKIP, () => {
+  const r = run().dan_eve;
+  assert.equal(r.foot, true, "footer present");
+  assert.equal(r.errors, 0, "page errors");
+  assert.ok(r.busy >= 6, "a six-stop day " + r.busy);
+  assert.equal(r.days, 7, "seven day cards");
+  assert.ok(r.bottom <= 1032, "footer bottom " + r.bottom);
+  assert.equal(r.cutRight, 0, "footer cut at the right");
+  assert.equal(r.small, 0, "footer under 16 px");
+  assert.equal(r.wrapped, 0, "footer wrapped while one line fits at 16 px or more");
+  assert.equal(r.docH, 1080, "page height");
+  assert.equal(r.bugs, 0, "data-bug on the Dad seat");
 });

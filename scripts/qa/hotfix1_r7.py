@@ -26,6 +26,7 @@ from http.server import ThreadingHTTPServer
 B1, B2 = "hayes", "harris"
 T07 = "2026-12-04T07:00:00-06:00"
 T19 = "2026-12-04T19:10:00-06:00"
+T17 = "2026-12-04T17:10:00-06:00"
 DAY = "2026-12-04"
 
 def nm(kw, k):
@@ -38,6 +39,7 @@ ROWS = [("Fri 4 · All day", "Qzwinter testing · Qzready 10:00-10:45"), ("Fri 4
         ("Sun 6 · 6:50 PM", "Qzhoops practice · 7:05-8:05"), ("Sun 6 · 3:15", "Qzpickup")]
 
 HUBX = {"on": False}
+DANX = {"on": False}
 # hub_fit only: a full live-shaped day (both boys, four parts) plus a full tomorrow, the shape that ran the Day panel past its card
 TODAY_T = [("09:30", "Qzclub"), ("11:00", "Qzlunch duty"), ("13:00", "Qzroom visit"), ("16:25", "Qzswim"), ("17:30", "Qzsupper"), ("19:30", "Qzread night")]
 TMR_T = [("08:00", "Qzdelivery window"), ("09:00", "Qzfast a-Reading"), ("15:15", "Qzpickup"), ("16:25", "Qzswim"), ("18:50", "Qzhoops practice")]
@@ -51,6 +53,11 @@ def edit_kw(kw):
     for when, what in ROWS:
         sch.append({"when": when, "what": what, "tone": "act", "hint": ""})
     dan = kids.setdefault("dan", {})
+    if DANX["on"]:
+        # a footer about as long as the live one (Dec 9): one line at 22 px, wraps at 24 px
+        dan["leaveBys"] = [{"what": "Qzdrop leave 8:10 for 8:25"}, {"what": "Leave 3:15 for 3:40 Qzpickup"}, {"what": "Qzhoops 3:40 as usual"},
+                           {"what": "Qzart leave 4:15 for 4:40 club pickup"}, {"what": "Event start is the leave-by unless noted"}, {"what": "Qzdinner vote this weekend"}]
+        return 1
     dan["leaveBys"] = [{"what": "Qzdrop leave 8:10 for 8:25"}, {"what": "Leave 3:15 for 3:40 Qzpickup"},
                        {"what": "Qzhoops leave 6:20 for 6:50 practice"}, {"what": "Qzart leave 4:15 for 4:40 club pickup"},
                        {"what": "Event start is your leave-by unless a row says otherwise"}, {"what": "Qzdinner vote with the kids before the weekend"}]
@@ -69,6 +76,11 @@ def edit_cal(cal, names):
             L.append({"summary": n1 + " · " + what, "start": DAY + "T" + hm + ":00-06:00"})
         for hm, what in TMR_T:
             L.append({"summary": n2 + " · " + what, "start": "2026-12-05T" + hm + ":00-06:00"})
+    if DANX["on"]:
+        # tomorrow grows to six stops like the live Thursday of Dec 10 (a three-line all-day row and a long timed title)
+        L.append({"summary": n1 + " · Qzwinter testing · Qzread 10:00-10:45", "start": "2026-12-05", "end": "2026-12-06", "allDay": True})
+        for hm, what in (("08:00", "Qzdelivery · Order window for the long parcel"),):
+            L.append({"summary": n1 + " · " + what, "start": "2026-12-05T" + hm + ":00-06:00"})
     cal["status"] = "live"; cal["fetchedAt"] = "2026-12-04T12:30:00.000Z"
     return 1
 
@@ -147,7 +159,8 @@ DAN = """() => {
   const r = f.getBoundingClientRect();
   return { foot: true, text: /Qzdinner/.test(f.textContent), bottom: Math.round(r.bottom), top: Math.round(r.top), cutRight: f.scrollWidth > f.clientWidth + 1 ? 1 : 0,
     cutDown: f.scrollHeight > f.clientHeight + 1 ? 1 : 0, docH: document.documentElement.scrollHeight,
-    small: parseFloat(getComputedStyle(f).fontSize) < 16 ? 1 : 0, bugs: document.querySelectorAll('[data-dad-seat] [data-bug]').length };
+    small: parseFloat(getComputedStyle(f).fontSize) < 16 ? 1 : 0, wrapped: getComputedStyle(f).whiteSpace === 'nowrap' ? 0 : 1, px: parseFloat(getComputedStyle(f).fontSize), sw: f.scrollWidth - f.clientWidth,
+    days: document.querySelectorAll('[data-dad-seat] .ds-day').length, perDay: [...document.querySelectorAll('[data-dad-seat] .ds-day')].map(d => d.querySelectorAll('.ds-row').length + (d.hasAttribute('data-bug') ? 'b' : '')).join(','), busy: Math.max(0, ...[...document.querySelectorAll('[data-dad-seat] .ds-day')].map(d => d.querySelectorAll('.ds-row').length)), bugs: document.querySelectorAll('[data-dad-seat] [data-bug]').length };
 }"""
 HUB = """() => {
   /* the Day layout is built on every hub paint; on this fixture the schedule card sits behind the house view, so the rows are
@@ -168,7 +181,7 @@ HUBFIT = """async () => {
     if (c.display === 'none' || c.visibility === 'hidden' || a.hidden) return false; } const r = e.getBoundingClientRect(); return r.width >= 1 && r.height >= 1; };
   const sec = document.querySelector('section.leaveby--cmd'); const ub = document.querySelector('.hub-upper').getBoundingClientRect();
   const stops = [...document.querySelectorAll('.lb-day-cols .lb-day-stop')]; const chips = [...document.querySelectorAll('.lb-day-tmr > .lb-day-tchip')];
-  const head = document.querySelector('.lb-day-tmr > b'); const m = head ? / \u00b7 \+(\d+) more$/.exec(head.textContent) : null;
+  const head = document.querySelector('.lb-day-tmr > b'); const m = head ? / \u00b7 \\+(\\d+) more$/.exec(head.textContent) : null;
   const past = e => e.getBoundingClientRect().bottom > ub.bottom - 4 + 0.5;
   return { drawn: vis(sec), bug: sec.getAttribute('data-bug') ? 1 : 0, bugs: document.querySelectorAll('.hub-upper [data-bug]').length,
     stops: stops.length, stopsShown: stops.filter(vis).length, stopsPast: stops.filter(s => vis(s) && past(s)).length,
@@ -203,6 +216,14 @@ def main():
         HUBX["on"] = True
         ctx, pg, hit, errs = open_edited(br, base, "sheet-index.html", T07)
         r = pg.evaluate(HUBFIT); r["edited"] = sum(hit); r["errors"] = len(errs); out["hub_fit"] = r; ctx.close()
+        # 5:10 PM with the busy Friday (eight stops) and a live-length footer: the footer steps its type down to stay on one line
+        # so the week cards above keep their height, and no day card is marked
+        HUBX["on"] = False
+        DANX["on"] = True
+        ctx, pg, hit, errs = open_edited(br, base, "sheet-dan.html", T17)
+        r = pg.evaluate("() => { window.dispatchEvent(new Event('resize')); return new Promise(res => setTimeout(() => res((" + DAN + ")()), 400)); }")
+        r["edited"] = sum(hit); r["errors"] = len(errs); out["dan_eve"] = r; ctx.close()
+        DANX["on"] = False
         HUBX["on"] = False
         br.close()
     httpd.shutdown()

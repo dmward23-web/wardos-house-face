@@ -256,6 +256,7 @@
     var foot = root.querySelector("[data-ds-foot]");
     foot.textContent = bits.join("  ·  ");
     if (bits.length) foot.removeAttribute("hidden"); else foot.setAttribute("hidden", "");
+    foot.setAttribute("data-type-fit", "");   /* HOTFIX1 r7 · fitWeek steps the footer type; the stage lift leaves it alone */
     fitWeek(root);   /* HOTFIX1 r7 · fit once more with the footer text in its row */
   }
   /* HOTFIX1 (a) · a wall day card that holds more rows than its height steps its layout and row type (below), never under
@@ -281,6 +282,14 @@
       var footEl = seat.querySelector("[data-ds-foot]");
       if (footEl) {
         footEl.style.removeProperty("white-space");
+        footEl.style.removeProperty("font-size");
+        /* HOTFIX1 r7 (live replay 5:10 PM Dec 9) · a wrapped footer takes a line from the week cards above it, so the line steps
+           down 2 px to the 16 px floor first and wraps only if it still does not hold */
+        var fpx = parseFloat(getComputedStyle(footEl).fontSize) || 16;
+        while (footEl.scrollWidth > footEl.clientWidth + 1 && fpx > 16) {
+          fpx = Math.max(16, fpx - 2);
+          footEl.style.setProperty("font-size", fpx + "px", "important");
+        }
         if (footEl.scrollWidth > footEl.clientWidth + 1) footEl.style.setProperty("white-space", "normal", "important");
       }
     }
