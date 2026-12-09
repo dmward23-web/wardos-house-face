@@ -142,7 +142,9 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(**launch_kw(p, headless=True))
         ctx, pg, hit, errs = open_edited(br, base, "sheet-dan.html", T17)
-        r = pg.evaluate(DAN, SAT); r["edited"] = sum(hit); r["errors"] = len(errs); out["dan"] = r; ctx.close()
+        # HOTFIX1 r6 (Alfred r5 gate #1): the resize and the measure run in one evaluate with no wait between them, so a page
+        # that repairs a broken lift on a later timer under load cannot hide it from this guard
+        r = pg.evaluate("(sat) => { window.dispatchEvent(new Event('resize')); return (" + DAN + ")(sat); }", SAT); r["edited"] = sum(hit); r["errors"] = len(errs); out["dan"] = r; ctx.close()
         for k, iso in (("t17", T17), ("t18", T18)):
             ctx, pg, hit, errs = open_edited(br, base, "kid-%s.html" % B1, iso)
             r = pg.evaluate(HERO); r["edited"] = sum(hit); r["errors"] = len(errs); out["hero_" + k] = r; ctx.close()
