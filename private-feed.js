@@ -95,17 +95,24 @@
   var state = { status: "idle", lastOk: 0, stale: false, feeds: {} };
   function note(name, st, at, why) {
     state.feeds[name] = { status: st, at: at || 0, why: why ? String(why).slice(0, 40) : "" }; /* CAMREST2 · why: "HTTP 401" lets a tile say "needs pairing" */
-    var anyOffline = false, anyStale = false, newest = 0;
-    for (var k in state.feeds) {
-      var f = state.feeds[k];
+    /* HOLD1 B2 · each calendar feed carries its own status (live, held, stale, offline). The page is "offline" only when every
+       feed that has been asked is offline with no data (boot with nothing at all, same meaning as before for pf-offline);
+       "stale" when any feed is held or stale; else "live". A mount hides only when its own feed has no data (pf-off-<feed>). */
+    var calAsked = false, anyOffline = false, allOff = true, anyStale = false, newest = 0, k, f;
+    for (k in state.feeds) if (CAL_FEEDS && CAL_FEEDS[k]) calAsked = true;
+    for (k in state.feeds) {
+      f = state.feeds[k];
       if (k.indexOf("nest/") === 0 || DEVICE[k]) continue; /* a missing cam still hides only its <img>, never the calendar */
-      if (f.status === "offline") anyOffline = true;
-      if (f.status === "stale") anyStale = true;
-      if (f.at > newest) newest = f.at;
+      if (calAsked && !CAL_FEEDS[k]) continue;   /* a page that asks for no calendar feed keeps the old any-offline rule */
+      if (f.status === "offline") anyOffline = true; else allOff = false;
+      if (f.status === "stale" || f.status === "held") anyStale = true;
+      if (f.status !== "offline" && f.at > newest) newest = f.at;
     }
-    state.status = anyOffline ? "offline" : anyStale ? "stale" : "live";
+    state.status = (calAsked ? allOff : anyOffline) ? "offline" : anyStale ? "stale" : "live";
     state.lastOk = newest;
+    ageRule();
     paintFlag();
+    paintAsOf();
   }
 
   /* name: cal-live | cal-months | kids-week → Promise<{data, status:"live"|"stale"|"offline", at}> */
@@ -199,25 +206,71 @@
     }, retryWait(step));
     if (retryT[name] && retryT[name].unref) retryT[name].unref();
   }
-  /* HOLD1 (IL-043, Dec 9 2026) · the last good copy of each feed this page fetched, held in memory only for the life of the
-     page. Never written to any storage, so PFCACHE1 v3 holds. When the hub stops answering (box paused) the page keeps its
-     rows as "stale" instead of going offline and folding the schedule; a page that never had data still fails closed. */
-  var memLast = {};
+  /* HOLD1 (IL-043, IL-022, IL-045, IL-059 · spec v8 cc898d72) · the last good copy of each calendar feed this page fetched, held
+     in memory only for the life of the page. Never written to any storage, so PFCACHE1 v3 holds. When the hub stops answering
+     (network error, the 6 s timeout, 5xx or 530) the page keeps its rows as "held" with one quiet "As of h:mm" cue instead of
+     folding the schedule. A refused key (401, 403, any 4xx) drops every calendar copy at once and fails closed. A held payload
+     that is 6 h old or from another Chicago day is dropped too. A page that never had data still fails closed. */
+  var CAL_FEEDS = { "cal-live": 1, "kids-week": 1, "cal-months": 1 };
+  var ASOF_LIVE_MS = 150 * 60 * 1000;   /* Atlas 4:36 PM Dec 9: 2 h daytime refresh + 30 min slack */
+  var HOLD_MAX_MS = 6 * 3600 * 1000;    /* equal to CAL_FRESH_MS in house-board-strip.js */
+  var memLast = {}, droppedF = {}, revokedF = false, ep = {}, aging = 0;
+  /* the payload's own stamp: fetchedAt, then updatedAt (the order of ageMs, house-board-strip.js:110), then refreshedAt (the
+     stamp kids-week.json carries, fixture_clock.STAMP_KEYS) */
+  function stampMs(d) { var v = d && (d.fetchedAt || d.updatedAt || d.refreshedAt); if (!v) return 0; var t = Date.parse(v); return Number.isFinite(t) ? t : 0; }
+  function ctDay(t) { try { return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); } catch (e) { return ""; } }
+  function ctClock(t) {
+    try { return String(new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })).replace(/[\u00a0\u202f\s]+/g, " ").trim(); }
+    catch (e) { return ""; }
+  }
+  function rootFlag(n, on) { try { var r = document.documentElement; if (!r) return; if (on) { if (!r.hasAttribute(n)) r.setAttribute(n, ""); } else if (r.hasAttribute(n)) r.removeAttribute(n); } catch (e) { /* */ } }
+  function anyDropped() { for (var k in droppedF) if (droppedF[k]) return true; return false; }
+  function fireDrop(why, feed) { try { if (typeof CustomEvent === "function") g.dispatchEvent(new CustomEvent("privatefeed:drop", { detail: { why: why, feed: feed } })); } catch (e) { /* */ } }
+  /* the hold age runs on the payload's own stamp; a payload with no stamp falls back to the fetch time for the drop only (never shown) */
+  function aged(m, now) { var t = stampMs(m.data) || m.at; return Math.max(0, now - t) >= HOLD_MAX_MS || ctDay(t) !== ctDay(now); }
+  function dropFeed(name, why) {
+    delete memLast[name];
+    ep[name] = (ep[name] || 0) + 1;   /* a load already in flight for this feed stores nothing */
+    if (why === "aged") { droppedF[name] = 1; rootFlag("data-pf-dropped", true); }
+    note(name, "offline", 0, why);
+    fireDrop(why, name);
+  }
+  function revokeAll(why) {
+    revokedF = true;
+    rootFlag("data-pf-revoked", true);
+    for (var n in CAL_FEEDS) { delete memLast[n]; ep[n] = (ep[n] || 0) + 1; if (state.feeds[n] && state.feeds[n].status !== "offline") note(n, "offline", 0, why); }
+    fireDrop("revoked", null);
+  }
+  /* B5 · one age rule: note(), getFeed, visibilitychange and the 60 s timer below */
+  function ageRule() {
+    if (aging) return;
+    aging = 1;
+    try {
+      var now = Date.now();
+      for (var n in memLast) { var f = state.feeds[n]; if (f && f.status === "held" && aged(memLast[n], now)) dropFeed(n, "aged"); }
+    } finally { aging = 0; }
+  }
   function getFeed(name) {
     var cacheKey = CACHE + name;
-    function fromCache(why, mayHold) {
-      var h = mayHold && !DEVICE[name] && memLast[name]; /* only a failed or unreachable hub holds; unpaired or forced offline never does */
-      if (h && h.data) { note(name, "stale", h.at, why); return { data: h.data, status: "stale", at: h.at, why: why, held: true }; }
+    function fromCache(why) {
       var c = null; if (!noCache(name)) { try { c = JSON.parse(lsGet(cacheKey) || "null"); } catch (e) { c = null; } } /* PFCACHE1 v3 · money feeds are never read from storage, any page */
       if (c && c.data && Date.now() - c.at < (DEVICE[name] ? DEVICE_MAX_AGE : MAX_AGE)) { note(name, "stale", c.at, why); return { data: c.data, status: "stale", at: c.at, why: why }; }
       note(name, "offline", 0, why);
       return { data: null, status: "offline", at: 0, why: why };
     }
+    function hold(why) {
+      var m = memLast[name];
+      if (m && aged(m, Date.now())) { dropFeed(name, "aged"); m = null; }
+      if (m && m.data) { note(name, "held", m.at, why); return { data: m.data, status: "stale", at: m.at, why: why, held: true }; }
+      return fromCache(why);
+    }
+    ageRule();
     if (forceOffline || !origFetch) return Promise.resolve(fromCache("forced"));
     var tok = token();
     if (!tok) return Promise.resolve(fromCache("no device token"));
+    var e0 = ep[name] || 0;
     return hubBase().then(function (b) {
-      if (!b) return fromCache("no hub"); /* HOLD1 · no hub configured (unpaired) never holds */
+      if (!b) return fromCache("no hub"); /* no hub configured (unpaired) never holds */
       return tfetch(b + "/api/private/" + name + ".json", { cache: "no-store", headers: { "X-Private-Feed-Token": tok }, credentials: "omit", referrerPolicy: "no-referrer" })
         .then(function (r) {
           if (!r.ok) { var err = new Error("HTTP " + r.status); err.status = r.status; throw err; }
@@ -225,16 +278,103 @@
         })
         .then(function (d) {
           var at = Date.now();
+          if (CAL_FEEDS[name] && (ep[name] || 0) !== e0) { note(name, "offline", 0, "dropped in flight"); return { data: null, status: "offline", at: 0, why: "dropped in flight" }; }
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
           purgeMoneyCache();
-          if (!DEVICE[name]) memLast[name] = { at: at, data: d }; /* HOLD1 · memory only */
+          if (CAL_FEEDS[name]) {
+            memLast[name] = { at: at, data: d }; /* memory only */
+            if (droppedF[name]) { delete droppedF[name]; if (!anyDropped()) rootFlag("data-pf-dropped", false); }
+            if (revokedF) { revokedF = false; rootFlag("data-pf-revoked", false); }
+          }
           note(name, "live", at);
           deliverFeed(name, d);
           return { data: d, status: "live", at: at };
         })
-        .catch(function (e) { armFeedRetry(name, e); return fromCache(String(e && e.message || e), !(e && (e.status === 401 || e.status === 403))); }); /* HOLD1 · a refused key never holds */
+        .catch(function (e) {
+          armFeedRetry(name, e);
+          var why = String(e && e.message || e);
+          if (!CAL_FEEDS[name]) return fromCache(why);
+          var code = e && e.status ? e.status : 0;
+          if (!code || code >= 500) return hold(why);   /* network error, 6 s timeout, 5xx, 530 */
+          revokeAll(why);                               /* 401, 403, any 4xx: fail closed, every calendar copy */
+          return fromCache(why);
+        });
     });
   }
+  /* B4 · one shared as-of cue. at = the OLDEST payload stamp across calendar feeds that are held, or live with a payload
+     150 min old or more. The fetch time is never shown: a held payload with no stamp reads "Hub offline". */
+  function asOf() {
+    var now = Date.now(), at = 0, show = false, none = false;
+    for (var n in CAL_FEEDS) {
+      var f = state.feeds[n], m = memLast[n];
+      if (!f || !m) continue;
+      var t = stampMs(m.data);
+      if (f.status === "held") { show = true; if (!t) none = true; else if (!at || t < at) at = t; }
+      else if (f.status === "live" && t && now - t >= ASOF_LIVE_MS) { show = true; if (!at || t < at) at = t; }
+    }
+    if (!show) return { show: false, label: "", at: 0, src: "" };
+    if (none) return { show: true, label: "Hub offline", at: 0, src: "none" };
+    return { show: true, label: "As of " + ctClock(at), at: at, src: "payload" };
+  }
+  /* the cue is a SIBLING right after its anchor, never inside a painted mount. Hub and phone: [data-live=leaveby-layouts];
+     Dad: [data-ds-foot]; kid boards and wall: the first visible of the consume-next / today-events mounts. */
+  var ANCHORS = ["[data-live='leaveby-layouts']", "[data-ds-foot]"], KID_ANCHORS = ["[data-mount-consume-next]", "[data-mount-today-events]"];
+  var cueEl = null, cueObs = null, cueParent = null;
+  function shown(el) { try { return !!(el && el.getClientRects && el.getClientRects().length); } catch (e) { return false; } }
+  function cueAnchor() {
+    if (!document.querySelector) return null;
+    for (var i = 0; i < ANCHORS.length; i++) { var a = document.querySelector(ANCHORS[i]); if (a) return a; }
+    for (var j = 0; j < KID_ANCHORS.length; j++) { var b = document.querySelector(KID_ANCHORS[j]); if (b && shown(b)) return b; }
+    return null;
+  }
+  function placeCue() {
+    var a = cueAnchor();
+    if (!a || !a.parentNode) { if (cueEl && cueEl.parentNode) cueEl.parentNode.removeChild(cueEl); return null; }
+    if (!cueEl) {
+      cueEl = document.createElement("p");
+      cueEl.setAttribute("data-pf-asof", "");
+      cueEl.setAttribute("data-type-fit", "");
+      cueEl.hidden = true;
+    }
+    if (a.nextSibling !== cueEl) a.parentNode.insertBefore(cueEl, a.nextSibling);   /* writes only when missing or out of place */
+    var all = document.querySelectorAll("[data-pf-asof]");
+    for (var k = 0; k < all.length; k++) if (all[k] !== cueEl && all[k].parentNode) all[k].parentNode.removeChild(all[k]);
+    if (cueParent !== a.parentNode && typeof MutationObserver === "function") {
+      if (cueObs) cueObs.disconnect();
+      cueParent = a.parentNode;
+      cueObs = new MutationObserver(function () { if (cueEl && !cueEl.hidden) placeCue(); });
+      cueObs.observe(cueParent, { childList: true });
+    }
+    return cueEl;
+  }
+  function fireAsOf(on) { try { if (typeof CustomEvent === "function") g.dispatchEvent(new CustomEvent("privatefeed:asof", { detail: { show: on } })); } catch (e) { /* */ } }
+  function cueOff() {
+    if (cueEl) { if (!cueEl.hidden) cueEl.hidden = true; if (cueEl.textContent) cueEl.textContent = ""; if (cueEl.hasAttribute("data-asof-src")) cueEl.removeAttribute("data-asof-src"); }
+    var r = document.documentElement;
+    if (r && r.hasAttribute("data-pf-asof-on")) { r.removeAttribute("data-pf-asof-on"); r.style.removeProperty("--pf-asof-w"); fireAsOf(false); }
+  }
+  function paintAsOf() {
+    try {
+      if (!document.body) return;
+      var a = asOf();
+      if (!a.show) { cueOff(); return; }
+      var c = placeCue();
+      if (!c) { cueOff(); return; }
+      var r = document.documentElement, changed = c.hidden || c.textContent !== a.label;
+      if (c.textContent !== a.label) { c.textContent = a.label; c.setAttribute("aria-label", a.label); }
+      if (c.getAttribute("data-asof-src") !== a.src) c.setAttribute("data-asof-src", a.src);
+      if (c.hidden) c.hidden = false;
+      /* the Dad wall foot shrinks by this width (sheet-dan.html); measured in the same step, before the flag is set */
+      var w = c.offsetWidth + "px";
+      if (r.style.getPropertyValue("--pf-asof-w") !== w) r.style.setProperty("--pf-asof-w", w);
+      if (!r.hasAttribute("data-pf-asof-on")) { r.setAttribute("data-pf-asof-on", ""); changed = true; }
+      if (changed) fireAsOf(true);
+    } catch (e) { /* never break a feed answer over the cue */ }
+  }
+  /* B5 · its own 60 s age timer, once per document: it only checks memLast and repaints the cue, it never fetches */
+  if (typeof setInterval === "function") setInterval(function () { ageRule(); paintAsOf(); }, 60000);
+  try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { ageRule(); paintAsOf(); } }); } catch (e) { /* */ }
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { paintAsOf(); }); } catch (e) { /* */ }
 
   var camUrls = {};
   function getCam(cam) {
@@ -480,6 +620,7 @@
     if (!root) return;
     root.classList.toggle("pf-offline", state.status === "offline");
     root.classList.toggle("pf-stale", state.status === "stale");
+    for (var cf in CAL_FEEDS) { var sf = state.feeds[cf]; root.classList.toggle("pf-off-" + cf, !!(sf && sf.status === "offline")); } /* HOLD1 B2 */
     var show = state.status === "offline" || (state.status === "stale" && Date.now() - state.lastOk > STALE_SHOW);
     if (!document.body) { document.addEventListener("DOMContentLoaded", paintFlag, { once: true }); return; }
     /* WGQUIET1 · Atlas P1: no offline / pairing / status pill on any board. A missing feed shows the awake board silently;
@@ -496,14 +637,20 @@
   var css = document.createElement("style");
   css.setAttribute("data-private-feed", "");
   /* PRIVFEED1 · offline: no kid time rows, no camera stills, no leave-by times (fail closed) */
-  css.textContent = "html.pf-offline [data-mount-today-events],html.pf-offline [data-mount-sports],html.pf-offline [data-mount-school]," +
-    "html.pf-offline [data-mount-appointments],html.pf-offline [data-mount-consume-next],html.pf-offline [data-mount-consume-ahead]," +
-    "html.pf-offline [data-mount-dan-leave],html.pf-offline [data-mount-dan-week]{display:none!important}" +
-    "img[data-pf-offline]{visibility:hidden}";
+  /* HOLD1 B2 · kids-data.js fills all 8 mounts from kids-week.json, so they hide when kids-week has no data (not on the page flag) */
+  css.textContent = "html.pf-off-kids-week [data-mount-today-events],html.pf-off-kids-week [data-mount-sports],html.pf-off-kids-week [data-mount-school]," +
+    "html.pf-off-kids-week [data-mount-appointments],html.pf-off-kids-week [data-mount-consume-next],html.pf-off-kids-week [data-mount-consume-ahead]," +
+    "html.pf-off-kids-week [data-mount-dan-leave],html.pf-off-kids-week [data-mount-dan-week]{display:none!important}" +
+    "img[data-pf-offline]{visibility:hidden}" +
+    /* HOLD1 B4 · the as-of cue: quiet, one line, never a touch target; 16 px (the wall floor, above the 14 px phone and kid floor) */
+    "[data-pf-asof]{display:block;margin:0;padding:0;font-family:inherit;font-size:16px!important;line-height:1.3;font-weight:600;letter-spacing:.02em;" +
+    "white-space:nowrap;opacity:.78;pointer-events:none;text-align:right}" +
+    "[data-pf-asof][hidden]{display:none!important}";
   (document.head || document.documentElement).appendChild(css);
   document.addEventListener("DOMContentLoaded", function () { scanImgs(document); });
   /* HUBPAIR1 · the pairing notice does not wait for a feed answer */
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { paintPairing(); }, { once: true }); else if (document.body) paintPairing();
 
-  g.PrivateFeed = { hasHub: function () { return !!(g.HouseHub && (g.HouseHub.lights() || (qs("pfBase") && g.HouseHub.okForKey(qs("pfBase"))))); }, get: getJSON, cam: getCam, needsPairing: needsPairing, pairState: pairState, canSnap: function () { return !forceOffline && !!token() && !!origFetch; }, bindSnap: function (img, url) { img.setAttribute("data-pf-snap", url); fixImg(img); }, /* PRIVFEED3 · cam stills never hit the static path */ state: function () { return state; }, names: loadNames, _hubBase: hubBase, retrySteps: RETRY_STEPS };
+  g.PrivateFeed = { hasHub: function () { return !!(g.HouseHub && (g.HouseHub.lights() || (qs("pfBase") && g.HouseHub.okForKey(qs("pfBase"))))); }, get: getJSON, cam: getCam, needsPairing: needsPairing, pairState: pairState, canSnap: function () { return !forceOffline && !!token() && !!origFetch; }, bindSnap: function (img, url) { img.setAttribute("data-pf-snap", url); fixImg(img); }, /* PRIVFEED3 · cam stills never hit the static path */ state: function () { return state; }, names: loadNames,
+    /* HOLD1 */ asOf: asOf, asOfPaint: paintAsOf, revoked: function () { return revokedF; }, dropped: function (n) { if (n) return !!droppedF[n]; for (var k in droppedF) if (droppedF[k]) return true; return false; }, _hubBase: hubBase, retrySteps: RETRY_STEPS };
 })(window);

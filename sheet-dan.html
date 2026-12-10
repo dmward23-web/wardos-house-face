@@ -105,7 +105,9 @@
 .ds-title .name-accent{color:#ffd76a!important;opacity:1!important;text-shadow:0 0 18px rgba(255,190,60,.7)}
 .ds-title .ds-sub{font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,224,128,.7)}
 @media (max-width:600px){.ds-title{font-size:42px;gap:10px}.ds-title .ds-sub{font-size:14px}}
-.ds{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "next" "line" "kids" "hours" "week" "pair" "music" "foot";gap:16px;padding:6px 0 10px;min-width:0}
+.ds{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "next next" "line line" "kids kids" "hours hours" "week week" "pair pair" "music music" "foot cue";gap:16px 0;padding:6px 0 10px;min-width:0}
+/* HOLD1 B4 (spec v8) · the as-of cue sits at the right end of the foot row; with no cue the auto column is 0 wide, so the seat is unchanged */
+.ds>[data-pf-asof]{grid-area:cue;justify-self:end;align-self:center;margin-left:16px}
 .ds-title{grid-area:title}.ds-next{grid-area:next}.ds-line{grid-area:line}.ds .kids-row{grid-area:kids}
 .ds-sec:has(.ds-tl){grid-area:hours}.ds-sec:has(.ds-grid){grid-area:week}.ds-pair{grid-area:pair}.ds-music{grid-area:music}.ds-foot{grid-area:foot}
 html body .panel .ds,html body .panel .ds-sec,html body .panel .ds-grid,html body .panel .ds-tl,html body .panel .ds-stop,html body .panel .ds-sw{min-width:0!important;max-width:100%!important}
@@ -229,6 +231,10 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-music { display: flex !important; gap: 16px !important; align-items: center !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .kids-row { grid-area: kids !important; align-self: center !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-foot { grid-area: foot !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
+  /* HOLD1 B4 (spec v8) · wall: the foot row stays "foot foot" (1,824 px); the cue shares it at the right end, and only while the cue
+     shows does the leave-by line give up the cue's measured width plus 16 px (dad-seat.js then steps its type to fit) */
+  html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] > [data-pf-asof] { grid-area: foot !important; justify-self: end !important; align-self: center !important; position: relative !important; z-index: 2 !important; margin: 0 !important; }
+  html:not(#hf-wall-off):not(#dadfit1080)[data-pf-asof-on] body .panel [data-dad-seat] .ds-foot { justify-self: start !important; width: calc(100% - var(--pf-asof-w) - 16px) !important; }
   html:not(#hf-wall-off):not(#dadfit1080) body .panel [data-dad-seat] .ds-sec:has(.ds-grid) {
     grid-area: week !important; align-self: stretch !important; display: flex !important; flex-direction: column !important; min-height: 0 !important; height: auto !important; max-height: none !important; overflow: hidden !important; padding: 14px 16px !important;
   }
@@ -577,7 +583,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
 <script src="house-event-display.js?v=HOTFIX1"></script>
 <script src="house-board-strip.js?v=HOLD1"></script>
 <script src="house-tapsync.js?v=P1FIX"></script>
-<script src="kids-data.js?v=HOTFIX1"></script>
+<script src="kids-data.js?v=HOLD1"></script>
 <script src="livewx-core.js?v=HOTFIX1"></script><script src="house-weather.js?v=R53AR1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
 <script>
@@ -663,7 +669,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
 </script>
 
 <script src="vendor/qrcode-generator-2.0.4.js"></script>
-<script src="dad-seat.js?v=HOTFIX1"></script>
+<script src="dad-seat.js?v=HOLD1"></script>
 <script src="house-fresh.js?v=HOTFIX1"></script>
 <script src="house-hdr-home.js?v=MUTEHIT1"></script>
 <script src="house-links.js?v=HOTFIX1"></script>

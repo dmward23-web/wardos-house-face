@@ -592,6 +592,23 @@
 
   /* PRIVFEED1 · no embedded copy: kids-week is private and arrives through private-feed.js (hub + device cache). */
   var EMBEDDED = null;
+  /* HOLD1 B7 (spec v8) · while the key is refused or the held kids-week copy has aged out, no copy in this file is used or kept,
+     and the drop empties the 8 private mounts at once. Only kids-week matters here: a cal-months drop leaves the board alone. */
+  function pfGone() {
+    var P = global.PrivateFeed;
+    try { return !!(P && ((P.revoked && P.revoked()) || (P.dropped && P.dropped("kids-week")))); } catch (e) { return false; }
+  }
+  var PF_MOUNTS = "[data-mount-today-events],[data-mount-sports],[data-mount-school],[data-mount-appointments]," +
+    "[data-mount-consume-next],[data-mount-consume-ahead],[data-mount-dan-leave],[data-mount-dan-week]";
+  try {
+    if (typeof global.addEventListener === "function") global.addEventListener("privatefeed:drop", function (ev) {
+      var dt = (ev && ev.detail) || {};
+      if (dt.why !== "revoked" && dt.feed !== "kids-week") return;
+      EMBEDDED = null;
+      if (global.WardKids) global.WardKids._data = null;
+      try { [].forEach.call(document.querySelectorAll(PF_MOUNTS), function (m) { if (m.innerHTML) m.innerHTML = ""; }); } catch (eM) { /* */ }
+    });
+  } catch (eL) { /* */ }
 
   /* NODATA3 · no em dashes or arrows on the face: " — " reads " · ", "MOVED →" reads "moved to", "3:30p→CLE" reads "3:30p to CLE" */
   function faceDash(s) {
@@ -631,7 +648,7 @@
     var i = 0;
     function tryNext() {
       if (i >= urls.length) {
-        if (EMBEDDED) { cb(null, EMBEDDED); return; }
+        if (EMBEDDED && !pfGone()) { cb(null, EMBEDDED); return; }
         cb(new Error("kids-week.json missing"), null);
         return;
       }
@@ -643,6 +660,7 @@
           return r.json();
         })
         .then(function (data) {
+          if (pfGone()) { cb(new Error("kids-week dropped"), null); return; }
           EMBEDDED = data;
           cb(null, data);
         })
@@ -653,17 +671,20 @@
      * if the network is down. */
     if (EMBEDDED && typeof fetch === "function") {
       var done = false, emb = EMBEDDED;
-      var t = setTimeout(function () { if (!done) { done = true; cb(null, emb); } }, 3000);
+      var embOr = function () { if (pfGone()) cb(new Error("kids-week dropped"), null); else cb(null, emb); };
+      var t = setTimeout(function () { if (!done) { done = true; embOr(); } }, 3000);
       fetch(urls[0] + "?t=" + Date.now(), { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
         .then(function (d) {
-          if (done) { EMBEDDED = d; return; }
-          done = true; clearTimeout(t); EMBEDDED = d; cb(null, d);
+          if (done) { if (!pfGone()) EMBEDDED = d; return; }
+          done = true; clearTimeout(t);
+          if (pfGone()) { cb(new Error("kids-week dropped"), null); return; }
+          EMBEDDED = d; cb(null, d);
         })
-        .catch(function () { if (!done) { done = true; clearTimeout(t); cb(null, emb); } });
+        .catch(function () { if (!done) { done = true; clearTimeout(t); embOr(); } });
       return;
     }
-    if (EMBEDDED) { cb(null, EMBEDDED); return; }
+    if (EMBEDDED && !pfGone()) { cb(null, EMBEDDED); return; }
     tryNext();
   }
 

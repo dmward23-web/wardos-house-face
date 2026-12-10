@@ -374,10 +374,34 @@
       el.textContent = fmtCountdown(+el.getAttribute("data-ds-cd") - Date.now());
     });
   }
+  /* HOLD1 B7 (spec v8) · a refused key, or a held copy aged out, empties the seat at once; an answer that lands while either
+     holds is never stored. Dad reads cal-live and kids-week only, so a cal-months drop leaves the seat alone. */
+  function pfGone(feed) {
+    var P = window.PrivateFeed;
+    try { return !!(P && ((P.revoked && P.revoked()) || (P.dropped && P.dropped(feed)))); } catch (e) { return false; }
+  }
+  function blankSeat() {
+    var root = document.querySelector("[data-dad-seat]");
+    if (!root) return;
+    var nx = root.querySelector("[data-ds-next]");
+    if (nx) nx.innerHTML = '<div class="ds-kick">Up next</div><div class="ds-big"><span class="ds-time">Today</span></div><div class="ds-what">Reading your calendar</div>';
+    ["[data-ds-line]", "[data-ds-tl]", "[data-ds-week]"].forEach(function (q) { var el = root.querySelector(q); if (el) el.innerHTML = ""; });
+    var foot = root.querySelector("[data-ds-foot]");
+    if (foot) { foot.textContent = ""; foot.setAttribute("hidden", ""); }
+    fitWeek(root);
+  }
+  window.addEventListener("privatefeed:drop", function (ev) {
+    var dt = (ev && ev.detail) || {};
+    if (dt.why !== "revoked" && dt.feed !== "cal-live" && dt.feed !== "kids-week") return;
+    _cal = null; _kw = null;
+    blankSeat();
+  });
+  /* HOLD1 B4 · the as-of cue takes the right end of the wall foot row; the foot steps its type again in what is left */
+  window.addEventListener("privatefeed:asof", function () { var r = document.querySelector("[data-dad-seat]"); if (r) fitWeek(r); });
   function load() {
-    H.loadCal(function (err, cal) { if (!err && cal) { _cal = cal; paint(); } });
+    H.loadCal(function (err, cal) { if (!err && cal && !pfGone("cal-live")) { _cal = cal; paint(); } });
     fetch("kids-week.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (w) { if (w) { _kw = w; paint(); } }).catch(function () {});
+      .then(function (w) { if (w && !pfGone("kids-week")) { _kw = w; paint(); } }).catch(function () {});
   }
   document.addEventListener("click", function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest("[data-ds-day]");

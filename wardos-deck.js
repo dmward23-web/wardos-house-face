@@ -103,9 +103,9 @@
   var TIMED = /(?:^|\D)\d{1,2}:\d{2}\s*[ap]/i;
   function nextUp() {
     var c = d.querySelector(".panel > .hub-upper > .leaveby [data-live='leaveby-layouts']");
-    /* HOLD1 (IL-043) · fold only when no timed item is painted. pf-offline no longer folds a card that still has rows: one feed
-       offline while the schedule is held from memory must not hide it. Boot with no data still has no rows, so it still folds. */
-    var empty = !c || !TIMED.test(c.textContent || "");
+    /* HOLD1 B3 (IL-043) · fold when the card's own feed (cal-live) has no data, or no timed item is painted. The page-wide
+       pf-offline no longer folds it: a held cal-live keeps the card up even when kids-week never answered. */
+    var empty = de.classList.contains("pf-off-cal-live") || !c || !TIMED.test(c.textContent || "");
     if (de.classList.contains("wd1-nextup-empty") !== empty) de.classList.toggle("wd1-nextup-empty", empty);
   }
   function watchNextUp() {
