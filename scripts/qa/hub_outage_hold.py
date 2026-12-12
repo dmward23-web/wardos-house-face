@@ -127,6 +127,9 @@ class H(BaseHTTPRequestHandler):
             return
         if mode == "gate":
             S["gate"].wait(20)
+        if mode == "gate530":
+            S["gate"].wait(20)
+            return self.send(530, b"error code: 1033", "text/plain")
         if name in CAL:
             return self.send(200, body(name))
         if name == "private-names":
@@ -176,8 +179,8 @@ PROBE = r"""async () => {
   }
   const seat = document.querySelector('[data-dad-seat]');
   if (seat && vis(seat)) {
-    const foot = seat.querySelector('[data-ds-foot]'), week = seat.querySelector('[data-ds-week]');
-    o.dad = { seat: R(seat), footVis: vis(foot), footLen: (foot.textContent || '').length, footPx: parseFloat(getComputedStyle(foot).fontSize),
+    const foot = seat.querySelector('[data-ds-foot]'), week = seat.querySelector('[data-ds-week]'), music = seat.querySelector('.ds-music'), pair = seat.querySelector('.ds-pair');
+    o.dad = { seat: R(seat), footVis: vis(foot), pairVis: vis(pair), musicB: music && vis(music) ? R(music).b : 0, footLen: (foot.textContent || '').length, footPx: parseFloat(getComputedStyle(foot).fontSize),
       footFitsX: foot.scrollWidth <= foot.clientWidth + 1, footFitsY: foot.scrollHeight <= foot.clientHeight + 1,
       ws: getComputedStyle(foot).whiteSpace, weekRows: week ? (week.innerText.match(/Qzhold/g) || []).length : 0,
       nextBoot: /Reading your calendar/.test((seat.querySelector('[data-ds-next]') || {}).textContent || '') };
@@ -217,7 +220,7 @@ class Run:
         self.feeds = []
         self.asked = []
 
-    def open(self, surf, pin, token=True, viewport=None, real=False):
+    def open(self, surf, pin, token=True, viewport=None, real=False, no_stage=False):
         name, path, vp = surf
         w, h, dpr = viewport or vp
         self.surf = name
@@ -233,6 +236,8 @@ class Run:
         # Atlas 08:0x ruling: a digit must never appear in the cue on her board, not even for one paint before her scrub runs
         self.ctx.add_init_script("window.__cueDigit=0;window.__cueSeen=0;new MutationObserver(function(){var c=document.querySelectorAll('[data-pf-asof]');for(var i=0;i<c.length;i++){if((c[i].textContent||'').length)window.__cueSeen++;if(/[0-9]/.test(c[i].textContent||''))window.__cueDigit++;}}).observe(document,{childList:true,subtree:true,characterData:true})")
         self.pg = self.ctx.new_page()
+        if no_stage:
+            self.pg.route("**/wardos-stage.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=""))
         self.navs = 0
         if os.environ.get("HOLD1_NAVDBG"):
             cdp = self.ctx.new_cdp_session(self.pg); cdp.send("Page.enable"); cdp.send("Network.enable")
@@ -469,6 +474,16 @@ def main():
                 R.open(dad, S["slot"], viewport=vp); o["old"] = R.probe()
                 S["feeds"]["cal-live"]["off"] = 4; R.trigger(); o["fresh"] = R.probe()
                 R.close(); stage(key)
+            # IL-086: pure portrait grid (<1400 px, stage off) with pair and foot hidden tests sheet-dan.html:110 grid-area:cue (M17)
+            reset_feeds(); S["slot"] = slot_pin(7, 0); S["foot"] = "none"
+            key = "t1e.phone.none"; o = out[key] = {}
+            R.open(dad, S["slot"], viewport=(390, 844, 3), no_stage=True)
+            R.pg.evaluate("() => { const pt = document.querySelector('.ds-pair'); if (pt) { pt.hidden = true; pt.style.setProperty('display', 'none', 'important'); } }")
+            o["up"] = R.probe()
+            mode("530", ("cal-live",)); R.trigger()
+            R.pg.evaluate("() => { const pt = document.querySelector('.ds-pair'); if (pt) { pt.hidden = true; pt.style.setProperty('display', 'none', 'important'); } }")
+            o["held"] = R.probe()
+            R.close(); stage(key)
         # T3 · cold boot with the hub down, every surface
         if want("t3"):
             for surf in SURF:
@@ -521,17 +536,37 @@ def main():
                     R.close(); reset_feeds(); R.open(surf, S["slot"])
                     o["got2"] = R.pg.evaluate("() => { PrivateFeed.revoked = () => true; const of = window.fetch; window.fetch = (u, i) => /kids-week/.test(String(u && u.url || u)) ? Promise.reject(new TypeError('down')) : of(u, i); return new Promise(res => WardKids.loadJSON((e, d) => res(!!d))); }")
                 R.close(); stage("seam." + surf[0])
-        # T1f · Atlas 08:58 item (5): the feed answers 530 for 10 minutes, then 200; the card stays painted the whole time
+        # T1f · Atlas 08:58 item (5): the feed answers 530 for 10 minutes, then 200 on all 7 surfaces; the card stays painted the whole time
         if want("t1f"):
-            for surf in [s for s in SURF if s[0] in ("hub", "phone", "dad", "k1")]:
+            for surf in SURF:
                 reset_feeds(); S["slot"] = slot_pin(7, 0); o = out["t1f." + surf[0]] = {"each": []}
                 S["rows"] = [(NAMES[0], slot_pin(14, 30)), (NAMES[1], slot_pin(16, 0))]
-                R.open(surf, S["slot"]); o["up"] = R.probe()
+                R.open(surf, S["slot"])
+                if surf[0] == "wall":
+                    R.get(list(CAL))
+                o["up"] = R.probe()
                 mode("530")
                 for i in range(10):
                     R.step(60000, chunk=60000); R.get(); o["each"].append(R.probe())
                 mode("up"); R.trigger(); R.pg.wait_for_timeout(600); o["back"] = R.probe()
                 R.close(); stage("t1f." + surf[0])
+        # T1frz · standing 8+ min (9 min) freeze fixture on all 7 surfaces: hub hangs (6 s abort on every poll), then 200
+        if want("t1frz"):
+            for surf in SURF:
+                reset_feeds(); S["slot"] = slot_pin(7, 0); o = out["t1frz." + surf[0]] = {"each": []}
+                S["rows"] = [(NAMES[0], slot_pin(14, 30)), (NAMES[1], slot_pin(16, 0))]
+                R.open(surf, S["slot"])
+                if surf[0] == "wall":
+                    R.get(list(CAL))
+                o["up"] = R.probe()
+                mode("hang")
+                # fire hung polls without awaiting real-time sleep; virtual-clock 60 s steps trigger the 6 s AbortController timeout
+                for mins in (1, 4, 4):
+                    R.pg.evaluate("() => { for (const n of ['cal-live','kids-week','cal-months']) try { PrivateFeed.get(n); } catch (e) {} }")
+                    R.step(mins * 60000, chunk=60000)
+                    o["each"].append(R.probe())
+                mode("up"); R.trigger(); R.pg.wait_for_timeout(600); o["back"] = R.probe()
+                R.close(); stage("t1frz." + surf[0])
         # HOLD1 E1 (Atlas 09:45 Dec 10) · T7: same CT day, 6 h 1 m past the stamp, the feed answering 530: nothing folds.
         if want("t7"):
             for surf in SURF:
@@ -594,6 +629,15 @@ def main():
                     S["rows"] = E[case]; S["kwq"] = None
                     o = out["t7" + case + "." + surf[0]] = {}
                     R.open(surf, S["slot"]); R.trigger(); R.pg.wait_for_timeout(600); o["p"] = R.probe(); o["shim"] = R.shim()
+                    if case == "e1" and surf[0] == "hub":
+                        # IL-085: older failing request superseded by a newer live yesterday-stamped answer must still return re-cut heldView
+                        S["gate"].clear(); S["feeds"]["cal-live"]["mode"] = "gate530"
+                        R.pg.evaluate("() => { window.__supP = PrivateFeed.get('cal-live'); }")
+                        R.pg.wait_for_timeout(200)
+                        S["feeds"]["cal-live"]["mode"] = "up"
+                        R.pg.evaluate("async () => { await PrivateFeed.get('cal-live'); }")
+                        S["gate"].set()
+                        o["sup"] = R.pg.evaluate("""async () => { const r = await window.__supP; const j = JSON.stringify(r && r.data || {}); const evs = (r && r.data && Array.isArray(r.data.upcomingLeaves)) ? r.data.upcomingLeaves.length : -1; return { status: r && r.status, why: r && r.why, evs, alpha: /Qzhold alpha/.test(j), gamma: /Qzhold gamma/.test(j), omega: /Qzhold omega/.test(j) }; }""")
                     R.close(); stage("t7" + case + "." + surf[0])
         # T7k · kid boards with no refetch at all: across CT midnight the 60 s tick alone drops kids-week (no dated rows)
         if want("t7k"):

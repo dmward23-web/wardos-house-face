@@ -374,8 +374,11 @@
           /* HOLD1 · a slow request that fails AFTER a newer one already answered live (a hung fetch hitting its 6 s abort) is
              old news: it never turns a live feed back to held. 401/403/any 4xx still revokes (fail closed). */
           var m0 = memLast[name];
-          if (CAL_FEEDS[name] && (!code || code >= 500) && (okN[name] || 0) > q && m0 && m0.data && state.feeds[name] && state.feeds[name].status === "live")
-            return { data: m0.data, status: "live", at: m0.at, why: "superseded" };
+          if (CAL_FEEDS[name] && (!code || code >= 500) && (okN[name] || 0) > q && m0 && m0.data && state.feeds[name] && state.feeds[name].status === "live") {
+            var sv = heldView(name, m0, Date.now());
+            if (!sv) { dropFeed(name, "aged"); return { data: null, status: "offline", at: 0, why: "aged" }; }
+            return { data: sv.data, status: "live", at: m0.at, why: "superseded" };
+          }
           armFeedRetry(name, e);
           if (!CAL_FEEDS[name]) return fromCache(why);
           if (!code || code >= 500) return hold(why);   /* network error, 6 s timeout, 5xx, 530 */

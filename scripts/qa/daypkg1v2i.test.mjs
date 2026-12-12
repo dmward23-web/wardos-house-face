@@ -163,7 +163,7 @@ test("DAYPKG1 v2i guard (b): order in source: carry copy (blind move) before the
    unreachable hub (never 401/403, unpaired or forced offline) returns it as stale with held:true, nothing else.
    Re-pinned in HOLD1 v8 E2 (Atlas law 8ac1030a, Q3(a), Dec 10-12 2026): per-feed hold/revoke/midnight heldView re-cut for held and live payloads, shared as-of cue, label-container guard (M47), nothing else. */
 test("DAYPKG1 v2i main port: private-feed.js is 510a193b's bytes plus PFCHIP1, HUBPAIR1e and HUBPAIR1f, untouched otherwise", () => {
-  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "9d4629a1fffdd6e2");
+  assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "private-feed.js"))).digest("hex").slice(0, 16), "bd70cd3dd6737420");
 });
 
 function feedBox(fetchImpl) {

@@ -75,6 +75,8 @@ function dadGeo(p, m, wall) {
     }
   } else if (d.footVis) {
     assert.ok(d.foot.r <= p.cueR.l + 0.5, m + " portrait: foot column 1, cue column 2");
+  } else if (!d.pairVis && d.musicB > 0) {
+    assert.ok(p.cueR.t >= d.musicB - 1, m + " portrait: cue stays in cue row below music when pair and foot are hidden");
   }
 }
 
@@ -158,6 +160,12 @@ test("T1e · Dad on the wall and in portrait: foot hidden and full, label flip r
     noCue(o.fresh, vk + " fresh");
     if (vk === "wall") assert.ok(o.fresh.dad.foot.w > o.old.dad.foot.w + 40, "foot takes the full row back");
   }
+  const ph = pick("t1e.phone.none");
+  noCue(ph.up, "phone.none up");
+  assert.equal(ph.held.dad.pairVis, false, "phone.none pair hidden");
+  assert.equal(ph.held.dad.footVis, false, "phone.none foot hidden");
+  assert.ok(ph.held.dad.musicB > 0, "phone.none music visible");
+  assert.ok(ph.held.cueR && ph.held.cueR.t >= ph.held.dad.musicB - 1, "phone.none cue stays in cue row below music (kills M17)");
 });
 
 test("T3 · cold boot with the hub down fails closed on all 7, and an unpaired device shows nothing", opt, (t) => {
@@ -183,13 +191,37 @@ test("T3b seams · Dad and kids-data never store an answer that lands while the 
   assert.equal(k.viewCleared, true, "kids-data privatefeed:view listener clears and reboots");
 });
 
-test("T1f · 530 for 10 minutes then 200: the card stays painted every minute, cue while down, gone after", opt, (t) => {
+test("T1f · 530 for 10 minutes then 200 across all 7 surfaces: the card stays painted every minute, cue while down, gone after", opt, (t) => {
   if (!need(t, ["t1f"])) return;
-  for (const s of ["hub", "phone", "dad", "k1"]) {
-    const o = pick("t1f." + s); assert.ok(ROWS(s, o.up) > 0, s + " rows at boot"); noCue(o.up, s + " up");
+  for (const s of surfaces()) {
+    const o = pick("t1f." + s);
+    if (ANCHORED(s)) assert.ok(ROWS(s, o.up) > 0, s + " rows at boot");
+    noCue(o.up, s + " up");
     assert.equal(o.each.length, 10, s + " ten minutes probed");
-    o.each.forEach((p, i) => { const m = s + " min " + (i + 1); assert.equal(ROWS(s, p), ROWS(s, o.up), m + " rows"); assert.equal(p.qz, o.up.qz, m + " Qzhold text"); assert.equal(p.folded, false, m + " folded"); cueOk(p, m); clean(p, m); });
+    o.each.forEach((p, i) => {
+      const m = s + " min " + (i + 1);
+      assert.equal(ROWS(s, p), ROWS(s, o.up), m + " rows"); assert.equal(p.qz, o.up.qz, m + " Qzhold text"); assert.equal(p.folded, false, m + " folded"); clean(p, m);
+      if (ANCHORED(s)) cueOk(p, m); else { assert.equal(p.cues, 0, m + " wall no cue"); assert.equal(p.fs["cal-live"], "held", m + " wall cal-live held"); }
+    });
     assert.equal(ROWS(s, o.back), ROWS(s, o.up), s + " back rows"); noCue(o.back, s + " back");
+    assert.equal(o.back.fs["cal-live"], "live", s + " back cal-live live");
+  }
+});
+
+test("T1frz · 9-minute hub freeze (hung polls hitting 6 s abort) then 200 across all 7 surfaces: rows stay painted with cue, recover on 200", opt, (t) => {
+  if (!need(t, ["t1frz"])) return;
+  for (const s of surfaces()) {
+    const o = pick("t1frz." + s);
+    if (ANCHORED(s)) assert.ok(ROWS(s, o.up) > 0, s + " rows at boot");
+    noCue(o.up, s + " up");
+    assert.equal(o.each.length, 3, s + " freeze probes (1m, 5m, 9m)");
+    o.each.forEach((p, i) => {
+      const m = s + " frz#" + (i + 1);
+      assert.equal(ROWS(s, p), ROWS(s, o.up), m + " rows"); assert.equal(p.qz, o.up.qz, m + " Qzhold text"); assert.equal(p.folded, false, m + " folded"); clean(p, m);
+      if (ANCHORED(s)) cueOk(p, m); else { assert.equal(p.cues, 0, m + " wall no cue"); assert.equal(p.fs["cal-live"], "held", m + " wall cal-live held"); }
+    });
+    assert.equal(ROWS(s, o.back), ROWS(s, o.up), s + " back rows"); noCue(o.back, s + " back");
+    assert.equal(o.back.fs["cal-live"], "live", s + " back cal-live live");
   }
 });
 
@@ -282,6 +314,7 @@ test("T7e · a LIVE answer stamped yesterday at 12:05 AM: only today's rows pain
     assert.equal(p.droppedAttr, false, m + " data-pf-dropped"); clean(p, m); noCue(p, m);
     if (s === "dad") { assert.equal(p.gammaB, true, m + " today's row"); assert.equal(p.alphaB, false, m + " yesterday's row"); assert.equal(p.omegaB, false, m + " later day"); }
     else { assert.equal(p.gamma, true, m + " today's row"); assert.equal(p.alphaB, false, m + " yesterday's row"); assert.equal(p.omegaB, false, m + " later day"); }
+    if (s === "hub") { const sp = a.sup; assert.equal(sp.status, "live", m + " sup status"); assert.equal(sp.why, "superseded", m + " sup why"); assert.equal(sp.evs, 1, m + " sup re-cut row count"); assert.equal(sp.gamma, true, m + " sup today row"); assert.equal(sp.alpha, false, m + " sup yesterday row stripped"); assert.equal(sp.omega, false, m + " sup later day stripped"); }
     const b = pick("t7e2." + s), q = b.p, n = "t7e2 " + s;
     assert.equal(b.shim.dropCal, true, n + " cal-live dropped"); assert.equal(q.droppedAttr, true, n + " honest fold flagged (data-pf-dropped)"); assert.ok(b.shim.cal === false || b.shim.calN === 0, n + " nothing handed out on a fresh fetch: " + b.shim.calN); assert.equal(q.qz, 0, n + " no Qzhold rows"); noCue(q, n); clean(q, n);
   }
