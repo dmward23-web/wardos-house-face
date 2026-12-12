@@ -79,6 +79,7 @@ const STALE = [
   ["kid-world.css", "DAYPKG1"],
   ["kid-world.css", "SUNHOME1"],
   ["kid-world.css", "SUNHOME2"],
+  ["kid-world.css", "SUNHOME4"], /* HOLD1: kid-world.css shows the as-of cue under kw-on */
   ["kid-world.js", "SUNHOME1"],
   ["kid-world.js", "SUNHOME2"],
   ["kid-world.css", "SUNHOME3"],
@@ -102,7 +103,9 @@ const STALE = [
   /* HOLD1 (IL-043) · the hub-outage hold changed all three; every page moves off the token it carried on 3dd21690 */
   ["private-feed.js", "PFCHIP1"], ["house-board-strip.js", "HOTFIX1"], ["wardos-deck.js", "HOTFIX1"],
   /* HOLD1 v8 B6/B7 · dad-seat.js and kids-data.js gained the drop guards, so they move off their HOTFIX1 tokens too */
-  ["dad-seat.js", "HOTFIX1"], ["kids-data.js", "HOTFIX1"]
+  ["dad-seat.js", "HOTFIX1"], ["kids-data.js", "HOTFIX1"],
+  /* HOLD1 E1/E2 · hub-tiles-bind and today-bind gained midnight view listeners */
+  ["house-hub-tiles-bind.js", "SUNHOME1"], ["house-today-bind.js", "P1FIX"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
@@ -124,7 +127,7 @@ test("H1-CB · no served page loads a halloween1-changed asset with its pre-rang
   assert.deepEqual(hits, []);
 });
 /* HUBPAIR1 · a script changed again after halloween1 carries the newer token */
-const NEWER = { "house-board-strip.js": "HOTFIX1" /* HOTFIX1, was TILECUE1, was WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
+const NEWER = { "house-board-strip.js": "HOLD1" /* HOLD1 (IL-043/E1/E2), was HOTFIX1, was TILECUE1, was WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
 test("H1-CB · the six named scripts are re-tokened on the pages that load them", () => {
   const want = { "house-board-strip.js": "sheet-index.html", "house-lights.js": "sheet-lights.html", "house-ori-calm.js": "sheet-index.html",
     "house-spotify.js": "sheet-spotify.html", "house-trips-bind.js": "sheet-us.html", "school-names.js": "kid-hayes.html" };

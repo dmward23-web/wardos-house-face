@@ -112,4 +112,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
   else load();
   setInterval(load, 10 * 60 * 1000);
+  /* HOLD1 E1.2 · a held kids-week re-cut to today at CT midnight repaints now, not on the next 10 min load */
+  window.addEventListener("privatefeed:view", function (ev) { if (ev && ev.detail && ev.detail.feed === "kids-week") load(); });
 })();

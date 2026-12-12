@@ -412,9 +412,9 @@
     if (cal.status !== "live") {
       return { ok: false, reason: "cal-live status " + (cal.status || "unknown") };
     }
-    if (ageMs(cal) >= CAL_FRESH_MS) {
-      return { ok: false, reason: "cal-live aged out · >6h" };
-    }
+    /* HOLD1 E2 (Atlas ruling on Alfred E1 D5, Dec 10) · no age fold at all: a LIVE payload over 6 h old keeps painting with
+       the "As of" cue (private-feed.js), exactly like a held copy. The only fold is a different CT day (below; for held
+       copies private-feed.js heldView re-cuts to today first). CAL_FRESH_MS stays exported for readers, it gates nothing. */
     if (cal.asOfIso && clock && cal.asOfIso !== clock.iso) {
       return {
         ok: false,
@@ -1610,6 +1610,18 @@
     if (!global.HouseClock) return;
     var clock = HouseClock.now();
     applyStrip(staleStrip(clock, "calendar offline"), clock);
+  });
+
+  /* HOLD1 E1 · at CT midnight a held cal-live copy narrows to today's rows: repaint now, not on the next 60 s tick */
+  if (typeof global.addEventListener === "function") global.addEventListener("privatefeed:view", function (ev) {
+    var dt = (ev && ev.detail) || {};
+    if (dt.feed !== "cal-live" || !global.HouseClock) return;
+    loadCal(function (err, cal) {
+      var clock = HouseClock.now();
+      var gate = calIsFresh(cal, clock);
+      if (!err && gate.ok) applyStrip(pickStripFromCal(cal, clock), clock);
+      else applyStrip(staleStrip(clock, "calendar offline"), clock);
+    });
   });
 
   /* SCHEDDAY2 · Dad page (sheet-dan): Day layout for Today + This week */

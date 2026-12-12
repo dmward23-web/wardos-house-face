@@ -246,4 +246,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load);
   else load();
   setInterval(load, 5 * 60 * 1000);
+  /* HOLD1 E1.2 · a held feed re-cut to today at CT midnight repaints now, not on the next 5 min load */
+  window.addEventListener("privatefeed:view", function (ev) { var f = ev && ev.detail && ev.detail.feed; if (f === "kids-week" || f === "cal-live") load(); });
 })();

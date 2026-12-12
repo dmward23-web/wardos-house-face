@@ -608,6 +608,16 @@
       if (global.WardKids) global.WardKids._data = null;
       try { [].forEach.call(document.querySelectorAll(PF_MOUNTS), function (m) { if (m.innerHTML) m.innerHTML = ""; }); } catch (eM) { /* */ }
     });
+    /* HOLD1 E1.2 · at CT midnight a held kids-week is re-cut to today (private-feed.js heldView): yesterday's pre-rendered
+       rows leave the mounts now, and the board repaints from the re-cut copy (no reload) */
+    if (typeof global.addEventListener === "function") global.addEventListener("privatefeed:view", function (ev) {
+      var dt = (ev && ev.detail) || {};
+      if (dt.feed !== "kids-week" || bootKid == null) return;
+      EMBEDDED = null;
+      if (global.WardKids) global.WardKids._data = null;
+      try { [].forEach.call(document.querySelectorAll(PF_MOUNTS), function (m) { if (m.innerHTML) m.innerHTML = ""; }); } catch (eM) { /* */ }
+      boot(bootKid);
+    });
   } catch (eL) { /* */ }
 
   /* NODATA3 · no em dashes or arrows on the face: " — " reads " · ", "MOVED →" reads "moved to", "3:30p→CLE" reads "3:30p to CLE" */
@@ -3052,7 +3062,9 @@
     }
   } catch (eG) { /* */ }
 
+  var bootKid = null;   /* HOLD1 E1.2 · the board this page booted, for a re-cut held view at CT midnight */
   function boot(kidId) {
+    bootKid = kidId;
     loadJSON(function (err, data) {
       if (err || !data) {
         /* MERCNODATA1 · no public kids week anymore: quiet when this screen has no key, info otherwise */

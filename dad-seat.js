@@ -263,7 +263,11 @@
      the 16 px wall floor (Atlas 11:34 AM Dec 8); a card that still does not fit says so (data-bug="overflow", or
      "long-word" when one word is wider than its line) instead of hiding rows. Phones and the 1080 fit pass keep their own type. */
   function fitWeek(root) {
-    var wall = window.matchMedia && window.matchMedia("(min-width: 1400px) and (orientation: landscape)").matches;
+    /* HOLD1 T1e · below 1920 the stage scales the 1920x1080 wall (wardos-stage.js C2, data-wallmedia) and its wall-only rules
+       apply, so the fit pass runs there too; judged on the real viewport alone it skipped, and the nowrap leave-by line ran
+       past the seat with nothing to step it down or wrap it */
+    var wall = (window.matchMedia && window.matchMedia("(min-width: 1400px) and (orientation: landscape)").matches) ||
+      document.documentElement.getAttribute("data-wallmedia") === "1";
     if (!wall || document.documentElement.id === "dadfit1080") return;
     /* HOTFIX1 r4 (Alfred r3 #1/#2, Ruling A) · steps, in order, until the card fits: at each size from 24 down to 16 px, time
        beside title, then time over a full-width title; then two columns, then two columns stacked, 24 down to 16 px. A step fits when no row runs past the card, no title word is
@@ -393,9 +397,12 @@
   window.addEventListener("privatefeed:drop", function (ev) {
     var dt = (ev && ev.detail) || {};
     if (dt.why !== "revoked" && dt.feed !== "cal-live" && dt.feed !== "kids-week") return;
+    /* HOLD1 E1 · kids-week alone dropping (held across midnight, no dated rows) keeps today's held cal-live rows */
+    if (dt.why !== "revoked" && dt.feed === "kids-week" && _cal && !pfGone("cal-live")) { _kw = null; paint(); return; }
     _cal = null; _kw = null;
     blankSeat();
   });
+  window.addEventListener("privatefeed:view", function (ev) { var dt = (ev && ev.detail) || {}; if (dt.feed === "cal-live" || dt.feed === "kids-week") { _cal = null; _kw = null; load(); } });
   /* HOLD1 B4 · the as-of cue takes the right end of the wall foot row; the foot steps its type again in what is left */
   window.addEventListener("privatefeed:asof", function () { var r = document.querySelector("[data-dad-seat]"); if (r) fitWeek(r); });
   function load() {

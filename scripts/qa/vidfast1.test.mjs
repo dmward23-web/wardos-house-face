@@ -20,7 +20,7 @@ test("the hub loads wardos-video.js once, in head, after the deck (r2c: one scen
   /* r2c (Alfred WALLDECK1 r2b F4, Atlas path ruling): VIDFAST1 merged into WALLDECK1. The deck mounts #wd1-bg first (its
      DOMContentLoaded listener is registered first), so wardos-video.js, which bails on an existing #wd1-bg, never mounts a
      second loop. The browser gate (walldeck1_gate.py G13) proves exactly one #wd1-bg on the page. */
-  assert.equal((html.match(/src="wardos-deck\.js\?v=HOTFIX1"/g) || []).length, 1, "one deck script tag"); /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): wardos-deck.js re-tokened HOTFIX1 (no mark pin) */
+  assert.equal((html.match(/src="wardos-deck\.js\?v=HOLD1"/g) || []).length, 1, "one deck script tag"); /* HOLD1 · token-only expectation refresh (IL-043): wardos-deck.js re-tokened HOLD1 */
   assert.ok(html.indexOf('src="wardos-deck.js?v=HOLD1"') < html.indexOf('src="wardos-video.js?v=VIDFAST1"'), "deck before video"); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   for (const f of ["wardos-deck.js", "wardos-video.js"]) assert.ok(/getElementById\("wd1-bg"\)\) return;/.test(read(f)), f + " bails on an existing scene");
 });
