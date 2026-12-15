@@ -32,9 +32,9 @@ test("r53b2 one offline message, a labeled music card, the day hero plate, and b
   const overlay = read("month-theme/month-overlay.js");
   const proof = read("scripts/qa/acer_r53_board.py");
   const version = read("version.json");
-  assert.match(version, /"token":"hold1"/); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9 standing rule: every package bumps version.json) */
+  assert.match(version, /^\{"token":"[A-Za-z0-9_.-]+"\}\s*$/); /* VERBUMP1 · no hand-edited token: the release step (scripts/release-stamp.mjs) owns it and verbump1.test.mjs checks it moved */
   /* HOTFIX1 (b) NO-LOGO token refresh (Atlas 5:55 PM Dec 8 2026): the build meta is named house-build */
-  assert.match(html, /<meta name="house-build" content="hold1"\s*\/?>/);
+  assert.ok(html.includes('<meta name="house-build" content="' + JSON.parse(version).token + '"'), "wall meta = version.json token");
   assert.match(html, /id="hub-offline-line"[^>]*>\s*<span data-offline-text>/);
   assert.match(css, /html\[data-pair-banner="1"\] body #hub-offline-line \{ display: none !important; \}/);
   assert.match(css, /#hub-offline-line \{[\s\S]*background: #101820 !important;/);

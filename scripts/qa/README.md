@@ -35,3 +35,13 @@ node scripts/qa/gate1-placeholder-lint.mjs --file scripts/qa/fixtures/sheet-groc
 ## PARK
 - Job C dead-end / asset / fake pack-strip — optional tonight; not in workflow.
 - Glance LIVE tips (HUBGLANCE1 / TODAYGLANCE1 / DADGLANCE1) — skipped.
+
+## Release step (VERBUMP1 + FRESH1)
+Every ship ends with ONE command on the final tree (after the last asset edit):
+```bash
+node scripts/release-stamp.mjs ship <FRESH-TOKEN> [--retoken a.js,b.css]   # bumps version.json + every house-build meta + the ?v= of every asset whose bytes changed
+node scripts/release-stamp.mjs verify                                       # what scripts/qa/verbump1.test.mjs checks
+```
+- Needs a token never used before (scripts/release-manifest.json keeps the list); a reused or current token is refused and nothing is written.
+- An asset edited after the ship record, a stamp that did not change, a changed asset still on an old ?v=, or a version.json / meta that is not the shipped token fails verbump1.test.mjs. Any later edit means run the release step again with a new token.
+- house-fresh.js reloads a wall onto a new build only when the page meta differs from version.json or a page carries a ?v= the running copy lacks; this is what makes both move on every ship.

@@ -104,6 +104,8 @@ const STALE = [
   ["private-feed.js", "PFCHIP1"], ["house-board-strip.js", "HOTFIX1"], ["wardos-deck.js", "HOTFIX1"],
   /* HOLD1 v8 B6/B7 · dad-seat.js and kids-data.js gained the drop guards, so they move off their HOTFIX1 tokens too */
   ["dad-seat.js", "HOTFIX1"], ["kids-data.js", "HOTFIX1"],
+  /* VERBUMP1 (IL-021 / IL-044) · livewx-core.js carried the github.io /wx skip under the HOTFIX1 token that r3-r7 reused, so a board holding an older copy never took it; it moves to the VERBUMP1 token */
+  ["livewx-core.js", "HOTFIX1"],
   /* HOLD1 E1/E2 · hub-tiles-bind and today-bind gained midnight view listeners */
   ["house-hub-tiles-bind.js", "SUNHOME1"], ["house-today-bind.js", "P1FIX"]
 ];
