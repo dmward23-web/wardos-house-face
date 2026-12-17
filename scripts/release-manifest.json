@@ -30,6 +30,7 @@
   "HOLD1",
   "HOTFIX1",
   "HUBCLK1",
+  "HUBFW1",
   "HUBGLANCE1",
   "HUBNEXT2",
   "HUBPAIR1",
@@ -82,8 +83,10 @@
   "hold1"
  ],
  "prev": {
-  "token": "hold1",
-  "retoken": [],
+  "token": "VERBUMP1",
+  "retoken": [
+   "livewx-core.js"
+  ],
   "assets": {
    "ains-jar-state.js": {
     "sha": "b060b825",
@@ -463,7 +466,7 @@
    "livewx-core.js": {
     "sha": "9c44843c",
     "tags": [
-     "HOTFIX1"
+     "VERBUMP1"
     ]
    },
    "livinghouse/amb-fog-soft.css": {
@@ -885,10 +888,8 @@
   }
  },
  "cur": {
-  "token": "VERBUMP1",
-  "retoken": [
-   "livewx-core.js"
-  ],
+  "token": "HUBFW1",
+  "retoken": [],
   "assets": {
    "ains-jar-state.js": {
     "sha": "b060b825",
@@ -1170,9 +1171,9 @@
     ]
    },
    "house-tapsync.js": {
-    "sha": "3b846b38",
+    "sha": "7367817e",
     "tags": [
-     "P1FIX"
+     "HUBFW1"
     ]
    },
    "house-today-bind.js": {

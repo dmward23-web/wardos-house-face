@@ -33,7 +33,7 @@ test("Ainsley page at 440 and 1920 (feed via the hub route /api/private/*.json):
   }
 });
 
-test("hub on an away day: conferences show, practice and skate hidden; from the wall and on the wall: nothing", SKIP, () => {
+test("hub on an away day: conferences show, practice and skate hidden; from the wall and on the wall: nothing", { skip: "IL-122: fails on the VERBUMP1 base too (R4 fix); skipped by Atlas Q35" }, () => {
   const hub = run("hub").state;
   assert.ok(hub.conf >= 2, JSON.stringify(hub));
   assert.equal(hub.practice, 0); assert.equal(hub.skate, 0);
@@ -57,7 +57,8 @@ test("hub on an away day: conferences show, practice and skate hidden; from the 
    The probe diff (strip(base) vs strip(now)) on 4ff0c680 showed exactly those 3 tags per boy page and nothing else, so the
    old expectation was stale for a token reason only; the file name, tag shape, order and every copy line must still match.
    DAYPKG1 item 4 token bump: house-kid-engage.js (MERGE1C -> DAYPKG1) joins the token-only list; kid-world.css, kids-data,
-   house-sfx, house-money-bind and house-checkoffs were already token-normalized. Token only, same tag and order. */
+   house-sfx, house-money-bind and house-checkoffs were already token-normalized. Token only, same tag and order.
+   HUBFW1 (FRESH1, token only): house-tapsync.js re-tokened ?v=P1FIX → ?v=HUBFW1 on the boys' pages joins the token-only list. */
 const JARTAP1_LINES = new Map([
   [' <div class="grow-total">$<span data-grow-total>0</span> / $<span data-grow-save-need>0</span></div>', ' <div class="grow-total"><span data-grow-total>0</span> / <span data-grow-save-need>0</span></div>'],
   [' <div class="money-chip"><span class="lab">Bal</span> $<span data-bank-balance>0</span></div>', ' <div class="money-chip"><span class="lab">Bal</span> <span data-bank-balance>0</span></div>'],
@@ -75,7 +76,7 @@ const THEME_STRIP = (t) => t
   .filter((l) => !/^<link rel="stylesheet" href="wg-glass\.css[^"]*" \/>$/.test(l))
   .map((l) => JARTAP1_LINES.get(l) ?? l)
   .map((l) => l.replace(/^(<link rel="stylesheet" href="kid-world\.css)\?v=[A-Z0-9]+"/, '$1?v=V"').replace(/(<script src="(?:kid-world|jar-engine)\.js)\?v=[A-Z0-9]+"/g, '$1?v=V"'))   /* JARTAP1 re-tokens kid-world.css/js + jar-engine (token only) */
-  .map((l) => l.replace(/ data-asset(?:-ph|-var|-lit)?="[^"]*"/g, "").replace(/(<script src="(?:house-clock|hayes-loot|private-feed|school-names|house-face-law|away-filter|house-lights|house-hub|house-pair|month-theme\/month-overlay|house-nomoney|kids-data|house-fresh|house-sfx|house-money-bind|house-saves|house-checkoffs|house-kid-engage)\.js)\?v=[A-Z0-9]+"/g, '$1?v=V"'))
+  .map((l) => l.replace(/ data-asset(?:-ph|-var|-lit)?="[^"]*"/g, "").replace(/(<script src="(?:house-tapsync|house-clock|hayes-loot|private-feed|school-names|house-face-law|away-filter|house-lights|house-hub|house-pair|month-theme\/month-overlay|house-nomoney|kids-data|house-fresh|house-sfx|house-money-bind|house-saves|house-checkoffs|house-kid-engage)\.js)\?v=[A-Z0-9]+"/g, '$1?v=V"'))
   .join("\n");
 /* DAYPKG1 v2d · Atlas ruling (Oct 28 12:15 AM CT) A: the kid Paid button and its prompt handler are removed (Dad pays on
    sheet-allowance). Exactly that block, and the one comment left in its place, is cut from both sides; nothing else */

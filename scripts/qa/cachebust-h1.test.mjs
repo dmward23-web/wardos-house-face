@@ -107,7 +107,9 @@ const STALE = [
   /* VERBUMP1 (IL-021 / IL-044) · livewx-core.js carried the github.io /wx skip under the HOTFIX1 token that r3-r7 reused, so a board holding an older copy never took it; it moves to the VERBUMP1 token */
   ["livewx-core.js", "HOTFIX1"],
   /* HOLD1 E1/E2 · hub-tiles-bind and today-bind gained midnight view listeners */
-  ["house-hub-tiles-bind.js", "SUNHOME1"], ["house-today-bind.js", "P1FIX"]
+  ["house-hub-tiles-bind.js", "SUNHOME1"], ["house-today-bind.js", "P1FIX"],
+  /* HUBFW1 · house-tapsync.js keeps refused fw ids (backoff, 24 h end, validate before queue) */
+  ["house-tapsync.js", "P1FIX"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

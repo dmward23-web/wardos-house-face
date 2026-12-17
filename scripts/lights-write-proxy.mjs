@@ -118,6 +118,69 @@ function readBody(req) {
 const TAPS_FILE = path.join(os.homedir(), ".config", "wardos", "kid-taps.json");
 const TAP_KEY_RE = /^house-checkoffs:(hayes|harris|ainsley):(week:)?\d{4}-\d{2}-\d{2}$/;
 const TAP_ID_RE = /^(hay|har|ain)-[a-z0-9-]{2,24}$/;
+/* HUBID1 · kid record ids (KIDCHORE1 r2 / KIDCASH1a). One strict anchored regex per form, no flags.
+   D8 = 20yy mm dd. fw (first-write-wins): HUBFW1 sets it on kcfz, kcpay and kcfzx only; every other row stays false.
+   Any id format change (incl. a chore-adding level-up: 13-hex mask) bumps this table through the gate first. */
+const D8 = "20\\d\\d(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])";
+export const KID_RECORD_FORMS = Object.freeze([
+  Object.freeze({ name: "check", re: /^kc-(hay|har|ain)-(am|pm|wk)[1-9]$/, fw: false }),
+  Object.freeze({ name: "lock", re: /^kc-lock$/, fw: false }),
+  Object.freeze({ name: "kcfz", re: /^kcfz-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\d{0,2})-(0|[1-9]\d{0,2})$/, fw: true }),
+  Object.freeze({ name: "kcpay", re: new RegExp("^kcpay-" + D8 + "-(0|[1-9]\\d{0,5})-(0|[1-9]\\d{0,5})-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\\d{0,2})-(0|[1-9]\\d{0,2})$"), fw: true }),
+  Object.freeze({ name: "kcfzx", re: new RegExp("^kcfzx-" + D8 + "$"), fw: true }),
+  Object.freeze({ name: "kcwr-px", re: /^kcwr-([1-9]\d{0,5})-\d-[1-9]\d{9}-[px]$/, fw: false }),
+  Object.freeze({ name: "kcwr-ad", re: /^kcwr-([1-9]\d{0,5})-\d-[1-9]\d{9}-[ad]-[1-9]\d{9}-[0-9a-f]{4}$/, fw: false }),
+]);
+export function tapIdOk(id) {
+  return typeof id === "string" && (TAP_ID_RE.test(id) || KID_RECORD_FORMS.some((f) => f.re.test(id)));
+}
+/* HUBFW1 · first write wins for fw ids (kcfz, kcpay, kcfzx); a bad first stamp is refused, never stored (law 10:03 (2)).
+   fwRefuse: non-finite, <= 0, or more than 5 min past the hub clock. No 0<t<1e12 refusal (law 05:52 (2)). */
+export function fwRefuse(t, now) {
+  return !Number.isFinite(t) || t <= 0 || t - now > 300000;
+}
+const FW_IDH_CAP = 1000;
+const fwIdh = new Set(); /* per process: one KC-HALT line per idh, capped (X5) */
+let fwSuppressed = false;
+function fwForm(id) {
+  const f = KID_RECORD_FORMS.find((r) => r.re.test(id));
+  return f && f.fw ? f : null;
+}
+function fwHalt(form, key, id, t, now, log) {
+  const idh = crypto.createHash("sha256").update(id).digest("hex").slice(0, 8);
+  if (fwIdh.has(idh)) return;
+  if (fwIdh.size >= FW_IDH_CAP) {
+    if (!fwSuppressed) { fwSuppressed = true; log("KC-HALT-SUPPRESSED n=" + FW_IDH_CAP); }
+    return;
+  }
+  fwIdh.add(idh);
+  const d = /(\d{4}-\d{2}-\d{2})$/.exec(key);
+  const dt = Number.isFinite(t) ? Math.round(t - now) : (t > 0 ? Number.MAX_SAFE_INTEGER : -Number.MAX_SAFE_INTEGER);
+  log("KC-HALT " + form + " " + (d ? d[1] : "0000-00-00") + " dt=" + dt + " idh=" + idh);
+}
+/* TAPSYNC1 + HUBFW1 · one POST batch: base stamp math and rules for every non-fw id; fw ids land once (first listed wins). */
+export function applyTapChanges(taps, changes, now, log = (l) => process.stderr.write(l + "\n")) {
+  const list = Array.isArray(changes) ? changes.slice(0, 2000) : [];
+  let applied = 0;
+  for (const c of list) {
+    if (!c || !TAP_KEY_RE.test(String(c.key)) || !tapIdOk(String(c.id)) || typeof c.v !== "boolean") continue;
+    /* TAPSTICK1 · stamp with the hub clock: device sends how long ago it tapped */
+    const age = Number(c.age);
+    const t = Number.isFinite(age) && age >= 0 && age < 864e5 ? now - age : (Number(c.t) || 0);
+    const k = (taps[c.key] = taps[c.key] || {});
+    const cur = k[c.id];
+    const fw = fwForm(String(c.id));
+    if (fw) {
+      if (cur) continue; /* first write stands: no write, no count, no log */
+      if (fwRefuse(t, now)) { fwHalt(fw.name, String(c.key), String(c.id), t, now, log); continue; }
+      k[c.id] = { v: c.v, t }; applied++;
+      continue;
+    }
+    if (!cur || t > cur.t) { k[c.id] = { v: c.v, t }; applied++; }
+    else if (t === cur.t && c.v && !cur.v) { k[c.id] = { v: true, t }; applied++; }
+  }
+  return applied;
+}
 function loadTaps() {
   try { return JSON.parse(fs.readFileSync(TAPS_FILE, "utf8")) || {}; } catch { return {}; }
 }
@@ -541,24 +604,15 @@ async function main() {
 
       /* TAPSYNC1 · kids chore taps shared across every device (same key + tunnel) */
       if (pathname === "/api/taps" && (req.method === "GET" || req.method === "POST")) {
-        const taps = loadTaps();
         if (req.method === "POST") {
+          /* HUBFW1 · serialize (law 9:09): body first, then load → apply → save in one tick (no await in between) */
           const body = await readBody(req);
-          const changes = Array.isArray(body.changes) ? body.changes.slice(0, 2000) : [];
-          let applied = 0;
-          for (const c of changes) {
-            if (!c || !TAP_KEY_RE.test(String(c.key)) || !TAP_ID_RE.test(String(c.id)) || typeof c.v !== "boolean") continue;
-            /* TAPSTICK1 · stamp with the hub clock: device sends how long ago it tapped */
-            const age = Number(c.age);
-            const t = Number.isFinite(age) && age >= 0 && age < 864e5 ? Date.now() - age : (Number(c.t) || 0);
-            const k = (taps[c.key] = taps[c.key] || {});
-            const cur = k[c.id];
-            if (!cur || t > cur.t) { k[c.id] = { v: c.v, t }; applied++; }
-            else if (t === cur.t && c.v && !cur.v) { k[c.id] = { v: true, t }; applied++; }
-          }
+          const taps = loadTaps();
+          const applied = applyTapChanges(taps, body.changes, Date.now());
           if (applied) saveTaps(taps);
           return json(res, 200, { ok: true, applied, taps, now: Date.now(), ts: new Date().toISOString() });
         }
+        const taps = loadTaps();
         return json(res, 200, { ok: true, taps, now: Date.now(), ts: new Date().toISOString() });
       }
 
