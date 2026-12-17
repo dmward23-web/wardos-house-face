@@ -8,6 +8,7 @@
 import test, { after, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { spawn, spawnSync } from "node:child_process";
@@ -50,7 +51,9 @@ test("away filter: no month data means nothing is away (missing feed is the norm
 
 const browser = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";
 const SKIP = { skip: !browser && "QA_NO_BROWSER=1 or python playwright missing" };
-const SOCK = "/tmp/wardos-ldjar-" + process.pid + ".sock";
+/* NAVFLASH1 r4: under os.tmpdir() (the guard namespace keeps /tmp read-only; TMPDIR is the run dir), short so the unix socket path stays under 108 bytes */
+const SOCK = path.join(os.tmpdir(), "ldj-" + process.pid + ".sock");
+if (Buffer.byteLength(SOCK) > 100) throw new Error("ldjar socket path too long for a unix socket: " + SOCK);
 const LDJAR = path.join(ROOT, "scripts/qa/ldjar_viewport.py");
 const daemon = spawn("python3", [LDJAR, "--serve", SOCK], { stdio: "ignore", detached: true });
 daemon.unref();

@@ -1,5 +1,5 @@
 """Kid boards at 1920x1080 DPR 1. Home at 48,48, nothing past y1080, saves and schedule visible, chore text legible."""
-import json, os, threading
+import json, os, tempfile, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import sys
@@ -8,7 +8,8 @@ from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(os.environ.get("WARDOS_ROOT") or Path(__file__).resolve().parents[2])
-OUT = Path(os.environ.get("WARDOS_OUT") or "/tmp/r53-kids")
+# NAVFLASH1 r4: the guard namespace keeps /tmp read-only and gives each run its own TMPDIR, so the screenshots go under TMPDIR (WARDOS_OUT still overrides)
+OUT = Path(os.environ.get("WARDOS_OUT") or os.path.join(os.environ.get("TMPDIR") or tempfile.gettempdir(), "r53-kids"))
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = ["kid-ainsley.html", "kid-hayes.html", "kid-harris.html"]
 
@@ -100,6 +101,8 @@ with sync_playwright() as p:
         ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         page = ctx.new_page()
         page.goto(base + name + "?now=2026-11-10T12:30:00-06:00&freeze=1", wait_until="domcontentloaded", timeout=20000)
+        # NAVFLASH1 r3 F4: wait out the plain glass (html[data-nf-wait]; no feed here, so the 2.5 s floor releases it), then settle
+        page.wait_for_function("() => !document.documentElement.hasAttribute('data-nf-wait')", timeout=8000)
         page.wait_for_timeout(1500)
         shot = OUT / (name.replace(".html", "") + ".png")
         page.screenshot(path=str(shot), full_page=False)

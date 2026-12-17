@@ -2,6 +2,46 @@
 <html lang="en" class="kw-root">
 <head>
 <meta charset="UTF-8" />
+<style id="nf-style">html[data-nf-wait] body > *:not(#nf-veil){visibility:hidden !important}#nf-veil{position:fixed;inset:0;z-index:2147483647;background:#062018 !important;pointer-events:none;opacity:1;transition:opacity 120ms linear}</style>
+<script id="nf-head">/* NAVFLASH1 B4 (IL-062): plain glass on every load, #062018 arrival cover only on a hub or stage tap; this script owns the 2.5 s floor and 4 s cap */
+(function () {
+  var h = document.documentElement, done = false, ss = null, nav = null, arrive = false;
+  try { ss = window.sessionStorage; } catch (e) {}
+  try { nav = performance.getEntriesByType("navigation")[0] || null; } catch (e) {}
+  function fresh(k) {
+    var v = null, t = NaN;
+    try { v = ss && ss.getItem(k); } catch (e) {}
+    if (!v) return false;
+    if (k === "ori-from") { try { t = +JSON.parse(v).t; } catch (e) { t = NaN; } } else t = +v;
+    return isFinite(t) && t > 0 && Date.now() - t >= 0 && Date.now() - t < 8000;
+  }
+  var ref = false;
+  try { ref = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+  if (nav && nav.type === "navigate") arrive = fresh("ori-veil-next") || fresh("ori-from") || ref;
+  try { if (ss) { ss.removeItem("ori-veil-next"); ss.removeItem("ori-from"); } } catch (e) {}
+  h.setAttribute("data-nf-wait", "1");
+  if (arrive) { var v = document.createElement("div"); v.id = "nf-veil"; v.setAttribute("aria-hidden", "true"); h.appendChild(v); }
+  function release(why) {
+    if (done) return; done = true;
+    if (why === "failopen") h.setAttribute("data-bug", "nf-failopen");
+    requestAnimationFrame(function () {
+      h.removeAttribute("data-nf-wait");
+      var v = document.getElementById("nf-veil");
+      if (v) { v.style.opacity = "0"; setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 130); }
+    });
+  }
+  function staged() {
+    var b = document.body, s = document.querySelector(".wardos-stage");
+    if (!b || !s || h.getAttribute("data-wardos-stage") !== "1" || !/scale\(/.test(s.style.transform || "")) return false;
+    if (h.getAttribute("data-nf-page") === "today") return !!document.querySelector(h.getAttribute("data-nf-sel") || "#nf-none");
+    return b.classList.contains("kw-on");
+  }
+  window.addEventListener("kw-ready", function () { release("ready"); });
+  setTimeout(function () { if (staged()) release("failopen"); }, 2500);
+  setTimeout(function () { release("failopen"); }, 4000);
+  window.addEventListener("pageshow", function (e) { if (e.persisted && window.NfReady && NfReady.refresh) { try { NfReady.refresh(); } catch (x) {} } });
+})();
+</script>
 <meta name="apple-mobile-web-app-title" content="House board" />
 <script src="house-hub.js?v=HUBPAIR1"></script>
 <script src="private-feed.js?v=HOLD1"></script>
@@ -1067,42 +1107,6 @@ body.theme-ainsley .jar-state{display:inline-block;margin-top:6px;padding:4px 10
 
 
 <div class="panel cmd-kid">
- <div class="spotlight" aria-hidden="true"></div>
- <div class="vinyl-float" aria-hidden="true"></div>
- <div class="stage-grid" aria-hidden="true"></div>
- <div class="stage-ticks" aria-hidden="true"></div>
- <header class="hdr hdr--vinyl hdr--heat4 hdr--textback1">
- <div class="hdr-left">
- <div class="identity">
- <div class="avatar g2-av ains" aria-hidden="true"><svg class="g2" viewBox="0 0 32 32" aria-hidden="true"><use href="#g2-ainsley"/></svg></div>
- <div>
- <h1 class="name"><span class="name-accent">AINSLEY</span></h1>
- </div>
- </div>
- </div>
- <div class="hdr-right">
- <div class="live-clock-host" aria-label="America/Chicago time">
- <div class="live-clock-lab">CT</div>
- <div class="live-clock" data-live-clock></div>
- </div>
- <div style="display:flex;gap:8px;align-items:center">
- <button type="button" class="mute-btn" data-mute-toggle aria-label="Sound">🔊</button>
- </div>
- </div>
- </header>
- <nav class="session-rail day-records jump-rail" aria-label="Jump · Musts Jar Days">
- <a class="row live jump-pill" href="#sec-musts">Musts</a>
- <a class="row stub jump-pill" href="#sec-jar">Jar</a>
- <a class="row stub jump-pill" href="#sec-days">Days</a>
- </nav>
-<section class="hot-banner" aria-label="Next">
- <div class="hot-accent"></div>
- <div class="hot-body">
- <div class="hot-main">
- <div class="hot-title" data-hot-title></div>
- </div>
- </div>
- </section>
  <div class="body">
  <section class="sec sec-chores" id="sec-musts" aria-label="Musts">
  <div class="sec-hdr"><div class="sec-title">Musts</div></div>
@@ -1148,6 +1152,7 @@ document.addEventListener("house:kid-rendered", function(){
 <script src="house-tapsync.js?v=HUBFW1"></script>
 <script src="house-event-display.js?v=HOTFIX1"></script>
 <script src="kids-data.js?v=HOLD1"></script>
+<script src="nf-ready.js?v=NAVFLASH1"></script>
 <script src="house-saves.js?v=DAYPKG1"></script>
 <script src="ains-jar-state.js?v=AINSJAR2"></script>
 <script src="house-zoom.js"></script>

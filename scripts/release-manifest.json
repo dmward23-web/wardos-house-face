@@ -51,6 +51,7 @@
   "MIDNIGHT1",
   "MIDNIGHT2",
   "MUTEHIT1",
+  "NAVFLASH1",
   "ORI1",
   "ORIHOME18",
   "P1FIX",
@@ -83,10 +84,8 @@
   "hold1"
  ],
  "prev": {
-  "token": "VERBUMP1",
-  "retoken": [
-   "livewx-core.js"
-  ],
+  "token": "HUBFW1",
+  "retoken": [],
   "assets": {
    "ains-jar-state.js": {
     "sha": "b060b825",
@@ -368,9 +367,9 @@
     ]
    },
    "house-tapsync.js": {
-    "sha": "3b846b38",
+    "sha": "7367817e",
     "tags": [
-     "P1FIX"
+     "HUBFW1"
     ]
    },
    "house-today-bind.js": {
@@ -888,7 +887,7 @@
   }
  },
  "cur": {
-  "token": "HUBFW1",
+  "token": "NAVFLASH1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1367,6 +1366,12 @@
     "sha": "811d74b6",
     "tags": [
      "ACERFIX-CAM1"
+    ]
+   },
+   "nf-ready.js": {
+    "sha": "5300304c",
+    "tags": [
+     "NAVFLASH1"
     ]
    },
    "night/night-host.css": {

@@ -111,6 +111,9 @@ def run_case(b, base, page, mode_name, w, h, now, box=None):
             url = {"allowance": "/sheet-allowance.html?now=" + stamp.replace("+", "%2B") + "&pfBase=", "chores": "/sheet-chores.html?pfBase=",
                    "kid-ainsley": "/kid-ainsley.html?now=" + stamp.replace("+", "%2B") + "&pfBase="}[page]
             pg.goto(base + url + base, wait_until="domcontentloaded", timeout=120000)
+            # NAVFLASH1 r3 F4: a kid board stays under plain glass (html[data-nf-wait]) until its final list or the 2.5 s / 4 s
+            # release, so the first frame anyone can see is the first sample; pages without the glass sample at once
+            pg.wait_for_function("() => !document.documentElement.hasAttribute('data-nf-wait')", timeout=8000)
             samples.append(pg.evaluate(Jx))
             for t in [300, 2000]:
                 pg.wait_for_timeout(t); samples.append(pg.evaluate(Jx))
