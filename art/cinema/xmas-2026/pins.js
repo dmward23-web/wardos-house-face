@@ -58,6 +58,23 @@
       role: "loopWall",
       state: "verified",
       note: "WALLDECK1 Dec 5 2026: crf 27 re-encode of the verified loop for the hub deck (same frames, no new content), by Wright on the box"
+    },
+    /* SNOWIN1 (Atlas option (a), Dec 15 2026 6:32 PM): the hub's clean room plate. Same scene with the small floating particles over the
+       room taken out (glass and gold tree lights kept from the source); method and shas in the package PLATE-NOTE.md. The plate is this
+       pair of pins: a Prism re-render swaps the bytes of the same two files and these two sha256 lines (plate-swap step, no code change). */
+    {
+      file: "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4",
+      sha256: "637379c7b56c4ffcdaf0197fa616948e16cd3f6931f47f6a9ad0cf52116b2bbb",
+      role: "hubLoop",
+      state: "verified",
+      note: "SNOWIN1 Dec 15 2026: room-clean wall loop (9-frame temporal median off the glass and the tree lights, loop-wrapped), crf 27 like loopWall, re-encoded at master levels (raw input tagged bt709/tv), by Wright on the box; Prism review pending"
+    },
+    {
+      file: "xmas-hero-fallback-1920x1080-graded-snowin1.png",
+      sha256: "3fa76c3e89243a8405ed32a8b5e227a37b9607591f1de8e6d6710fd6c0e289aa",
+      role: "hubPoster",
+      state: "verified",
+      note: "SNOWIN1 Dec 15 2026: Prism re-render of the poster (spatial speck detect, white tophat thr 8, Telea inpaint on the specks; glass forced to the original bytes), adopted on Prism 9:28 PM review; Prism review pending"
     }
   ];
   var api = { dir: "art/cinema/xmas-2026", status: "verified", pins: PINS };

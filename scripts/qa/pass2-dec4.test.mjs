@@ -22,7 +22,10 @@ const PINS = {
   "glass-card-9slice-192.png": "c630f43e",
   "wardos-xmas.cube": "5bd8ac91",
   /* WALLDECK1 · hub deck encode of the loop (full sha256 in pins.js) */
-  "xmas-hero-loop-1920x1080-25s-wall.mp4": "963ff0a2"
+  "xmas-hero-loop-1920x1080-25s-wall.mp4": "963ff0a2",
+  /* SNOWIN1 · the hub clean room plate (full sha256 in pins.js; a Prism re-render swaps these two prefixes with the pins) */
+  "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4": "637379c7",
+  "xmas-hero-fallback-1920x1080-graded-snowin1.png": "3fa76c3e"
 };
 const DEC = {
   morning: "sha256:e7c63fd77f5b2e6598dac1ae480d78bf0582f7a307cea9ad044092e44f449b0e".slice(7),
@@ -41,7 +44,7 @@ test("CINEDEF1: wall.html enters cinema unless ?look=classic, and ?look=cinema s
   assert.match(html, /getAttribute\("data-look"\) !== "cinema"/);
   assert.doesNotMatch(html, /<script[^>]+src="wardos-scene\.js"/);
   assert.doesNotMatch(html, /<link[^>]+href="wardos-scene\.css"/);
-  assert.match(html, /month-overlay\.js\?v=PASS2X1/);
+  assert.match(html, /month-overlay\.js\?v=SNOWIN1/); /* SNOWIN1 · token-only expectation refresh: month-overlay.js re-tokened SNOWIN1 */
 });
 
 test("PLATEPIN2: every cinema art file matches pins.js and the Prism prefix list", () => {

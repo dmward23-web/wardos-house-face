@@ -15,7 +15,7 @@ const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(
 const DIR = "art/cinema/xmas-2026/";
 const require = createRequire(import.meta.url);
 const Pins = require(path.join(ROOT, DIR, "pins.js"));
-const ENC = Object.fromEntries(["xmas-hero-loop-1920x1080-25s-wall.mp4"].map((f) => { const p = Pins.pins.find((x) => x.file === f); return [f, p && p.state === "verified" ? p.sha256 : "unpinned"]; }));
+const ENC = Object.fromEntries(["xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4"] /* SNOWIN1 · the hub deck plays the clean room plate */.map((f) => { const p = Pins.pins.find((x) => x.file === f); return [f, p && p.state === "verified" ? p.sha256 : "unpinned"]; }));
 
 test("sheet-index loads the deck css after every other stylesheet and the deck js in head", () => {
   const html = read("sheet-index.html");
@@ -23,7 +23,7 @@ test("sheet-index loads the deck css after every other stylesheet and the deck j
   assert.ok(css > 0, "deck css linked");
   const later = html.slice(css).match(/<link[^>]+rel="stylesheet"/g) || [];
   assert.equal(later.length, 0, "no stylesheet after the deck css");
-  const js = html.indexOf('src="wardos-deck.js?v=HOLD1"'); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
+  const js = html.indexOf('src="wardos-deck.js?v=SNOWIN1"'); /* SNOWIN1 · token-only expectation refresh: wardos-deck.js re-tokened SNOWIN1 */ /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   assert.ok(js > 0 && js < html.indexOf("</head>"), "deck js in head");
 });
 
@@ -38,7 +38,7 @@ test("the one scene encode (wall 1920x1080) ships and matches its verified pin i
 test("locked spec: no phone variant and no upscaled backdrop (Alfred NO-GO 3)", () => {
   const js = read("wardos-deck.js"), css = read("wardos-deck.css");
   const mp4s = fs.readdirSync(path.join(ROOT, DIR)).filter((f) => f.endsWith(".mp4")).sort();
-  assert.deepEqual(mp4s, ["xmas-hero-loop-1920x1080-25s-wall.mp4", "xmas-hero-loop-1920x1080-25s.mp4"], "only the 1920x1080 encodes ship");
+  assert.deepEqual(mp4s, ["xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4", "xmas-hero-loop-1920x1080-25s-wall.mp4", "xmas-hero-loop-1920x1080-25s.mp4"], "only the 1920x1080 encodes ship"); /* SNOWIN1 · + the clean room plate */
   assert.ok(!/960x540|phone\.mp4|innerWidth[^;]*<\s*1200/.test(js), "deck js picks no phone encode");
   assert.ok(!/wd1-ext/.test(js + css), "no #wd1-ext backdrop");
   assert.ok(!/inset:\s*-\d/.test(css), "no negative-inset (upscaled) layer");
@@ -88,7 +88,7 @@ test("the deck css hides only ruled nodes (exact list)", () => {
 
 test("the scene video is muted, looping, inline, with the graded poster, and reduced motion loads nothing", () => {
   const js = read("wardos-deck.js");
-  for (const k of ["v.muted = true", "v.loop = true", "v.playsInline = true", 'setAttribute("muted"', 'setAttribute("playsinline"', "xmas-hero-fallback-1920x1080-graded.png", "prefers-reduced-motion: reduce"]) assert.ok(js.includes(k), k);
+  for (const k of ["v.muted = true", "v.loop = true", "v.playsInline = true", 'setAttribute("muted"', 'setAttribute("playsinline"', "xmas-hero-fallback-1920x1080-graded-snowin1.png", "prefers-reduced-motion: reduce"] /* SNOWIN1 · clean poster */) assert.ok(js.includes(k), k);
   assert.match(js, /if \(!reduce\) \{ v\.autoplay = true; v\.src =/, "src only set when motion is allowed");
   assert.ok(!/\.controls\s*=\s*true|setAttribute\("controls"/.test(js), "no controls");
 });

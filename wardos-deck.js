@@ -30,8 +30,8 @@
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
     v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("disablepictureinpicture", "");
     v.preload = reduce ? "none" : "auto";
-    v.poster = DIR + "xmas-hero-fallback-1920x1080-graded.png";
-    if (!reduce) { v.autoplay = true; v.src = DIR + "xmas-hero-loop-1920x1080-25s-wall.mp4"; }
+    v.poster = DIR + "xmas-hero-fallback-1920x1080-graded-snowin1.png";   /* SNOWIN1: the clean room plate (no particles over the room); pinned in pins.js */
+    if (!reduce) { v.autoplay = true; v.src = DIR + "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4"; }
     v.addEventListener("error", function () { v.removeAttribute("src"); v.load(); });   /* poster stays */
     d.body.insertBefore(v, d.body.firstChild);
     de.classList.add("wd1-scene");

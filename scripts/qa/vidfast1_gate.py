@@ -34,8 +34,8 @@ from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
 import fixture_clock  # IL-037 · cache stamps on the real clock
 
-SRC = "xmas-hero-loop-1920x1080-25s-wall.mp4"
-POSTER = "xmas-hero-fallback-1920x1080-graded.png"
+SRC = "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4"  # SNOWIN1 clean room plate
+POSTER = "xmas-hero-fallback-1920x1080-graded-snowin1.png"  # SNOWIN1 clean room plate
 FIXTURE = "pfOffline=1&spook=0&now=2026-12-04T07:30"
 INV = r"""(()=>{/* freeze CSS animations (calm orb drifts by design) so V1 compares layout, not animation phase; the video is not a CSS animation */document.getAnimations().forEach(a=>{try{a.pause();a.currentTime=0}catch(_){}});const vis=e=>{for(let n=e;n&&n.nodeType===1;n=n.parentElement){const s=getComputedStyle(n);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)return false}return true};
  const out={};let i=0;document.querySelectorAll('body *').forEach(e=>{if(e.id==='wd1-bg'||e.closest('script,style,noscript'))return;if(!vis(e))return;const r=e.getBoundingClientRect();if(r.width<1||r.height<1)return;

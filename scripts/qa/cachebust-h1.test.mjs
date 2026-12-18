@@ -109,7 +109,9 @@ const STALE = [
   /* HOLD1 E1/E2 · hub-tiles-bind and today-bind gained midnight view listeners */
   ["house-hub-tiles-bind.js", "SUNHOME1"], ["house-today-bind.js", "P1FIX"],
   /* HUBFW1 · house-tapsync.js keeps refused fw ids (backoff, 24 h end, validate before queue) */
-  ["house-tapsync.js", "P1FIX"]
+  ["house-tapsync.js", "P1FIX"],
+  /* SNOWIN1 · the hub coat mask/lift/fallback (month-overlay.js) and the clean room plate (deck + video) changed all three, so every page moves off its old token */
+  ["month-theme/month-overlay.js", "PASS2X1"], ["wardos-deck.js", "HOLD1"], ["wardos-video.js", "VIDFAST1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

@@ -218,7 +218,9 @@
       if (kw) { L.style.zIndex = "2"; kw.parentNode.insertBefore(L, kw.nextSibling); }
       else if (fr) { L.style.zIndex = "1"; fr.parentNode.insertBefore(L, fr.nextSibling); }
       else if (fx) { L.style.zIndex = "1"; fx.parentNode.insertBefore(L, fx.nextSibling); }
-      else { L.style.zIndex = "0"; if (document.body) document.body.insertBefore(L, document.body.firstChild); }
+      /* SNOWIN1: on the hub the coat sits above the room plate (#wd1-bg and #acer-cover, z 0, later in the body) and under the stage (z 1,
+         later still), or its window snow never shows; what it may paint there is decided per frame by cinemaWin */
+      else { L.style.zIndex = hubPage() ? "1" : "0"; if (document.body) document.body.insertBefore(L, document.body.firstChild); }
       return mode;
     }
     function paintDecSun() {
@@ -301,6 +303,13 @@
       document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); });
       window.addEventListener("resize", start);
       window.addEventListener("wardos-panemask", start); /* PANEMASK1: redraw once the glass mask is in */
+      /* SNOWIN1: on the hub the room plate (#wd1-bg) mounts on DOMContentLoaded and comes down out of season (wardos-deck.js recheck),
+         either side of a coat frame; redraw when it comes or goes (reduced motion has no loop to pick it up) */
+      if (hubPage() && typeof MutationObserver === "function" && document.body) {
+        var roomUp = !!document.getElementById("wd1-bg");
+        new MutationObserver(function () { var up = !!document.getElementById("wd1-bg"); if (up !== roomUp) { roomUp = up; start(); } })
+          .observe(document.body, { childList: true });
+      }
       start();
     }
     function hostReady() { return document.querySelector(".kw-canvas,iframe.night52-scene,#fx"); }
@@ -317,16 +326,62 @@
      snow lives ONLY on the window glass of Prism's pane mask (WardosScene.paneMask, art/cinema/xmas-2026/window-pane-alpha-1920x1080.png),
      and its snowbank only on the sill line WardosScene.PANE_SILL. Until the mask is loaded (or with no scene), cinema gets no coat snow. */
   var coatLayer = null;
-  function cinemaWin(W, H) {
-    if (document.documentElement.getAttribute("data-look") !== "cinema") return false;
-    var S = window.WardosScene, m = S && S.paneMask && S.paneMask();
-    if (!m || !S.PANE_SILL) return null;
-    var kx = W / 1920, ky = H / 1080, b = m.bbox, l = S.PANE_SILL;
+  /* SNOWIN1 (Dan Dec 6 4:53 PM: "It's snowing in the house too."; Atlas GO Dec 15 6:01 PM): the December coat snows only on glass or
+     outdoors, never on the room, tree, stairs or floor. Which coat a board gets:
+     - cinema (wall.html): unchanged, WardosScene's pane mask and PANE_SILL (COATWIN1 / PANEMASK1);
+     - the room plate is up (#wd1-bg, mounted by wardos-deck.js on the hub; the loop, its poster and the reduced-motion still all show
+       the same room): the cinema rule. The hub has no WardosScene, so the coat loads Prism's pane mask itself (roomPane) and uses the
+       same sill line as a literal (the snowin1 test checks it against WardosScene.PANE_SILL);
+     - the hub in December with no #wd1-bg (deck not mounted yet, mount failed, or a clock split): the porch webp shows, but the room can
+       come back on any frame, so the coat paints nothing there, never snow where the room sits and never the window-shaped snow;
+     - everything else (the sheets, the classic wall, the kid boards, every other month): unchanged, the full coat (false).
+     null = paint no snow (no mask yet, or the hub fallback); fail closed. */
+  var ROOM = null;   /* filled lazily: the first coat frame can run before this line is reached (var hoisting) */
+  function hubPage() { return /(?:^|\/)sheet-index\.html$/.test(location.pathname || ""); }
+  function roomPane() {
+    if (ROOM) return ROOM.ready ? ROOM : null;
+    ROOM = { ready: false, canvas: null, bbox: null };
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement("canvas"); c.width = 1920; c.height = 1080;
+      var g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 1920, 1080);
+      var d = g.getImageData(0, 0, 1920, 1080), px = d.data, x0 = 1920, x1 = -1, y0 = 1080, y1 = -1, i, x, y;
+      for (i = 0; i < 1920 * 1080; i++) {
+        if (px[i * 4] > 127) {
+          x = i % 1920; y = (i / 1920) | 0;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = px[i * 4 + 3] = 255;
+        } else px[i * 4 + 3] = 0;
+      }
+      if (x1 < 0) return;   /* an empty mask: no glass, no room snow */
+      g.putImageData(d, 0, 0);
+      ROOM.canvas = c; ROOM.bbox = { x0: x0, x1: x1 + 1, y0: y0, y1: y1 + 1 }; ROOM.ready = true;
+      try { window.dispatchEvent(new Event("wardos-panemask")); } catch (e) { /* the next frame picks it up */ }
+    };
+    img.src = base + "art/cinema/xmas-2026/window-pane-alpha-1920x1080.png";   /* a load error leaves ROOM not ready: no room snow */
+    return null;
+  }
+  function cinemaWin(W, H, mode, dec) {
+    var m, l;
+    if (document.documentElement.getAttribute("data-look") === "cinema") {
+      var S = window.WardosScene;
+      m = S && S.paneMask && S.paneMask();
+      if (!m || !S.PANE_SILL) return null;
+      l = S.PANE_SILL;
+    } else if (mode !== "kid" && document.getElementById("wd1-bg")) {
+      m = roomPane();
+      if (!m) return null;
+      l = { x0: 482, x1: 765, y0: 694, y1: 706 };
+    } else if (dec && mode !== "kid" && hubPage()) {
+      return null;
+    } else return false;
+    var kx = W / 1920, ky = H / 1080, b = m.bbox;
     return { x0: b.x0 * kx, y0: b.y0 * ky, w: (b.x1 - b.x0) * kx, h: (b.y1 - b.y0) * ky, mask: m.canvas,
       sill: { x0: l.x0 * kx, y0: l.y0 * ky, w: (l.x1 - l.x0) * kx, h: (l.y1 - l.y0) * ky } };
   }
   function drawCoat(ctx, W, H, sp, t, mode) {
-    var cw = cinemaWin(W, H);
+    var cw = cinemaWin(W, H, mode, sp.id === "december");
     var veil = mode === "scene" ? 0.42 : mode === "kid" ? 0.62 : 1;
     ctx.clearRect(0, 0, W, H);
     /* COATWIN2 (P2-6, Atlas Nov 23 10:22 + Alfred ADDENDUM-2): under cinema Prism's graded plate IS the look, so the coat paints

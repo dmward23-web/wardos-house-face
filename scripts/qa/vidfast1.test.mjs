@@ -10,18 +10,18 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
-const DIR = "art/cinema/xmas-2026/", MP4 = "xmas-hero-loop-1920x1080-25s-wall.mp4";
+const DIR = "art/cinema/xmas-2026/", MP4 = "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4"; /* SNOWIN1 · the hub loop is the clean room plate */
 const Pins = createRequire(import.meta.url)(path.join(ROOT, DIR, "pins.js"));
 
 test("the hub loads wardos-video.js once, in head, after the deck (r2c: one scene owner)", () => {
   const html = read("sheet-index.html");
-  assert.equal((html.match(/src="wardos-video\.js\?v=VIDFAST1"/g) || []).length, 1, "one script tag");
-  assert.ok(html.indexOf('src="wardos-video.js?v=VIDFAST1"') < html.indexOf("</head>"), "in head");
+  assert.equal((html.match(/src="wardos-video\.js\?v=SNOWIN1"/g) || []).length, 1, "one script tag");
+  assert.ok(html.indexOf('src="wardos-video.js?v=SNOWIN1"') < html.indexOf("</head>"), "in head"); /* SNOWIN1 · token-only expectation refresh: wardos-video.js re-tokened SNOWIN1 */
   /* r2c (Alfred WALLDECK1 r2b F4, Atlas path ruling): VIDFAST1 merged into WALLDECK1. The deck mounts #wd1-bg first (its
      DOMContentLoaded listener is registered first), so wardos-video.js, which bails on an existing #wd1-bg, never mounts a
      second loop. The browser gate (walldeck1_gate.py G13) proves exactly one #wd1-bg on the page. */
-  assert.equal((html.match(/src="wardos-deck\.js\?v=HOLD1"/g) || []).length, 1, "one deck script tag"); /* HOLD1 · token-only expectation refresh (IL-043): wardos-deck.js re-tokened HOLD1 */
-  assert.ok(html.indexOf('src="wardos-deck.js?v=HOLD1"') < html.indexOf('src="wardos-video.js?v=VIDFAST1"'), "deck before video"); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
+  assert.equal((html.match(/src="wardos-deck\.js\?v=SNOWIN1"/g) || []).length, 1, "one deck script tag"); /* HOLD1 · token-only expectation refresh (IL-043): wardos-deck.js re-tokened HOLD1 */
+  assert.ok(html.indexOf('src="wardos-deck.js?v=SNOWIN1"') < html.indexOf('src="wardos-video.js?v=SNOWIN1"'), "deck before video"); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   for (const f of ["wardos-deck.js", "wardos-video.js"]) assert.ok(/getElementById\("wd1-bg"\)\) return;/.test(read(f)), f + " bails on an existing scene");
 });
 
@@ -45,5 +45,5 @@ test("motion only: no class, no stylesheet, no hide, no poster, no phone variant
   assert.ok(/HouseScene\.now\(\)/.test(js) && /timeZone: "America\/Chicago"/.test(js) && !/season\(new Date\(\)\)/.test(js), "season reads the house clock in CT");
   assert.ok(/setInterval\(recheck, 60000\)/.test(js), "re-checks the season (mount is no longer one-shot)");
   const mp4s = fs.readdirSync(path.join(ROOT, DIR)).filter((f) => f.endsWith(".mp4")).sort();
-  assert.deepEqual(mp4s, [MP4, "xmas-hero-loop-1920x1080-25s.mp4"], "only the 1920x1080 encodes ship");
+  assert.deepEqual(mp4s, [MP4, "xmas-hero-loop-1920x1080-25s-wall.mp4", "xmas-hero-loop-1920x1080-25s.mp4"], "only the 1920x1080 encodes ship"); /* SNOWIN1 · the clean hub loop joins; the old wall encode stays as it was */
 });

@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var d = document;
-  var SRC = "art/cinema/xmas-2026/xmas-hero-loop-1920x1080-25s-wall.mp4";
+  var SRC = "art/cinema/xmas-2026/xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4";   /* SNOWIN1: the clean room plate, pinned in pins.js */
   /* r2c (Alfred VIDFAST1 F1 / WALLDECK1 F5): the season follows the HOUSE clock (HouseScene.now(): pinned or live) in
      America/Chicago, the same clock DECCOVER2 uses for the still, so a pinned November house never plays the December loop
      and a pinned December house on a November device does. Falls back to the device clock. */

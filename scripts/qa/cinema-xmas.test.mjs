@@ -143,10 +143,12 @@ test("asset pin list is the r3 set plus the r2 palette pin, in one file", () => 
     "wardos-xmas.cube",
     "palette.json",
     "glass-card-9slice-192.png", "window-pane-alpha-1920x1080.png", /* PANEMASK1 · Prism's pane alpha */
-    "xmas-hero-loop-1920x1080-25s-wall.mp4" /* WALLDECK1 · hub deck encode of the loop (wall only, no phone variant) */
+    "xmas-hero-loop-1920x1080-25s-wall.mp4", /* WALLDECK1 · hub deck encode of the loop (wall only, no phone variant) */
+    "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4", "xmas-hero-fallback-1920x1080-graded-snowin1.png" /* SNOWIN1 · the hub's clean room plate (loop + poster), hub only */
   ]);
   for (const pin of Pins.pins) {
     assert.match(pin.sha256, /^[0-9a-f]{64}$/);
+    if (pin.role === "hubLoop" || pin.role === "hubPoster") continue; /* SNOWIN1 · hub-only plate (wardos-deck.js / wardos-video.js), not a cinema scene file */
     assert.equal(Scene.FILES[pin.role].endsWith(pin.file), true, pin.file);
   }
   assert.equal(Pins.pins.find((p) => p.file === "palette.json").state, "verified");
@@ -205,7 +207,7 @@ test("default wall does not reference cinema files outside the flag hook", () =>
   assert.doesNotMatch(html, /<script[^>]+src="wardos-scene\.js"/);
   assert.doesNotMatch(html, /<link[^>]+wardos-scene\.css"/);
   assert.match(html, /season-math\.js\?v=SUNHOME1/);
-  assert.match(html, /month-theme\/month-overlay\.js\?v=PASS2X1/); /* PASS2X1 · December plate + cinema default moved month-overlay.js off NOSPOOK1 */
+  assert.match(html, /month-theme\/month-overlay\.js\?v=SNOWIN1/); /* SNOWIN1 · token-only expectation refresh: month-overlay.js re-tokened SNOWIN1 */ /* PASS2X1 · December plate + cinema default moved month-overlay.js off NOSPOOK1 */
 });
 
 /* CINELEAF1 + NOSPOOK1 · boot month-overlay.js in a vm with motion on (so leaves would be made), an optional cinema look and an
