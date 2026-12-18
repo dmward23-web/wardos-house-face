@@ -70,13 +70,13 @@ test("TILECUE1 P1 + P3 replay: later-day tile rows lead with the weekday, today'
     const at = (t) => (t === SUN ? atS : atM)(t);
     const sun = at(SUN).rosterTimes, mon = at(MON).rosterTimes;
     /* P1 · Sunday 16:16: every kid row is on a later day */
-    assert.match(String(sun.hayes || ""), /^MON 8:10\b/, "tomorrow's row shows MON at Sun 16:16");
-    assert.match(String(sun.harris || ""), /^SAT 9:00\b/, "a row 6 days out shows SAT at Sun 16:16");
-    assert.match(String(sun.ainsley || ""), /^WED 4:25\b/, "a Wednesday row shows WED at Sun 16:16");
+    assert.match(String(sun.hayes || ""), /^Mon 8:10\b/, "tomorrow's row shows Mon at Sun 16:16"); /* ROUND1A r1 (IL-016): hub tile weekday in sentence case */
+    assert.match(String(sun.harris || ""), /^Sat 9:00\b/, "a row 6 days out shows Sat at Sun 16:16"); /* ROUND1A r1 (IL-016) */
+    assert.match(String(sun.ainsley || ""), /^Wed 4:25\b/, "a Wednesday row shows Wed at Sun 16:16"); /* ROUND1A r1 (IL-016) */
     /* Monday 08:00: today's row is time only; the later rows keep their day */
     assert.match(String(mon.hayes || ""), /^8:10\b/, "today's row has no weekday at Mon 08:00");
-    assert.ok(!/^(?:SUN|MON|TUE|WED|THU|FRI|SAT)\b/.test(String(mon.hayes || "")), "no weekday on a today row");
-    assert.match(String(mon.harris || ""), /^SAT 9:00\b/, "the Saturday row still shows SAT at Mon 08:00");
+    assert.ok(!/^(?:SUN|MON|TUE|WED|THU|FRI|SAT)\b/i.test(String(mon.hayes || "")), "no weekday on a today row"); /* ROUND1A r1 (IL-016): also rejects sentence case */
+    assert.match(String(mon.harris || ""), /^Sat 9:00\b/, "the Saturday row still shows Sat at Mon 08:00"); /* ROUND1A r1 (IL-016) */
     /* P3 · the all-day row is in its own part, ahead of Morning, and the 4 parts sit on one row inside the card */
     const parts = at(MON).dayParts.map((s) => s.toLowerCase());
     assert.ok(parts.includes("all day"), "an All day part is drawn: " + parts.join("|"));
@@ -159,8 +159,8 @@ test("TILECUE1 r2: kid hero leads with the weekday at Sun 16:16 and 18:00 CT (br
     }
     /* builder-missed clock · at 18:00 CT with the browser in UTC, the hub tiles still cue Monday and Saturday */
     const r18 = atE(SUN18, "sheet-index.html").rosterTimes;
-    assert.match(String(r18.hayes || ""), /^MON 8:10\b/, "18:00 CT: tomorrow's tile shows MON (a UTC-day compare drops it)");
-    assert.match(String(r18.harris || ""), /^SAT 9:00\b/, "18:00 CT: the Saturday tile shows SAT");
+    assert.match(String(r18.hayes || ""), /^Mon 8:10\b/, "18:00 CT: tomorrow's tile shows Mon (a UTC-day compare drops it)"); /* ROUND1A r1 (IL-016) */
+    assert.match(String(r18.harris || ""), /^Sat 9:00\b/, "18:00 CT: the Saturday tile shows Sat"); /* ROUND1A r1 (IL-016) */
     /* #2 · the All day part says it once (Mon 08:00 has an all-day row today) */
     const ad = atM(MON, "sheet-index.html").allDayWords;
     assert.ok(Array.isArray(ad) && ad.length === 1, "one All day part is drawn: " + JSON.stringify(ad));

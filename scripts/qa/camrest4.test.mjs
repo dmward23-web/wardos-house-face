@@ -122,5 +122,5 @@ test("CAMREST4 · source: the kid pad is lifted (host node moved, no second writ
   assert.match(L, /<span class="hub-lights-pairword-word">Needs pairing<\/span>/);
   assert.match(C, /\.hub-cam-rest \{[^}]*overflow: hidden;[^}]*overflow: clip;/);
   for (const f of ["sheet-index.html", "sheet-google-home.html"]) assert.match(read(f), /tokens-hub-cams\.css\?v=CAMREST5"/, f);
-  for (const f of ["sheet-index.html", "sheet-google-home.html", "sheet-lights.html", "kid-harris.html"]) assert.match(read(f), /house-lights\.js\?v=SUNHOME1"/, f);
+  for (const f of ["sheet-index.html", "sheet-google-home.html", "sheet-lights.html", "kid-harris.html"]) assert.match(read(f), /house-lights\.js\?v=ROUND1A"/, f);   /* ROUND1A r1 token-only refresh (STALE1 IL-049 changed house-lights.js), was SUNHOME1 */
 });

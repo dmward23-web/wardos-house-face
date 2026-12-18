@@ -111,7 +111,11 @@ const STALE = [
   /* HUBFW1 · house-tapsync.js keeps refused fw ids (backoff, 24 h end, validate before queue) */
   ["house-tapsync.js", "P1FIX"],
   /* SNOWIN1 · the hub coat mask/lift/fallback (month-overlay.js) and the clean room plate (deck + video) changed all three, so every page moves off its old token */
-  ["month-theme/month-overlay.js", "PASS2X1"], ["wardos-deck.js", "HOLD1"], ["wardos-video.js", "VIDFAST1"]
+  ["month-theme/month-overlay.js", "PASS2X1"], ["wardos-deck.js", "HOLD1"], ["wardos-video.js", "VIDFAST1"],
+  /* ROUND1A r1 · STALE1, TIMESCASE1 and KIDFOLD changed these nine, so every page moves off the token it carried on the SNOWIN1 tree 98b2f957 */
+  ["dad-seat.js", "HOLD1"], ["house-board-strip.js", "HOLD1"], ["house-face-law.js", "HOTFIX1"], ["house-lights.js", "SUNHOME1"], ["house-nest.js", "WD1R2E"],
+  ["hub-compose.js", "HOTFIX1"], ["kids-data.js", "HOLD1"], ["prism-face.css", "WD1R2F"], ["house-engage.css", "HUBSCROLL2"], ["house-engage.css", "GLYPH-RAIL2"],
+  ["house-engage.css", "DADGLANCE1"], ["house-engage.css", "FAMCLK1"], ["house-engage.css", "HUBCLK1"], ["house-engage.css", "TODAYGLANCE1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {
@@ -133,7 +137,7 @@ test("H1-CB · no served page loads a halloween1-changed asset with its pre-rang
   assert.deepEqual(hits, []);
 });
 /* HUBPAIR1 · a script changed again after halloween1 carries the newer token */
-const NEWER = { "house-board-strip.js": "HOLD1" /* HOLD1 (IL-043/E1/E2), was HOTFIX1, was TILECUE1, was WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "SUNHOME1", "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
+const NEWER = { "house-board-strip.js": "ROUND1A" /* ROUND1A r1 (STALE1, TIMESCASE1), was HOLD1;  HOLD1 (IL-043/E1/E2), was HOTFIX1, was TILECUE1, was WALLDECK1, was WALLMEDIA1 (was PAIRUI1) */, "house-lights.js": "ROUND1A" /* ROUND1A r1 (STALE1), was SUNHOME1 */, "house-spotify.js": "ADULTCUT2B", "school-names.js": "SUNHOME1", "house-ori-calm.js": "WALLDECK1" /* WALLDECK1 r2 dock Cameras tile, was WORLD23 (r15g ORBSTAGE1, was SUNHOME1) */, "house-trips-bind.js": "SUNHOME2" }; /* SPOTCUT1 · the Spotify setup moved Dad-only; ADULTCUT2 · and the Spotify sign-in */ /* PAIRUI1 · both changed again; PAIRUI1b · lights once more; CAMREST4 · and again; CAMREST5 · and again */ /* SUNHOME2 · school-names and ori-calm leave the Halloween stamp */
 test("H1-CB · the six named scripts are re-tokened on the pages that load them", () => {
   const want = { "house-board-strip.js": "sheet-index.html", "house-lights.js": "sheet-lights.html", "house-ori-calm.js": "sheet-index.html",
     "house-spotify.js": "sheet-spotify.html", "house-trips-bind.js": "sheet-us.html", "school-names.js": "kid-hayes.html" };
@@ -145,15 +149,16 @@ test("H1-CB · the check is not a blanket pass", () => {
 });
 test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, load-day and livinghouse pages", () => {
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
-    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=HOTFIX1"'), src + " in " + f); /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
+    assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=ROUND1A"'), src + " in " + f); /* ROUND1A r1 · token-only refresh (IL-061 changed house-face-law.js), was HOTFIX1; HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });
-/* WALLDECK1 r2f (Atlas Dec 6 8:12, finding) · prism-face.css/js changed in WALLDECK1 r2e with no ?v token, so a wall holding the
+/* ROUND1A r1 · KIDFOLD (IL-040) changed prism-face.css, so its references carry ?v=ROUND1A; prism-face.js keeps ?v=WD1R2F.
+   WALLDECK1 r2f (Atlas Dec 6 8:12, finding) · prism-face.css/js changed in WALLDECK1 r2e with no ?v token, so a wall holding the
    old copy could pair new house-nest.js with old prism-face. Every page that loads either asset loads it with ?v=WD1R2F, never bare. */
 test("H1-CB · WALLDECK1 r2f · every prism-face.css/js reference carries ?v=WD1R2F", () => {
   const bare = [], tok = [];
   for (const f of pages(ROOT)) {
     const s = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f);
-    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === "?v=WD1R2F" ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
+    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === (/\.css$/.test(m[1]) ? "?v=ROUND1A" : "?v=WD1R2F") ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
   }
   assert.deepEqual(bare, []);
   assert.ok(tok.length >= 30, "prism-face references found: " + tok.length);

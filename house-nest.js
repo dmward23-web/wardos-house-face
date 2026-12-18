@@ -27,11 +27,15 @@
     return Number.isFinite(t) ? t : 0;
   }
 
+  /* STALE1 (IL-049) · a cache stamp more than 5 min in the future is clock skew or a bad hub stamp: it reads stale (age Infinity),
+     never fresh forever. Up to 5 min ahead is normal clock jitter and still reads as age 0 or near it. */
+  var STALE_SKEW_MS = 5 * 60 * 1000;
   function ageMs(data) {
     if (!data) return Infinity;
     var t = parseUpdatedAt(data.fetchedAt || data.updatedAt);
     if (!t) return Infinity;
-    return Date.now() - t;
+    var age = Date.now() - t;
+    return age < -STALE_SKEW_MS ? Infinity : age;   /* STALE1 */
   }
 
   function countSnaps(data) {
@@ -1248,5 +1252,6 @@
     proxyTokenGuess: proxyTokenGuess,
     ingestProxyFromLive: ingestProxyFromLive,
     docs: DOCS,
+    _ageMs: ageMs   /* STALE1 · read-only, for tests */
   };
 })(typeof window !== "undefined" ? window : globalThis);

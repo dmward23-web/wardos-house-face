@@ -642,6 +642,9 @@ function openSocket(url) {
 
 /* HOTFIX1 (b) · the only base-vs-now delta allowed on the classic wall is the removed mark */
 const BASE_NO_MARK = `(function () { function add() { if (document.getElementById("hf1-nomark") || !document.documentElement) return; var st = document.createElement("style"); st.id = "hf1-nomark"; st.textContent = "#mark, #wardos-mark { display: none !important; }"; (document.head || document.documentElement).appendChild(st); } add(); document.addEventListener("DOMContentLoaded", add); })();`;
+/* ROUND1A r1 (IL-020, pending Atlas ruling) · the wall clock now carries AM/PM in its own span (#time .ap); the base bytes have none, so the
+   head render hides only that span before the exact compare; the clock digits and every other pixel must still match base exactly */
+const HEAD_NO_AP = '(function () { function add() { if (document.getElementById("r1a-noap") || !document.documentElement) return; var st = document.createElement("style"); st.id = "r1a-noap"; st.textContent = "#time .ap { display: none !important; }"; (document.head || document.documentElement).appendChild(st); } add(); document.addEventListener("DOMContentLoaded", add); })();';
 async function openPage(port, url, extraScript, media, headers, phase) {
   const created = await (await fetch("http://127.0.0.1:" + port + "/json/new?" + encodeURIComponent("about:blank"), { method: "PUT" })).json();
   const ws = openSocket(created.webSocketDebuggerUrl);
@@ -799,7 +802,7 @@ test("browser: cinema wall keeps every control, stays graded off the cards, and 
     for (let run = 1; run <= 3; run++) {
       const basePage = await page("/wall.html?look=classic", "base-bytes", reduce);
       const baseShot = await stillShot(basePage);
-      def = await page("/wall.html?look=classic", "", reduce);
+      def = await page("/wall.html?look=classic", HEAD_NO_AP, reduce);   /* ROUND1A r1 (IL-020): see HEAD_NO_AP */
       const defShot = await stillShot(def);
       fs.writeFileSync(path.join(ART, "cinema-default-base-" + run + ".png"), baseShot.buf);
       fs.writeFileSync(path.join(ART, "cinema-default-" + run + ".png"), defShot.buf);

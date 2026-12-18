@@ -40,7 +40,7 @@
   }
   function bigTime(ev) {
     var t = H.shortTime(ev.start);
-    return t.replace(/([ap])$/i, function (_, ap) { return " " + ap.toUpperCase() + "M"; });
+    return t.replace(/\s*([ap])m?$/i, function (_, ap) { return " " + ap.toUpperCase() + "M"; });
   }
 
   /* AUDIT1 · same start + same title for different kids → one row ("Hayes + Harris — school PE") */
@@ -66,8 +66,9 @@
   var KIDRX = /\b(Ainsley|Hayes|Harris|Boys|Kids)\b|\bschool\b|\b(No School|Early Release|Half Day|1\/2 Day)\b/i;   /* TEXTLAW3: same words as AwayFilter KID_RE */   /* privacy-scan:allow calendar_string */
   function isKid(e) { var t = (e && e.summary) || ""; return window.AwayFilter ? window.AwayFilter.isKidText(t) : KIDRX.test(t); }
   function isSpec(e) { var FL = window.HouseFaceLaw; return !!(FL && FL.isSpecialText && FL.isSpecialText((e && e.summary) || "")); }
-  function longTime(e) { return String(H.shortTime(e.start) || "").replace(/([ap])m?$/i, function (_, x) { return " " + x.toUpperCase() + "M"; }); }
-  function kidDayTime(e, iso, todayIso) { return dayShort(iso).dow.toUpperCase() + " " + longTime(e); }
+  function longTime(e) { return String(H.shortTime(e.start) || "").replace(/\s*([ap])m?$/i, function (_, x) { return " " + x.toUpperCase() + "M"; }); }
+  /* TIMESCASE1 (IL-016) · the day leads in sentence case ("Thu 8:10 AM"), one clock label rule across Dad and hub */
+  function kidDayTime(e, iso, todayIso) { var d = String(dayShort(iso).dow || ""); return d.charAt(0).toUpperCase() + d.slice(1, 3).toLowerCase() + " " + longTime(e); }
 
   /* HOTFIX1 (a) (Atlas 4:13 PM Dec 8) · the Dad seat read only cal-live, so household rows that live only in kids-week
      (kids.dan.week: "Wed 9 · 7:00", "Tue 8 · All day"; no ISO) never reached Up next, Next 24 hours or the week grid.

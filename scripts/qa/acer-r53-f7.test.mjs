@@ -16,7 +16,7 @@ const SHEETS = [
 test("r53 F7 each stage sheet links prism-face and the Home icon in the HTML", () => {
   for (const name of SHEETS) {
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
-    assert.match(html, /<link id="prism-face-css" rel="stylesheet" href="prism-face\.css\?v=WD1R2F">/   /* WALLDECK1 r2f token */, name);
+    assert.match(html, /<link id="prism-face-css" rel="stylesheet" href="prism-face\.css\?v=ROUND1A">/   /* ROUND1A r1 token-only refresh (KIDFOLD IL-040 changed prism-face.css), was WALLDECK1 r2f WD1R2F */, name);
     assert.match(html, /<script id="prism-face-js" src="prism-face\.js\?v=WD1R2F"><\/script>/, name);
     assert.match(html, /assets\/icons\/home-key-light/, name);
   }

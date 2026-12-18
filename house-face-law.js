@@ -289,6 +289,17 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     return u.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s*\(\)/g, "").replace(/\s{2,}/g, " ").trim();
   }
   function renderRules(t) { for (var i = 0; i < RENDER_RULES.length; i++) t = t.replace(RENDER_RULES[i][0], RENDER_RULES[i][1]); return t; }
+  /* TIMESCASE1 (IL-061) · render-time law, same layer as the DATA1 'for (' rule: when the box scrub took a possessive first name out
+     of a row ('<store> delivery to <name>'s (<town>)' arrives as '<store> delivery to (<town>)'), the orphan 'to' / 'for' / 'at' and
+     any empty parens go, so it reads '<store> delivery (<town>)'. A location loses separators left at either end (', <street>').
+     The refresh scrub is not edited (Atlas 5:48 PM); faceText itself is unchanged (it stays byte-equal to the calendar writers). */
+  var ORPHAN_PREP = /\s+\b(?:to|for|at)\b(?=\s*(?:\(|\u00b7|,|;|$))/gi;
+  function possTidy(t, key) {
+    if (typeof t !== "string" || !t) return t;
+    var u = t.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\(\s*\)/g, "").replace(ORPHAN_PREP, "").replace(/\s+\(/g, " (").replace(/\s{2,}/g, " ");
+    if (key === "location" || key === "where") u = u.replace(/^[\s,;:\u00b7\-\u2013\u2014]+|[\s,;:\u00b7\-\u2013\u2014]+$/g, "");
+    return u.trim();
+  }
   function faceText(s) {
     if (typeof s !== "string" || !s || /^(https?:|data:|\d{4}-\d\d-\d\d|#[0-9a-f]{3,8}$)/i.test(s)) return s;
     s = moneyFree(s); if (!s) return s;   /* FACESTRIP1 */
@@ -549,7 +560,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   function scrubMember(v) {
     var o = {};
     var k;
-    for (k in KEEP_FIELD) if (KEEP_FIELD[k] && k !== "when" && k !== "time" && v[k] != null) o[k] = typeof v[k] === "string" ? faceText(v[k]) : v[k];
+    for (k in KEEP_FIELD) if (KEEP_FIELD[k] && k !== "when" && k !== "time" && v[k] != null) o[k] = typeof v[k] === "string" ? possTidy(faceText(v[k]), k) : v[k];   /* TIMESCASE1 (IL-061) */
     o.when = timeOnly(v.when);
     o.time = timeOnly(v.time) || o.when;
     o.startIso = isoOnly(v.startIso) || isoOnly(typeof v.start === "string" ? v.start : "");
@@ -617,6 +628,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     } else {
       label = (view.title === "Appointment" || (D.isNeutralLabel && D.isNeutralLabel(view.title))) ? view.title : (faced || view.title);   /* TILECUE1 r2 */
     }
+    label = possTidy(label, "summary");   /* TIMESCASE1 (IL-061) · the fetched-row path (cal-live, kids-week queue rows) */
     if (!label) return null;
     var next = {
       what: label, title: label, summary: label, label: label, text: label, l: label,
@@ -696,11 +708,11 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && kidOn(slot) && isKidCustody(v)) return "";   /* HUBCUST1 */
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDHEALTH_ON && kidOn(slot) && boyHealthText(v)) return "";   /* HUBCUST1 r2b · Rule B; r2c · every kid slot */
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDDRESS_ON && kidOn(slot) && isDressDay(v)) return "";   /* HUBCUST1 r2c · colour day / Wear line in a walked kid record */
-      if (typeof v === "string" && !(key && SKIP_KEY.test(key))) return isCustody(v) ? "" : faceText(v);
+      if (typeof v === "string" && !(key && SKIP_KEY.test(key))) return isCustody(v) ? "" : possTidy(faceText(v), key);   /* TIMESCASE1 (IL-061) */
       return v;
     }
     try { return data && typeof data === "object" ? feedAinsley(name, walk(data, "", "")) : data; } catch (e) { return data; }
   }
 
-  g.HouseFaceLaw = { isServices: isServices, servicesCut: servicesCut, SVC_SRC: SVC_SRC, moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, isKidCustody: isKidCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
+  g.HouseFaceLaw = { isServices: isServices, servicesCut: servicesCut, SVC_SRC: SVC_SRC, moneyFree: moneyFree, MONEY_SRC: MONEY_SRC, SIGN_SRC: SIGN_SRC, MONEY_RE: MONEY_RE, MONEY_LB_OK: MONEY_LB_OK, MONEY_LB_FALLBACK: MONEY_LB_FALLBACK, SIGN_RE: SIGN_RE, isCustody: isCustody, isKidCustody: isKidCustody, cleanFeed: cleanFeed, faceText: faceText, isDressDay: isDressDay, isColorDay: isColorDay, faceDash: faceDash, rowEnded: rowEnded, keepRow: keepRow, keepEvent: keepEvent, isTherapy: isTherapy, rowTherapy: rowTherapy, ainsleyText: ainsleyText, THERAPY: THERAPY, cleanKidsWeek: cleanKidsWeek, cleanKid: cleanKid, ctNow: ctNow, DRESS: DRESS, RENDER_RULES: RENDER_RULES, schoolWord: schoolWord, momFree: momFree, cleanAinsley: cleanAinsley, isSpecialText: isSpecialText, isSpecialRow: isSpecialRow, possTidy: possTidy }; /* SPECIALSLAW1 r2 · node: scripts/specials-law.mjs */
 })(typeof window !== "undefined" ? window : globalThis);

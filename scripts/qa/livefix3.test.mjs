@@ -113,7 +113,7 @@ const KID_BASE_CI_SKIP = ciOnlySkip("LIVEFIX3", gitOk(["rev-parse", "--is-shallo
 /* R55 · Hayes and Harris may also differ by exactly these face tags (same five-line diff on each page):
    the private-feed.js?v=R53AR1 bump (token only; THEME_STRIP already folds it), the prism-face.css link,
    house-event-display.js?v=ACERFIX1, and the prism-face.js script tag. Any other drift still fails. */
-const BOY_CSS = '<link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=WD1R2F">\n';   /* WALLDECK1 r2f · prism-face assets carry a ?v token */
+const BOY_CSS = '<link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=ROUND1A">\n';   /* ROUND1A r1 token-only refresh (prism-face.css changed, KIDFOLD IL-040), was WD1R2F; WALLDECK1 r2f · prism-face assets carry a ?v token */
 const BOY_DISP = '<script src="house-event-display.js?v=HOTFIX1"></script>\n'; /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 const BOY_JS = '<script id="prism-face-js" src="prism-face.js?v=WD1R2F"></script>\n';
 function boyFaceOnce(t, file) {

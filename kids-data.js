@@ -2391,7 +2391,8 @@
       }).formatToParts(new Date(start)).forEach(function (x) {
         if (x.type !== "literal") p[x.type] = x.value;
       });
-      return (p.weekday || "").toUpperCase().slice(0, 3) + " · " + (p.hour || "") + ":" + (p.minute || "");
+      /* KIDFOLD (IL-050) · the countdown keeps its AM or PM ("WED · 6:50 PM"), never a bare clock */
+      return (p.weekday || "").toUpperCase().slice(0, 3) + " · " + (p.hour || "") + ":" + (p.minute || "") + (p.dayPeriod ? " " + p.dayPeriod : "");
     } catch (e) {
       return "UPCOMING";
     }
@@ -2520,13 +2521,33 @@
   /* HOTFIX1 r7 (Alfred LIVE audit defect 2) · every strip clock carries AM or PM. The face law can hand a later-day row its bare
      clock ("8:10"); the row's own start time says which half of the day it is, and without one the kid-schedule hours rule
      (consumeTimeMin: 1 to 6 read as PM) decides. */
-  function consumeAheadClock(e, time) {
+  /* KIDFOLD (IL-039) · a generated week row with no ISO of its own carries the start of the strip-queue row on the same Chicago
+     day at the same clock (any half of the day), so a later-day 7 to 11 PM row reads PM from a real start, not the hours rule.
+     Only one queue start at that day and clock counts; two (8:10 AM and 8:10 PM) leave the row to the hours rule. */
+  function consumeQueueIso(queue, dayIso, h, mm) {
+    var hit = "", n = 0;
+    (queue || []).forEach(function (it) {
+      var s = String((it && (it.startIso || it.start)) || ""), ms = Date.parse(s);
+      if (!isFinite(ms) || !/T\d{2}:\d{2}/.test(s)) return;
+      try {
+        var p = {};
+        new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+          .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+        if (p.year + "-" + p.month + "-" + p.day !== dayIso) return;
+        if (((+p.hour % 24) % 12 || 12) !== (+h % 12 || 12) || +p.minute !== +mm) return;
+        if (hit !== s) { n += 1; hit = s; }
+      } catch (eQ) { /* no ISO */ }
+    });
+    return n === 1 ? hit : "";
+  }
+  function consumeAheadClock(e, time, dayIso, queue) {
     var t = String(time || "").trim();
     var m = t.match(/^(\d{1,2}):(\d{2})\s*(am|pm)$/i);
     if (m) return m[1] + ":" + m[2] + " " + m[3].toUpperCase();
     m = t.match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return t;
     var iso = e && (e.startIso || e.start);
+    if (!isFinite(Date.parse(iso || "")) && dayIso) iso = consumeQueueIso(queue, dayIso, m[1], m[2]) || iso;   /* KIDFOLD (IL-039) */
     var ms = Date.parse(iso || "");
     if (isFinite(ms) && /T\d{2}:\d{2}/.test(String(iso))) {
       try {
@@ -2759,9 +2780,17 @@
         if (m == null) return nowMin < 17 * 60;
         return m + 10 >= nowMin;
       });
+      /* KIDFOLD (IL-039) · a row's place in its day comes from the clock it will show (its own or the carried strip-queue start),
+         so a carried 8:30 PM row sorts after that day's 3:15 PM row, not before it */
+      var sortQueue = (data.boardStrip && data.boardStrip.queue) || [];
+      var shownMin = function (r) {
+        var c = consumeAheadClock(r.e, r.p.time || "", r.iso, sortQueue);
+        var m = String(c || "").match(/^(\d{1,2}):(\d{2}) (AM|PM)$/);
+        return m ? (+m[1] % 12 + (m[3] === "PM" ? 12 : 0)) * 60 + (+m[2]) : consumeTimeMin(r.p.time);
+      };
       rows.sort(function (a, b) {
         if (a.iso !== b.iso) return a.iso < b.iso ? -1 : 1;
-        var ma = consumeTimeMin(a.p.time), mb = consumeTimeMin(b.p.time);
+        var ma = shownMin(a), mb = shownMin(b);
         if (ma == null && mb == null) return 0;
         if (ma == null) return -1;
         if (mb == null) return 1;
@@ -2779,6 +2808,8 @@
           if (!r.p.allDay) return "";
           return cue ? cue + " All day" : "All day";
         };
+        var prevIso = "";   /* KIDFOLD (IL-040) */
+        var stripQueue = (data.boardStrip && data.boardStrip.queue) || [];   /* KIDFOLD (IL-039) */
         ahead.innerHTML = rows.map(function (r) {
           var dow = CONSUME_DOW[dowIndexFromIso(r.iso)].toUpperCase();
           var dn = String(Number(r.iso.split("-")[2]));
@@ -2798,11 +2829,16 @@
               dim = ' <span class="dim">· ' + esc(parts.slice(1).join("·").trim()) + "</span>";
             }
           }
-          var time = consumeAheadClock(r.e, r.p.time || "");   /* HOTFIX1 r7 · every clock keeps AM or PM */
+          var time = consumeAheadClock(r.e, r.p.time || "", r.iso, stripQueue);   /* HOTFIX1 r7 · every clock keeps AM or PM; KIDFOLD (IL-039) */
+          /* KIDFOLD (IL-040) · the kid-world strip hides its day column, so the first row of each later day leads its clock with the
+             day ("WED 8:10 AM"); rows after it on that day do not repeat it. Ainsley's scrub keeps weekday words only. */
+          var cue = (r.iso !== DAY_ISO && r.iso !== prevIso) ? dow : "";
+          prevIso = r.iso;
+          var cueHtml = cue ? '<span class="consume-ahead-cue">' + esc(cue) + "</span> " : "";
           return '<div class="consume-ahead-row">' +
             '<span class="consume-ahead-day">' + esc(kidId === "ainsley" ? dow : (dow + " " + dn)) + "</span>" +   /* LIVEFIX3 */
             '<div class="consume-ahead-what">' + esc(what) + dim + "</div>" +
-            '<span class="consume-ahead-time">' + esc(time || dayLine(r)) + "</span>" + /* ALLDAY1 */
+            '<span class="consume-ahead-time">' + cueHtml + esc(time || (cue ? dayLine(r).replace(new RegExp("^" + cue + "\\s*"), "") : dayLine(r)) || "") + "</span>" + /* ALLDAY1; KIDFOLD (IL-040) */
             "</div>";
         }).join("");
         fitAhead(ahead);

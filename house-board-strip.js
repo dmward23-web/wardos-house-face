@@ -105,11 +105,15 @@
     return Number.isFinite(t) ? t : 0;
   }
 
+  /* STALE1 (IL-049) · a cache stamp more than 5 min in the future is clock skew or a bad hub stamp: it reads stale (age Infinity),
+     never fresh forever. Up to 5 min ahead is normal clock jitter and still reads as age 0 or near it. */
+  var STALE_SKEW_MS = 5 * 60 * 1000;
   function ageMs(data) {
     if (!data) return Infinity;
     var t = parseMs(data.fetchedAt || data.updatedAt);
     if (!t) return Infinity;
-    return Date.now() - t;
+    var age = Date.now() - t;
+    return age < -STALE_SKEW_MS ? Infinity : age;   /* STALE1 */
   }
 
   /** Clean CT wall time · "8:10 AM" (HUBFMT1 · never bare H:MM / never 24h ISO). */
@@ -1079,9 +1083,9 @@
     return out || s;
   }
 
+  /* TIMESCASE1 (IL-016) · one clock label rule across Dad and hub: "8:10 AM" (never "8:10a"), the same label the tiles read */
   function shortTime(iso) {
-    var t = clockTimeFromIso(iso) || "";
-    return t.replace(/\s*([AP])M$/i, function (_, ap) { return ap.toLowerCase(); });
+    return clockTimeFromIso(iso) || "";
   }
 
   function stopHtml(ev, isNext, prepList, noTime, alsoEvs) {
@@ -1195,13 +1199,16 @@
     if (!tItems.length) {
       html += '<span class="lb-day-tchip">Clear</span>';
     } else {
-      var showT = capByClock(tItems, 6); /* TMRSORT1 */
+      /* TIMESCASE1 (IL-018) · hub Tomorrow cap: every Tomorrow row is built in clock order (TMRSORT1) and the hub fit below caps the
+         list to the whole rows that fit, so the "+N more" count on the Tomorrow line is every row not shown (no row dropped here
+         unseen) and no chip is left cut at the card edge */
+      var showT = tItems.slice().sort(byClock);
       /* HOTFIX1 (d) · both boys' specials read the same day line after the law; one line, not two */
       var seenT = {};
       showT = showT.filter(function (e) { var key = (e.allDay ? "d" : timeLabel(e, "Day")) + "|" + dayTitle(e); if (seenT[key]) return false; seenT[key] = 1; return true; });
       for (var t = 0; t < showT.length; t++) {
         var e2 = showT[t];
-        html += '<span class="lb-day-tchip"><strong>' + esc(timeLabel(e2, "Day")) + "</strong>" +
+        html += '<span class="lb-day-tchip"' + (isKidActivity(e2) && !isNoiseEvent(e2) ? ' data-tmr-kid="1"' : "") + '><strong>' + esc(timeLabel(e2, "Day")) + "</strong>" +   /* TIMESCASE1 (IL-018) */
           esc(dayTitle(e2)) + "</span>";
       }
     }
@@ -1317,11 +1324,17 @@
         txt.forEach(function (t) { t.style.setProperty("font-size", px + "px", "important"); });
       }
       /* HOTFIX1 r7 (IL-027) · a live day (four parts, both boys) at the 16 px floor still ran the Tomorrow block past the card.
-         Today's rows never hide (HOTFIX1 (c)), so Tomorrow's chips fold from the end into a count on the Tomorrow line
-         ("Tmr Thu · +3 more"), never silently. Only a list still past the card after that says so (data-bug="overflow"). */
+         Today's rows never hide (HOTFIX1 (c)), so Tomorrow's chips fold into a count on the Tomorrow line ("Tmr Thu · +3 more"),
+         never silently. Only a list still past the card after that says so (data-bug="overflow"). */
+      /* TIMESCASE1 (IL-018) · hub Tomorrow cap: the fold also runs while any shown Tomorrow chip is cut at the card edge, folds the
+         latest non-kid rows first and kid rows only after them (TMRSORT1: kid rows never go for noise), and the count is every
+         row folded, which is now every Tomorrow row not shown */
+      var chipCut = function () { return tChips.some(function (c) { return c.style.display !== "none" && hung(c); }); };
+      var foldOrder = tChips.filter(function (c) { return !c.hasAttribute("data-tmr-kid"); }).reverse()
+        .concat(tChips.filter(function (c) { return c.hasAttribute("data-tmr-kid"); }).reverse());
       var folded = 0;
-      for (var tf = tChips.length - 1; tf >= 0 && anyPast(); tf--) {
-        tChips[tf].style.setProperty("display", "none", "important");
+      for (var tf = 0; tf < foldOrder.length && (anyPast() || chipCut()); tf++) {
+        foldOrder[tf].style.setProperty("display", "none", "important");
         folded += 1;
         if (tHead) tHead.textContent = tHead.getAttribute("data-tmr-label") + " \u00b7 +" + folded + " more";
       }
@@ -1737,6 +1750,6 @@
     CAL_FRESH_MS: CAL_FRESH_MS,
     /* DADSEAT1 · read-only helpers for the Dad seat page */
     _h: { lastCal: function () { return LAST_CAL; }, eventEndMs: eventEndMs, isAllDayEv: isAllDayEv, loadCal: loadCal, listEvents: listEvents, eventStartMs: eventStartMs, eventDayIso: eventDayIso,
-      whoNames: whoNames, dayTitle: dayTitle, shortTime: shortTime, isPrep: isPrep, addDaysIso: addDaysIso }
+      whoNames: whoNames, dayTitle: dayTitle, shortTime: shortTime, isPrep: isPrep, addDaysIso: addDaysIso, ageMs: ageMs, capByClock: capByClock }
   };
 })(typeof window !== "undefined" ? window : globalThis);

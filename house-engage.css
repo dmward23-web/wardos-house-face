@@ -3178,6 +3178,8 @@ body.theme-ainsley .consume-ahead-day { color: #c8b060; }
   color: rgba(170,185,200,0.55);
   font-size: 12px;
 }
+/* KIDFOLD (IL-040) · the day cue in the time cell shows only where the day column is hidden (kid-world strip, prism-face.css) */
+.consume-ahead-cue { display: none; }
 .consume-ahead-time {
   font-family: ui-monospace, "JetBrains Mono", Menlo, monospace;
   font-size: 12px; font-weight: 600;

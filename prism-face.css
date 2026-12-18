@@ -1595,6 +1595,8 @@ html body section.col .chore .chore-ico svg {
     gap: 8px !important;
   }
   html.kw-root:not(#hf-wall-off) body.kw-on #sec-days .consume-ahead-day { display: none !important; }
+  /* KIDFOLD (IL-040) · with the day column hidden, the first row of each later day carries its day in the time cell */
+  html.kw-root:not(#hf-wall-off) body.kw-on #sec-days .consume-ahead-cue { display: inline !important; }
   html.kw-root:not(#hf-wall-off) body.kw-on #sec-days .consume-ahead-time {
     display: block !important;
     order: 0 !important;

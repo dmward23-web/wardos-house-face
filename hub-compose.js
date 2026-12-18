@@ -176,7 +176,12 @@
         var clock = String((row && row.when) || "").match(/(\d{1,2}:\d{2}\s*(?:am|pm))/i);
         if (clock) view = { title: view.title, time: clock[1] };
       }
-      if (!best || ms < best.ms) best = { ms: ms, view: view };
+      /* TIMESCASE1 (IL-001) · the hero's next-timed-row rule (kids-data.js consumePickNext): a timed row that is on now or starts
+         later today wins over today's all-day row; the all-day row holds the tile only when nothing timed is left today, and
+         a later day's rows read in start order after it */
+      var timedToday = !view.allDay && !/^all day$/i.test(String(view.time || "")) && (ms <= now || sameChicagoDay(ms, now));
+      var rank = timedToday ? 0 : 1;
+      if (!best || rank < best.rank || (rank === best.rank && ms < best.ms)) best = { ms: ms, view: view, rank: rank };
     });
     if (!best) return null;
     var out = {};
@@ -194,9 +199,11 @@
     if (!(view.startMs > now)) return "";
     try {
       if (chicagoParts(view.startMs).day === chicagoParts(now).day) return "";
-      return new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(new Date(view.startMs)).toUpperCase();
+      return sentenceDay(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" }).format(new Date(view.startMs)));   /* TIMESCASE1 (IL-016) */
     } catch (e) { return ""; }
   }
+  /* TIMESCASE1 (IL-016) · a weekday in a clock label reads in sentence case ("Mon", never "MON") */
+  function sentenceDay(d) { d = String(d || ""); return d.charAt(0).toUpperCase() + d.slice(1).toLowerCase(); }
   function tileTime(view) {
     if (!view) return "";
     var t = view.time ? String(view.time).replace(/\b([ap])m\b/i, function (_, ap) { return ap.toUpperCase() + "M"; }) : "";

@@ -72,5 +72,5 @@ test("CAMREST5 · source: CSS only fixes and CAMREST5 tokens", () => {
   assert.match(S, /@media \(min-width: 1920px\) \{[^@]*article\.light-pad\.cmd-panel \{ flex-wrap: wrap !important;[^@]*\.light-pad-src \{ min-width: 0 !important;[^}]*white-space: normal !important;/);
   assert.match(C, /#hub-cam-deck \.hub-cam-label\.hub-cam-label \{ font-size: 14px !important; \}/);
   for (const f of ["sheet-index.html", "sheet-google-home.html"]) assert.match(read(f), /tokens-hub-cams\.css\?v=CAMREST5"/, f);
-  for (const f of ["sheet-index.html", "sheet-google-home.html", "sheet-lights.html", "kid-harris.html"]) assert.match(read(f), /house-lights\.js\?v=SUNHOME1"/, f);
+  for (const f of ["sheet-index.html", "sheet-google-home.html", "sheet-lights.html", "kid-harris.html"]) assert.match(read(f), /house-lights\.js\?v=ROUND1A"/, f);   /* ROUND1A r1 token-only refresh (STALE1 IL-049 changed house-lights.js), was SUNHOME1 */
 });

@@ -215,7 +215,7 @@ const TEXT_KEYS = ["summary", "location", "l", "title", "what", "hint", "label",
 test("FACESTRIP1 static: the law runs on every feed payload before any page sees it, and money feeds never touch storage", () => {
   const law = read("house-face-law.js"), pf = read("private-feed.js");
   assert.match(law, /function faceText\(s\) \{\n[^\n]*\n\s*s = moneyFree\(s\); if \(!s\) return s;/, "faceText money-frees first, for every string");
-  assert.match(law, /if \(typeof v === "string" && !\(key && SKIP_KEY\.test\(key\)\)\) return isCustody\(v\) \? "" : faceText\(v\);/, "cleanFeed walk hands every text string to faceText");
+  assert.match(law, /if \(typeof v === "string" && !\(key && SKIP_KEY\.test\(key\)\)\) return isCustody\(v\) \? "" : possTidy\(faceText\(v\), key\);/, "cleanFeed walk hands every text string to faceText");   /* ROUND1A r1 (IL-061) · the render-time tidy runs on faceText's output; faceText itself is unchanged */
   const skip = new RegExp(law.match(/var SKIP_KEY = \/(.*)\/;/)[1]);
   for (const k of TEXT_KEYS) assert.ok(!skip.test(k), "text key " + k + " is not skipped");
   assert.match(pf, /var LAW_FEEDS = \{ "cal-live": 1, "cal-months": 1, "kids-week": 1 \};/);
@@ -264,7 +264,7 @@ test("FACESTRIP1 static: every page that reads a calendar feed loads private-fee
   for (const p of pages) {
     const s = read(p), loads = js.filter((f) => s.includes(path.basename(f) + "?") || s.includes(path.basename(f) + '"'));
     if (!CONSUMERS.test(s.replace(/<script src[^>]*>/g, "")) && !loads.length) continue; n++;
-    if (!/private-feed\.js/.test(s) || !/house-face-law\.js\?v=HOTFIX1/.test(s)) bad.push(p + " (" + loads.join(",") + ")"); /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */
+    if (!/private-feed\.js/.test(s) || !/house-face-law\.js\?v=ROUND1A/.test(s)) bad.push(p + " (" + loads.join(",") + ")"); /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */
   }
   assert.ok(n >= 15, "consumer pages found: " + n);
   assert.deepEqual(bad, []);
@@ -272,7 +272,7 @@ test("FACESTRIP1 static: every page that reads a calendar feed loads private-fee
 test("FACESTRIP1 static: house-face-law.js is re-tokened FACESTRIP1 on every page that loads it", () => { /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
   const SKIPD = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/, hits = [], old = []; let n = 0;
   (function walk(d) { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = d ? d + "/" + e.name : e.name; if (e.isDirectory()) { if (!SKIPD.test(e.name)) walk(p); }
-    else if (e.name.endsWith(".html")) for (const m of read(p).matchAll(/house-face-law\.js(\?v=[A-Za-z0-9_.-]+)?["']/g)) { n++; if (m[1] !== "?v=HOTFIX1" /* HOTFIX1 · token-only refresh */) old.push(p + " " + (m[1] || "(no token)")); } } })("");
+    else if (e.name.endsWith(".html")) for (const m of read(p).matchAll(/house-face-law\.js(\?v=[A-Za-z0-9_.-]+)?["']/g)) { n++; if (m[1] !== "?v=ROUND1A" /* ROUND1A r1 · token-only refresh (IL-061), was HOTFIX1 */) old.push(p + " " + (m[1] || "(no token)")); } } })("");
   assert.ok(n >= 47, "tags found " + n); assert.deepEqual(old, []);
 });
 
