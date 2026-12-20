@@ -24,7 +24,7 @@ const FORMS = ["Qzv IEP night at the qzgym", "Qzv I.E.P. night", "Qzv IEPs night
 const allDay = (t) => ({ when: "Mon \u00b7 All day", what: t, startIso: "2026-12-07T00:00:00-06:00", endIso: "2026-12-08T00:00:00-06:00", allDay: true, badges: [] });
 const DROP = { when: "Mon \u00b7 8:10", what: "Qzcl drop", startIso: "2026-12-07T08:10:00-06:00", endIso: "2026-12-07T08:40:00-06:00", badges: [] };
 
-function feedsDir(forms) {
+function feedsDir(forms, opts = {}) {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "svchub1-"));
   fs.chmodSync(dir, 0o700);
   const kw = JSON.parse(fs.readFileSync(path.join(FX, "kids-week.synthetic.json"), "utf8"));
@@ -32,7 +32,7 @@ function feedsDir(forms) {
   assert.ok(kw.kids.dan, "Dad's list in the fixture");
   const k = kw.kids.dan;
   for (const l of ["today", "upcoming", "school", "sports", "week", "appointments"]) if (Array.isArray(k[l])) k[l] = [];
-  k.upcoming = forms.slice(1).map(allDay).concat([DROP]);
+  k.upcoming = forms.slice(1).map(allDay).concat(opts.noDrop ? [] : [DROP]);
   k.hottest = allDay(forms[0]);
   fs.writeFileSync(path.join(dir, "kids-week.json"), JSON.stringify(kw));
   const cal = JSON.parse(fs.readFileSync(path.join(FX, "cal-live.synthetic.json"), "utf8"));
@@ -89,7 +89,11 @@ test("SVCHUB1: services forms on a hottest all-day row never paint on a hub stri
       assert.ok(/^8:10\b/.test(t) || /all day/i.test(t) || t === "", "form " + i + ": Dad's tile drops it or paints it cut (" + t.length + ")");
       fs.rmSync(dir, { recursive: true, force: true });
     }
-    dir = feedsDir([FORMS[0]]);
+    /* ROUND1B (Round 1A disclosure 4, Atlas 3:10 PM Dec 17): since IL-001 the timed 8:10 drop wins Dad's tile over the all-day row,
+       so the mutant fixture carries no timed row: the all-day services row is the only candidate. Control: the real tree still paints 0. */
+    dir = feedsDir([FORMS[0]], { noDrop: true });
+    const ctl = replay(dir, ["sheet-index.html"])("sheet-index.html");
+    assert.equal(ctl.svc, 0, "control (no timed row, real tree): 0 services on the hub");
     mt = mutTree("hub-compose.js", [["if (rowAnyServices(row)) return;", "/* mutant: services check removed */"], ["var cut = FL.servicesCut(view.title);", "var cut = view.title;"]]);
     const m = replay(dir, ["sheet-index.html"], mt)("sheet-index.html");
     assert.ok(m.svc > 0, "check-removed mutant: the checker counts the painted services row " + m.svc);

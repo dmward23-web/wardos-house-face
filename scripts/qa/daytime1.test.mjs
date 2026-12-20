@@ -1,5 +1,5 @@
 /* DAYTIME1 P1m · Alfred WALLLOOK1 r5 gate #4, cut onto main alone (Atlas 12:25 PM Dec 8 2026: P1's CSS fix ships by itself today).
-   A hub Day card row with a long title keeps its whole time ("10:00a"): every glyph of the time sits inside its own box and its row,
+   A hub Day card row with a long title keeps its whole time ("10:00 AM" since IL-016, Round 1A): every glyph of the time sits inside its own box and its row,
    on one line, never clipped to "10:". Red: a copied tree with the time rule taken out.
    Neutral fixtures only (Qz* titles). A missing browser or python is a FAIL, never a skip. */
 import test from "node:test";
@@ -68,18 +68,18 @@ function mutTree(file, from, to) {
   return dst;
 }
 
-test("DAYTIME1 P1m: a long Day card title keeps its whole 10:00a time; the time-rule mutant goes red", () => {
+test("DAYTIME1 P1m: a long Day card title keeps its whole 10:00 AM time; the time-rule mutant goes red", () => {
   const x = replay(ROOT);
   const t = (x.dayTimes || []).find((d) => /^10:/.test(d.text));
   assert.ok(t, "the 10:00 row paints on the Day card " + JSON.stringify([x.dayTimes, x.dayParts]));
-  assert.equal(t.text, "10:00a", "the full time label");
+  assert.equal(t.text, "10:00 AM", "the full time label (IL-016 · Round 1B: was 10:00a)");
   /* main fits a Day card title to one line, so the long title squeezes the time chip there (on the r5 stack it wraps instead); the case under test is the squeeze either way */
   assert.ok(t.inside && !t.clip && t.n === 1, "every glyph of the time sits inside its box and row, one line, no clip");
-  for (const d of x.dayTimes) assert.ok(/^(?:\d{1,2}:\d{2}[ap]|All day|Day)$/.test(d.text) && d.inside && !d.clip, "every Day card time whole: " + d.text);
+  for (const d of x.dayTimes) assert.ok(/^(?:\d{1,2}:\d{2} (?:AM|PM)|All day|Day)$/.test(d.text) && d.inside && !d.clip, "every Day card time whole: " + d.text);
   const c = mutTree("sheet-index.html", RULE, "/* mutant */");
   try {
     const m = replay(c);
     const mt = (m.dayTimes || []).find((d) => /^10/.test(d.text));
-    assert.ok(!mt || mt.text !== "10:00a" || !mt.inside || mt.clip || mt.n > 1, "the time-rule mutant goes red " + JSON.stringify(mt || null));
+    assert.ok(!mt || mt.text !== "10:00 AM" || !mt.inside || mt.clip || mt.n > 1, "the time-rule mutant goes red " + JSON.stringify(mt || null));
   } finally { fs.rmSync(c, { recursive: true, force: true }); }
 });

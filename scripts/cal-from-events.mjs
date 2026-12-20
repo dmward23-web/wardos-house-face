@@ -12,13 +12,16 @@
  *
  * Usage:
  *   node scripts/cal-from-events.mjs --events <dump.json> [--out data/cal-live.json] [--patch-week kids-week.json]
+ * Input dump must be a {"events":[...]} object (not a bare array); MCP list_events output is the right shape.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents } from "./private-dir.mjs"; /* PRIVFEED1 · EXTFILTER1 */
+import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents, apptMark } from "./private-dir.mjs"; /* PRIVFEED1 · EXTFILTER1 */
 import { createRequire } from "node:module";
 import { ctMidnight, ctMidnightIso } from "./ct-midnight.mjs"; /* DATA1 P1-5 */
+import { isSpecialTitle, specialRole, mayLead, SPECIALS_PIN_UNTIL } from "./specials-law.mjs"; /* SPECIALSLAW1 · one specials law, shared with calendar-refresh.mjs */
+import { kidRideTarget } from "./calendar-refresh.mjs"; /* WALLERRAND1 · one shared kid-ride rule */
 createRequire(import.meta.url)("../house-face-law.js");   /* PRIVFEED3 · LAW8C1: sets globalThis.HouseFaceLaw (one dress-up law, shared with the glass) */
 const FACE_LAW = globalThis.HouseFaceLaw;
 createRequire(import.meta.url)("../house-event-display.js"); /* KID-FEED-SAFETY · deny provider/therapy before glass text */
@@ -196,6 +199,36 @@ export function endIsoLocal(e) {
   return null;
 }
 
+/* JESSYNEXT1 · CONTRACTOR class = hired work at the house (house projects, trades, lawn, cleaners). Classed by an explicit
+   marker (extendedProperties.private.wardosClass=contractor, or #contractor / [contractor] in title or notes) or a trade
+   word in the title. Never by a person's name. Contractor rows stay in upcomingLeaves; they never lead Next Up. */
+const CONTRACTOR_MARK = /#contractor\b|\[contractor\]/i;
+const CONTRACTOR_TRADE = /\bhouse[\s-]*projects?\b|\bhome[\s-]*(?:repairs?|projects?)\b|\bcontractors?\b|\bhandy(?:man|men)\b|\bplumb(?:er|ers|ing)\b|\belectricians?\b|\bhvac\b|\broof(?:er|ers|ing)\b|\bdrywall\b|\binstall(?:er|ers|ation)\b|\blawn\b|\bmow(?:ing)?\b|\b(?:house|home)[\s-]*clean(?:ing|ers)?\b|\bcleaners\b|\bpest[\s-]*control\b|\bappliance[\s-]*repair\b/i;
+/* MUST-KEEP (Alfred 6:16 PM): a family-led title is a family event (kid homework "house project", "lawn" games) and is never
+   classed by trade word; only an explicit marker can class it. */
+const FAMILY_LEAD = /^\s*(?:Ainsley|Hayes|Harris|Kids?|Boys|Dan|Dad|Family)\b/i;
+export function isContractorWork(e) {
+  if (!e) return false;
+  const priv = (e.extendedProperties && e.extendedProperties.private) || {};
+  if (String(priv.wardosClass || "").toLowerCase() === "contractor") return true;
+  if (CONTRACTOR_MARK.test(`${e.summary || ""}\n${e.description || ""}`)) return true;
+  const title = String(e.summary || "");
+  if (FAMILY_LEAD.test(title)) return false;
+  return CONTRACTOR_TRADE.test(title);
+}
+
+/* WALLERRAND1 (Atlas 10:29 PM CT Dec 16) · Dan's errand / order / gift pickups ("Pick up Boulevard tees · order #…") stay on Dan's own
+   calendar only: the wall is in the kids' sight. Same rule as the calendar-refresh.mjs RIDES LAW narrowing: a title led by
+   "Pick up" / "Drop" stays only if kidRideTarget() (imported from calendar-refresh.mjs, one shared rule) says it names a kid or a
+   kid place. School-code "drop" / "pickup" titles are school runs and are never dropped here. */
+const SCH_RUN_WE1 = String(createRequire(import.meta.url)("../school-names.js").alt() || "");
+function danErrandPickup(summary) {
+  const t = String(summary || "");
+  if (!/^(Pick\s*up|Drop)\b/i.test(t)) return false;
+  if (SCH_RUN_WE1 && new RegExp("(?:" + SCH_RUN_WE1 + ") (drop|pickup)", "i").test(t)) return false;
+  return !kidRideTarget(t);
+}
+
 function slimEvent(e) {
   const start = eventStart(e);
   const end = eventEnd(e);
@@ -252,8 +285,8 @@ function buildBoardStrip(next, todayIso, leaveish) {
     return {
       label: "Next up · today",
       time: "",
-      place: "Clear · no future on glass",
-      detailHtml: "Calendar window empty · America/Chicago",
+      place: "Clear",          /* HERODR1 r2 (Alfred F3, Atlas 12/5): an all-hidden or empty window says just "Clear" */
+      detailHtml: "&nbsp;",    /* non-empty on purpose: the page keeps the old detail when this is "" (index.html applyLeaveFromCal) */
       badge: chicagoParts().weekday,
     };
   }
@@ -329,6 +362,13 @@ export function isUpcomingOrAllDayToday(e, nowMs) {
   if (!e || !e.startMs) return false;
   if (e.startMs > nowMs) return true;
   return !!(e.allDay && e.endMs && e.endMs > nowMs);
+}
+/* WALLFIX1 #1 (Alfred 12:22) · a timed row that has started stays on the list until it ENDS. Before this, the first refresh
+   after a row's start dropped it from cal-live.upcomingLeaves, so the hub's today list lost a game that was still on.
+   isUpcomingOrAllDayToday keeps its meaning (ALLDAY1 tests); Next Up (heroPool) and the next-Leave line stay start > now. */
+export function isOnOrUpcoming(e, nowMs) {
+  if (isUpcomingOrAllDayToday(e, nowMs)) return true;
+  return !!(e && e.startMs && !e.allDay && e.endMs && e.endMs > nowMs);
 }
 export function dressFree(list) { return (list || []).filter((e) => { const t = e && (e.summary || e.what || e.title) || ""; return !FACE_LAW.isDressDay(t) || FACE_LAW.isColorDay(t); }); }
 
@@ -460,7 +500,7 @@ function patchKidsWeek(weekPath, cal, upcoming, slimAll) {
     }
     if (week.kids.ainsley.hottest && /vanity|Jessy|SUN/i.test(JSON.stringify(week.kids.ainsley.hottest))) {
       /* Point hottest at next real ainsley item if still sun-locked */
-      const nextA = upcoming.find((e) => /Ainsley/i.test(e.summary || "") && e.startMs > nowMs);
+      const nextA = upcoming.find((e) => /Ainsley/i.test(e.summary || "") && mayLead(e.summary) && e.startMs > nowMs); /* SPECIALSLAW1 */
       if (nextA) {
         const p = chicagoParts(new Date(nextA.startMs));
         week.kids.ainsley.hottest = {
@@ -508,7 +548,7 @@ function patchKidsWeek(weekPath, cal, upcoming, slimAll) {
   }
 
   week = cleanWeek(week); /* PRIVFEED3 · TEXTLAW1 words + LAW8C1 no dress-up rows, at the source */
-  const text = JSON.stringify(week);
+  const text = JSON.stringify(apptMark(week));   /* APPT1 */
   assertPrivateOut(weekPath, "kids-week"); /* PRIVFEED1 */
   fs.writeFileSync(weekPath, text + "\n");
 
@@ -518,8 +558,39 @@ function patchKidsWeek(weekPath, cal, upcoming, slimAll) {
 }
 
 /* PRIVFEED3 · kids-week through the same law: dress-up / colour-day rows out (FACE_LAW.cleanFeed), then text law words */
-export function cleanWeek(week) { return cleanDeep(FACE_LAW.cleanFeed("kids-week", week)); }
-export function cleanCal(cal) { return cleanDeep(FACE_LAW.cleanFeed("cal-live", cal)); }
+/* CALLIVE-NODOLLAR r2 (Alfred 8:49 CT) · last pass, after the text law: 0 '$' anywhere in the file. No skip: every key, every length,
+   URL- and date-led strings too. A link value (href/url/link/... key, or an https:/http:/data:/mailto:/tel:/www. value) that holds a '$'
+   is DROPPED whole (field or array item), never rewritten, so no real link is ever bent; links without '$' are untouched.
+   Skip-key values (id, start, end, *Iso, tz, status ...) only lose the '$' character (shape kept); other text loses amounts whole, then any '$',
+   then empty / padded brackets. Object keys lose '$' too. Idempotent; a value without '$' is returned as is. */
+const NODOLLAR_URL_KEY = /^(href|url|link|htmlLink|src|icon|image|img|.*Url|.*Href|.*Link)$/;
+const NODOLLAR_URL_VAL = /^\s*(https?:|data:|mailto:|tel:|www\.)/i;
+/* CALLIVE-NODOLLAR r3 (Alfred 9:30 CT) · ONE money law: amount + sign regexes come from text-law.json rule ids "money" / "moneysign"
+   (the same rule objects cleanText applies above); no private pattern here. Missing rule = hard fail. */
+const moneyRule = (id) => { const r = TEXT_LAW.rules.find((x) => x.id === id); if (!r || typeof r.re !== "string") throw new Error("HARD FAIL: text-law.json has no '" + id + "' rule"); return r; };
+export const MONEY_SRC = moneyRule("money").re;
+export const MONEY_SIGN_SRC = moneyRule("moneysign").re;
+const NODOLLAR_MONEY = new RegExp(MONEY_SRC, (moneyRule("money").flags || "") + "g");
+const MONEY_SIGN_RE = new RegExp(MONEY_SIGN_SRC, "g");
+const MONEY_SIGN_ONE = new RegExp(MONEY_SIGN_SRC);
+const hasMoneySign = (s) => typeof s === "string" && MONEY_SIGN_ONE.test(s);
+const NODOLLAR_TITLE_KEY = /^(summary|what|title|label|l|name|text|line)$/; /* display titles: never an href on any page (rg house-*.js), a row needs one, so a URL-led title is text: amounts and '$' go, the row stays */
+const nodollarLink = (k, v) => typeof v === "string" && hasMoneySign(v) && ((k && NODOLLAR_URL_KEY.test(k)) || (NODOLLAR_URL_VAL.test(v) && !(k && NODOLLAR_TITLE_KEY.test(k))));
+export function noDollarText(s) {
+  return s.replace(NODOLLAR_MONEY, "").replace(MONEY_SIGN_RE, "").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s*\(\)/g, "").replace(/\s{2,}/g, " ").trim();
+}
+export function noDollarDeep(o, key) {
+  if (Array.isArray(o)) return o.filter((v) => !nodollarLink(key, v)).map((v) => noDollarDeep(v, key));
+  if (o && typeof o === "object") {
+    const r = {};
+    for (const k of Object.keys(o)) { if (nodollarLink(k, o[k])) continue; r[hasMoneySign(k) ? k.replace(MONEY_SIGN_RE, "") : k] = noDollarDeep(o[k], k); }
+    return r;
+  }
+  if (typeof o === "string" && hasMoneySign(o)) return key && TEXT_SKIP_KEY.test(key) ? o.replace(MONEY_SIGN_RE, "") : noDollarText(o);
+  return o;
+}
+export function cleanWeek(week) { return noDollarDeep(cleanDeep(FACE_LAW.cleanFeed("kids-week", week))); }
+export function cleanCal(cal) { return noDollarDeep(cleanDeep(FACE_LAW.cleanFeed("cal-live", cal))); }
 
 /* TEXTLAW3-style --reclean for the PRIVATE copies (words + dress rows only; no fetch, ids/times/custody untouched; idempotent) */
 function reclean() {
@@ -580,6 +651,7 @@ function main() {
     process.exit(1);
   }
 
+  const contractorIds = new Set(dump.events.filter((e) => e && e.id && isContractorWork(e)).map((e) => e.id)); /* JESSYNEXT1 */
   const slimAll = dump.events
     .filter((e) => e && !isCancelled(e))
     .map(slimEvent)
@@ -597,14 +669,17 @@ function main() {
     for (const p of new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(now)) b[p.type] = p.value;
     return Number(b.hour) * 60 + Number(b.minute);
   })();
-  const isPinnedSpecial = (e) =>
-    SCHOOL_SPECIALS_RE.test(e.summary || "") && !/No Specials/i.test(e.summary || "") &&
-    String(e.start || "").slice(0, 10) === todayIso && ctMin < 8 * 60 + 40 && e.startMs <= now.getTime();
+  /* SPECIALSLAW1 (Atlas ruling 8:33 CT) · today's specials chip is pinned from 00:00 (not only once its stub starts) to
+     8:39; after that it is gone; a later day's special is only that day's all-day chip. None is ever a timed row here. */
+  const specRole = (e) => (isSpecialTitle(e.summary) && !e.allDay ? specialRole(String(e.start || "").slice(0, 10), todayIso, ctMin) : "");
+  const isPinnedSpecial = (e) => specRole(e) === "chip-today";
   const upcoming = slimAll
-    .filter((e) => isUpcomingOrAllDayToday(e, now.getTime()) || isPinnedSpecial(e))   /* ALLDAY1 · an all-day row runs until its end date */
-    .map((e) => (isPinnedSpecial(e) ? { ...e, allDay: true, start: todayIso, end: todayIso, pinnedUntil: "8:40" } : e))
+    .filter((e) => (isOnOrUpcoming(e, now.getTime()) && specRole(e) !== "gone") || isPinnedSpecial(e))   /* WALLFIX1 #1 · on until end */   /* ALLDAY1 · an all-day row runs until its end date */
+    .map((e) => (isPinnedSpecial(e) ? { ...e, allDay: true, start: todayIso, end: todayIso, pinnedUntil: SPECIALS_PIN_UNTIL }
+      : specRole(e) === "chip-day" ? { ...e, allDay: true, start: String(e.start).slice(0, 10), end: String(e.start).slice(0, 10) } : e))
     .filter((e) => !/^GET\s*·/i.test(e.summary || "") && !/^Atlas:/i.test(e.summary || ""))
     .filter((e) => !isSoft(e))
+    .filter((e) => !danErrandPickup(e.summary))   /* WALLERRAND1 · Dan errand / order pickups never reach cal-live (upcomingLeaves, Next Up, strip) */
     .filter((e) => !FACE_LAW.isDressDay(e.summary || "") || FACE_LAW.isColorDay(e.summary || ""))   /* LAW8C1 · DRESSOK1: colour days pass as markers */
     .sort((a, b) => a.startMs - b.startMs);
 
@@ -612,7 +687,22 @@ function main() {
      Hallway glance: prefer Busy leave/DRIVE over Free admin (Sign up / ParentSquare).
      Rank within the next 18h window, then earliest start. */
   const ADMIN_HERO_SKIP = /^Sign up\b|ParentSquare|conference sign-?ups?/i;
-  const heroPool = upcoming.filter((e) => !e.pinnedUntil && e.startMs > now.getTime() && !ADMIN_HERO_SKIP.test(e.summary || ""));
+  /* HERODR1 (Atlas 12/5): a row the face law drops (doctor / therapy / custody / dress-up ...) is never the Next Up hero or the
+     strip's next-Leave line. Before this, a doctor row soonest became the hero and the law then removed cal-live.boardStrip
+     whole: a blank Next Up. The test is the law's own verdict on the row (cleanFeed), so the hero can never be a row the
+     face would hide. Fails closed: if the law throws, the row is not a hero. */
+  const lawKeeps = (e) => {
+    try {
+      if (!FACE_LAW.keepEvent(e)) return false;
+      const o = FACE_LAW.cleanFeed("cal-live", { upcomingLeaves: [JSON.parse(JSON.stringify(e))] });
+      return !!(o && Array.isArray(o.upcomingLeaves) && o.upcomingLeaves.length === 1);
+    } catch { return false; }
+  };
+  const stripKeeps = (s) => {
+    try { const o = FACE_LAW.cleanFeed("cal-live", { boardStrip: JSON.parse(JSON.stringify(s)) }); return !!(o && o.boardStrip && o.boardStrip.place); }
+    catch { return false; }
+  };
+  const heroPool = upcoming.filter((e) => !e.pinnedUntil && mayLead(e.summary) && e.startMs > now.getTime() && !ADMIN_HERO_SKIP.test(e.summary || "") && !(e.id && contractorIds.has(e.id)) && lawKeeps(e)); /* SPECIALSLAW1 · never the hero · JESSYNEXT1 · never a contractor row · HERODR1 · never a law-dropped row */
   function heroRank(e) {
     const t = String(e.summary || "");
     if (e.busy && /\bDRIVE\b/.test(t)) return 0; // case-sensitive DRIVE token (not "before drive")
@@ -622,19 +712,22 @@ function main() {
   }
   const horizonMs = now.getTime() + 18 * 60 * 60 * 1000;
   const near = heroPool.filter((e) => e.startMs <= horizonMs);
-  const pool = (near.length ? near : heroPool).slice().sort((a, b) => {
-    const ra = heroRank(a), rb = heroRank(b);
-    if (ra !== rb) return ra - rb;
-    return a.startMs - b.startMs;
-  });
-  let next = pool[0] || null;
-
+  /* HERORANK1 (Atlas 12/13): inside the 18h window rank leads, then start. Outside it (nothing starts within 18h) the pool
+     sorts by start first and the rank only breaks a tie, so a later Dan errand never beats an earlier kid item. */
+  const pool = near.length
+    ? near.slice().sort((a, b) => heroRank(a) - heroRank(b) || a.startMs - b.startMs)
+    : heroPool.slice().sort((a, b) => a.startMs - b.startMs || heroRank(a) - heroRank(b));
   const leaveTitles = upcoming.filter(
-    (e) => e.busy && (/^Leave\b/i.test(e.summary) || /^Leave\s*·/i.test(e.summary))
+    (e) => e.busy && e.startMs > now.getTime() && (/^Leave\b/i.test(e.summary) || /^Leave\s*·/i.test(e.summary)) && lawKeeps(e)   /* WALLFIX1 · next Leave is still future-only */   /* HERODR1 */
   );
   const nextLeaveish = leaveTitles[0] || null;
 
-  const boardStrip = buildBoardStrip(next, todayIso, nextLeaveish);
+  let next = pool[0] || null;
+  /* HERODR1 · backstop: if the law would still remove the finished strip, drop the next-Leave line, then fall back to the
+     clear strip. cal-live.boardStrip is never removed by the law, so Next Up is never blank. */
+  let boardStrip = buildBoardStrip(next, todayIso, nextLeaveish);
+  if (!stripKeeps(boardStrip)) boardStrip = buildBoardStrip(next, todayIso, null);
+  if (!stripKeeps(boardStrip)) { next = null; boardStrip = buildBoardStrip(null, todayIso, null); }
 
   /* Public slim (no startMs/endMs internals in committed JSON — keep them for UI filter ease actually keep start/end ISO) */
   const publicUpcoming = upcoming.map(({ startMs, endMs, ...rest }) => rest);
@@ -656,9 +749,10 @@ function main() {
     error: null,
   };
 
-  writeJson(args.outPath, cleanCal(cal));   /* TEXTLAW1 + LAW8C1 */
+  const calOut = apptMark(cleanCal(cal));   /* APPT1 */   /* R3-HUNK-C (CALLIVE-NODOLLAR r3) · the run log reads the cleaned payload, never the raw summary */
+  writeJson(args.outPath, calOut);   /* TEXTLAW1 + LAW8C1 */
   console.log(
-    `cal-live → ${args.outPath} · status=${cal.status} · upcoming=${publicUpcoming.length} · next=${publicNext ? publicNext.summary : "(none)"}`
+    `cal-live → ${args.outPath} · status=${cal.status} · upcoming=${publicUpcoming.length} · next=${calOut.nextLeave ? noDollarText(String(calOut.nextLeave.summary || "")) : "(none)"}`
   );
 
   if (args.patchWeek) {

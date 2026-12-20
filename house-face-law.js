@@ -293,10 +293,17 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
      of a row ('<store> delivery to <name>'s (<town>)' arrives as '<store> delivery to (<town>)'), the orphan 'to' / 'for' / 'at' and
      any empty parens go, so it reads '<store> delivery (<town>)'. A location loses separators left at either end (', <street>').
      The refresh scrub is not edited (Atlas 5:48 PM); faceText itself is unchanged (it stays byte-equal to the calendar writers). */
-  var ORPHAN_PREP = /\s+\b(?:to|for|at)\b(?=\s*(?:\(|\u00b7|,|;|$))/gi;
-  function possTidy(t, key) {
+  var ORPHAN_PREP = /[^\S\n]+\b(?:to|for|at)\b(?=[^\S\n]*(?:\(|\u00b7|,|;))/gi;   /* IL-061 · orphan prep before ( · , ; (ungated) */
+  var EOS_PREP = /[^\S\n]+\b(?:to|for|at)\b[^\S\n]*$/i;   /* IL-154 option (c) · end-of-string to / for / at trim, only when faceText changed the string */
+  function possTidy(t, key, scrubbed) {
     if (typeof t !== "string" || !t) return t;
-    var u = t.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\(\s*\)/g, "").replace(ORPHAN_PREP, "").replace(/\s+\(/g, " (").replace(/\s{2,}/g, " ");
+    /* IL-154 (Alfred Round 1A C2): horizontal whitespace only, so a multi-line field keeps its newlines ("\n\n" is never folded) */
+    /* IL-154 (c) (Atlas 3:30 PM Dec 17): scrubbed === false = faceText left the string alone, so a "to / for / at" that already ended the
+       string stays; one that only ends the string after the empty-paren removal ("... for ()") is still tidied (IL-061 unchanged) */
+    var eosOwn = EOS_PREP.test(t);
+    var u = t.replace(/\([^\S\n]+/g, "(").replace(/[^\S\n]+\)/g, ")").replace(/\([^\S\n]*\)/g, "").replace(ORPHAN_PREP, "");
+    if (scrubbed !== false || !eosOwn) u = u.replace(EOS_PREP, "");
+    u = u.replace(/[^\S\n]+\(/g, " (").replace(/[^\S\n]{2,}/g, " ");
     if (key === "location" || key === "where") u = u.replace(/^[\s,;:\u00b7\-\u2013\u2014]+|[\s,;:\u00b7\-\u2013\u2014]+$/g, "");
     return u.trim();
   }
@@ -560,7 +567,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
   function scrubMember(v) {
     var o = {};
     var k;
-    for (k in KEEP_FIELD) if (KEEP_FIELD[k] && k !== "when" && k !== "time" && v[k] != null) o[k] = typeof v[k] === "string" ? possTidy(faceText(v[k]), k) : v[k];   /* TIMESCASE1 (IL-061) */
+    for (k in KEEP_FIELD) if (KEEP_FIELD[k] && k !== "when" && k !== "time" && v[k] != null) o[k] = typeof v[k] === "string" ? possTidy(faceText(v[k]), k, faceText(v[k]) !== v[k]) : v[k];   /* TIMESCASE1 (IL-061) */
     o.when = timeOnly(v.when);
     o.time = timeOnly(v.time) || o.when;
     o.startIso = isoOnly(v.startIso) || isoOnly(typeof v.start === "string" ? v.start : "");
@@ -628,7 +635,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     } else {
       label = (view.title === "Appointment" || (D.isNeutralLabel && D.isNeutralLabel(view.title))) ? view.title : (faced || view.title);   /* TILECUE1 r2 */
     }
-    label = possTidy(label, "summary");   /* TIMESCASE1 (IL-061) · the fetched-row path (cal-live, kids-week queue rows) */
+    label = possTidy(label, "summary", faced !== plain);   /* IL-154 (c) · TIMESCASE1 (IL-061) · the fetched-row path (cal-live, kids-week queue rows) */
     if (!label) return null;
     var next = {
       what: label, title: label, summary: label, label: label, text: label, l: label,
@@ -708,7 +715,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && kidOn(slot) && isKidCustody(v)) return "";   /* HUBCUST1 */
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDHEALTH_ON && kidOn(slot) && boyHealthText(v)) return "";   /* HUBCUST1 r2b · Rule B; r2c · every kid slot */
       if (typeof v === "string" && !(key && SKIP_KEY.test(key)) && KIDDRESS_ON && kidOn(slot) && isDressDay(v)) return "";   /* HUBCUST1 r2c · colour day / Wear line in a walked kid record */
-      if (typeof v === "string" && !(key && SKIP_KEY.test(key))) return isCustody(v) ? "" : possTidy(faceText(v), key);   /* TIMESCASE1 (IL-061) */
+      if (typeof v === "string" && !(key && SKIP_KEY.test(key))) return isCustody(v) ? "" : possTidy(faceText(v), key, faceText(v) !== v);   /* TIMESCASE1 (IL-061) */
       return v;
     }
     try { return data && typeof data === "object" ? feedAinsley(name, walk(data, "", "")) : data; } catch (e) { return data; }

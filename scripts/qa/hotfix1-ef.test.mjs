@@ -34,7 +34,10 @@ for (const k of ["noon", "night"]) {
     assert.ok(r.added > 0, "row added");
     assert.equal(r.tiles, true, "boy and Dad tiles present");
     assert.equal(r.errors, 0, "page errors");
-    assert.equal(r.boyHasRow, true, "boy tile shows the all-day row (precondition)");
+    /* ROUND1B (Round 1A disclosure 4, Atlas 3:10 PM Dec 17): since IL-001 a timed row wins the boy tile over the all-day row, so at
+       noon the boy shows the timed 3:00 PM row; the case under test (Dad never repeats or shows the all-day row) is unchanged */
+    if (k === "noon") assert.ok(r.boyHasRow || r.boyTimed, "boy tile shows the all-day row or (IL-001) the timed row that wins (precondition)");
+    else assert.equal(r.boyHasRow, true, "boy tile shows the all-day row (precondition)");
     assert.equal(r.dadRepeats, false, "Dad tile repeats the boy tile");
     assert.equal(r.dadHasRow, false, "Dad tile shows the same all-day row");
     assert.equal(r.dadEmpty, false, "Dad tile left empty");

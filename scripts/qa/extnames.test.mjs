@@ -54,6 +54,10 @@ function months(names) {
   fs.writeFileSync(path.join(home, ".config", "wardos", "privacy-scrub.tsv"), "# stand-in scrub rule\nQXSscrubstandin\tx\n");
   const np = path.join(dir, "names.tsv");
   fs.writeFileSync(np, names.map(([r, n]) => r + "\t" + n).join("\n") + "\n", { mode: 0o600 });
+  /* CALMA1 r3e: kid-named rows need an admitted word list in the private dir; this one admits every word of the fixture rows */
+  const priv = path.join(home, ".local", "share", "wardos-private"); fs.mkdirSync(priv, { recursive: true, mode: 0o700 });
+  const words = new Set([JSON.parse(fs.readFileSync(path.join(dir, "ev.json"), "utf8"))].flatMap((d) => Array.isArray(d) ? d : (d.events || d.items || [])).flatMap((e) => String(e.summary || "").toLowerCase().split(/[^a-z0-9]+/)).filter(Boolean));
+  fs.writeFileSync(path.join(priv, "kid-title-vocab.txt"), [...words].join("\n") + "\n", { mode: 0o600 });
   const out = path.join(dir, "out.json");
   const r = spawnSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, path.join(dir, "ev.json")],
     { encoding: "utf8", env: { ...BASE_ENV(), HOME: home, WARDOS_PRIVATE_NAMES: np } });
@@ -93,7 +97,10 @@ test("cal-months: external and old-key rows are filtered; partner, coparent, hou
   assert.notEqual(m.item(/Smith/).c, "hay", "external filtered");
   assert.notEqual(m.item(/Jones/).c, "har", "old key filtered");
   assert.equal(m.item(/art class/).c, "har", "partner row stays on Harris");
-  assert.equal(m.item(/dinner/).c, "ain", "coparent row stays on Ainsley");
+  /* CALMA1 r3 (Atlas 12/5 #1, "drop any row whose title the co-parent rules rewrote"): a title naming the co-parent no
+     longer stays relabeled on Ainsley; it never reaches the month board. Stricter than before: the old 'ain' now fails. */
+  assert.equal(m.item(/dinner/).c, undefined, "coparent-named row never reaches the month board");
+  assert.ok(!JSON.stringify(m).includes("their mom"), "no relabeled co-parent row either");
   assert.equal(m.item(/flag game/).c, "hay", "household Ward row stays on Hayes");
   assert.match(m.item(/flag game/).l, /^Hayes Ward flag game/, "names intact");
   assert.notEqual(m.item(/pickup/).c, undefined);

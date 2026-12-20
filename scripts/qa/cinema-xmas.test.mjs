@@ -642,7 +642,7 @@ function openSocket(url) {
 
 /* HOTFIX1 (b) · the only base-vs-now delta allowed on the classic wall is the removed mark */
 const BASE_NO_MARK = `(function () { function add() { if (document.getElementById("hf1-nomark") || !document.documentElement) return; var st = document.createElement("style"); st.id = "hf1-nomark"; st.textContent = "#mark, #wardos-mark { display: none !important; }"; (document.head || document.documentElement).appendChild(st); } add(); document.addEventListener("DOMContentLoaded", add); })();`;
-/* ROUND1A r1 (IL-020, pending Atlas ruling) · the wall clock now carries AM/PM in its own span (#time .ap); the base bytes have none, so the
+/* ROUND1A r1 (IL-020, Atlas ruling 12:56 PM Dec 17 2026: option (a) accepted, keep this narrow exception) · the wall clock now carries AM/PM in its own span (#time .ap); the base bytes have none, so the
    head render hides only that span before the exact compare; the clock digits and every other pixel must still match base exactly */
 const HEAD_NO_AP = '(function () { function add() { if (document.getElementById("r1a-noap") || !document.documentElement) return; var st = document.createElement("style"); st.id = "r1a-noap"; st.textContent = "#time .ap { display: none !important; }"; (document.head || document.documentElement).appendChild(st); } add(); document.addEventListener("DOMContentLoaded", add); })();';
 async function openPage(port, url, extraScript, media, headers, phase) {

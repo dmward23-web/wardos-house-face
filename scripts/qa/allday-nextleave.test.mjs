@@ -73,8 +73,11 @@ test("Hayes Testerly is never tagged to our Hayes", () => {
 });
 
 test("generator nextLeave skips specials + all-day: 7:40 QXS drop", () => {
-  assert.match(W.boardStrip.queue[0].summary, /QXS specials/, "fixture: queue[0] is the 6:30 specials note");
-  assert.equal(W.boardStrip.queue[0].leaveBy, false);
+  /* ROUND1B (Atlas 3:30 PM Dec 17): SPECIALSLAW1 (Atlas Oct 28 8:33) · a specials marker is never a queue item, so the fixture's
+     6:30 specials note is not in the queue at all and queue[0] is the 7:40 drop; nextLeave still skips specials + all-day */
+  assert.ok(!W.boardStrip.queue.some((q) => /specials/i.test(q.summary || "")), "SPECIALSLAW1: no specials note in the queue " + JSON.stringify(W.boardStrip.queue.map((q) => q.summary)));
+  assert.match(W.boardStrip.queue[0].summary, /QXS drop/, "fixture: queue[0] is the 7:40 QXS drop");
+  assert.equal(W.boardStrip.queue[0].leaveBy, true, "ROUND1B · queue[0] is now the 7:40 drop, a leave (was the specials note, leaveBy false)");
   const nl = W.boardStrip.nextLeave;
   assert.ok(nl, "nextLeave present");
   assert.equal(nl.time, "7:40");
@@ -100,7 +103,8 @@ function hubDadCard(week, nowIso) {
     addEventListener() {},
   };
   const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(week) });
-  const ctx = vm.createContext({ document, fetch, Date: FDate, Intl, setInterval() {}, console, Promise, JSON, Math, String, Number, Object, Array, RegExp, Error });
+  const ctx = vm.createContext({ document, fetch, addEventListener() {}, Date: FDate, Intl, setInterval() {}, console, Promise, JSON, Math, String, Number, Object, Array, RegExp, Error });
+  ctx.window = ctx;   /* ROUND1B · HOLD1 E1.2 binds window "privatefeed:view"; the vm sandbox is its own window */
   vm.runInContext(fs.readFileSync(path.join(ROOT, "school-names.js"), "utf8"), ctx);
   ctx.SchoolNames.setSchools(["QXS"]);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "house-hub-tiles-bind.js"), "utf8"), ctx);

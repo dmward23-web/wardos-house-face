@@ -114,7 +114,14 @@ test("builders drop therapy rows at ingest (private block names + generic words)
     "const e = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).items;" +
     "process.stdout.write(JSON.stringify(externalEvents(e).map((x) => x.summary)));", ev], { encoding: "utf8", env });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout), ["Harris flag practice · 5:30-6:30"], "cal-from-events + calendar-refresh ingest");
+  /* ROUND1B (Atlas 3:30 PM Dec 17): APPT1 (Dan Dec 6, private-dir.mjs apptMark) keeps Ainsley's therapy appointment at ingest as the
+     neutral label "Ainsley · appt" (no provider, no therapy word); every other therapy row is still dropped */
+  assert.deepEqual(JSON.parse(r.stdout), ["Ainsley · appt", "Harris flag practice · 5:30-6:30"], "cal-from-events + calendar-refresh ingest");
+  assert.ok(!/QXS|therapy/i.test(JSON.parse(r.stdout).join(" ")), "no provider or therapy word survives ingest");
+  /* CALMA1 r3e: kid-named rows need an admitted word list in the private dir; this one admits every title word of the fixture, so the ingest drop stays the layer under test */
+  const words = new Set(JSON.parse(fs.readFileSync(ev, "utf8")).items.flatMap((e) => String(e.summary || "").toLowerCase().split(/[^a-z0-9]+/)).filter(Boolean));
+  fs.mkdirSync(path.join(home, "priv"), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(home, "priv", "kid-title-vocab.txt"), [...words].join("\n") + "\n", { mode: 0o600 });
   const out = path.join(home, "priv", "cal-months.json");
   const py = spawnSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, ev], { encoding: "utf8", env });
   assert.equal(py.status, 0, "cal-months drops (not fails) a therapy row: " + py.stderr);

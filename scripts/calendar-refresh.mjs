@@ -27,7 +27,8 @@ createRequire(import.meta.url)("../house-face-law.js");   /* sets globalThis.Hou
 const FACE_LAW = globalThis.HouseFaceLaw;
 import { spawnSync } from "node:child_process";
 import { ctMidnight } from "./ct-midnight.mjs"; /* DATA1 P1-5 · one all-day clock for both feeds */
-import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents, therapyDrop, EXT_ROLES } from "./private-dir.mjs"; /* PRIVFEED1 · EXTFILTER1 */
+import { isSpecialTitle, mayLead, SPECIALS_PIN_UNTIL_MIN } from "./specials-law.mjs"; /* SPECIALSLAW1 · one specials law, shared with cal-from-events.mjs */
+import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents, therapyDrop, EXT_ROLES, apptMark } from "./private-dir.mjs"; /* PRIVFEED1 · EXTFILTER1 */
 createRequire(import.meta.url)("../house-event-display.js"); /* KID-FEED-SAFETY · same allowlist as the glass */
 const DISPLAY = globalThis.HouseEventDisplay;
 /* EXTNAMES1 · private-names.tsv role "external" names people outside the household (never in git). A kid's first name
@@ -52,6 +53,19 @@ const COPARENT_RE = namesRe("coparent"); /* PRIVNAME1 · co-parent name from ~/.
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
+/* CALLIVE-NODOLLAR r3 (Alfred 9:30 CT) · ONE money law: the amount regex and the money-sign regex are read from
+   scripts/text-law.json (rule ids "money" / "moneysign"), the same rules cal-from-events.mjs, text_law.py (cal-months.py) and
+   cal-months-window.py apply, so no writer keeps a private money pattern. A missing rule is a hard fail (no silent fallback). */
+const MONEY_LAW = JSON.parse(fs.readFileSync(path.join(__dirname, "text-law.json"), "utf8")).rules;
+const moneyRule = (id) => { const r = MONEY_LAW.find((x) => x.id === id); if (!r || typeof r.re !== "string") throw new Error("HARD FAIL: text-law.json has no '" + id + "' rule"); return r; };
+export const MONEY_SRC = moneyRule("money").re;
+export const MONEY_SIGN_SRC = moneyRule("moneysign").re;
+const MONEY_RE = new RegExp(MONEY_SRC, (moneyRule("money").flags || "") + "g");
+const MONEY_SIGN_RE = new RegExp(MONEY_SIGN_SRC, "g");
+const MONEY_SIGN_ONE = new RegExp(MONEY_SIGN_SRC);
+const hasMoneySign = (s) => typeof s === "string" && MONEY_SIGN_ONE.test(s);
+/* amounts go whole first, then any sign left: never the sign alone, so no bare number survives */
+export const noMoney = (s) => String(s).replace(MONEY_RE, "").replace(MONEY_SIGN_RE, "");
 const TZ = "America/Chicago";
 
 const PRESERVE_KID = [
@@ -256,6 +270,31 @@ function danWhat(it) {
   return `${KID_NAME[it.kid]} ${what}`;
 }
 
+/* WALLERRAND1 · who / where a "Pick up …" / "Drop …" title is for. Kid names come from the existing KID_NAME map above
+   (plus the Kids / Boys group words kidMentions already reads); school names / codes come from school-names.js
+   (SchoolNames.alt(), private-names.tsv role "school", never in git); "school" is its glass label (SchoolNames.label). */
+const KID_PLACE_WORDS = ["school", "practice"];
+/* WALLERRAND1 r2 · IL-148 (Alfred r1 D1): an order / gift / present / donation pickup is never a ride, checked FIRST
+   ("Pick up Ainsley's Christmas gift", "Pick up practice jerseys order #4411"); kid place words count only after at / from / to
+   ("Drop Harris at practice" is a ride, "Pick up school supplies" is not); another family's kid ("Hayes <external name>") is
+   stripped before the kid-name read (EXTNAMES1, same names as EXT_KID), and so is a kid name after "the" (a business name). IL-149 (Atlas 11:09 PM Dec 16): nicknames, initials and
+   group words are kid rides: kiddos, kids, the boys, boys, and the standalone capital initials A and H (A + H). */
+const RIDE_VETO = /\border\b|#\d|\bgift|\bpresent|\bdonation/i;
+const KID_GROUP_WORDS = ["kiddos", "kids", "the boys", "boys"];
+const RIDE_EXT_KID = EXT_NAMES.length ? new RegExp("\\b(?:ainsley|hayes|harris)\\s+(?:" + EXT_NAMES.join("|") + ")\\b", "gi") : null;
+const KID_INITIAL_RE = /(?:^|[\s(,+&])(?:A|H)(?=$|\s*(?:[+&),\u00b7]|and\b|at\b|from\b|to\b))/;
+function kidRideTarget(summary) {
+  const esc = (w) => w.replace(/[.*+?^$\{}()|[\]\\]/g, "\\$&");
+  const s = String(summary || "").replace(/^\s*(?:Pick\s*-?\s*up|Drop(?:\s*-?\s*off)?)\b/i, " ");
+  if (RIDE_VETO.test(s)) return false;
+  /* "at the Hayes Hardware": a kid name after "the" is a place or business name, not a kid (Alfred r1 D1) */
+  const t = (RIDE_EXT_KID ? s.replace(RIDE_EXT_KID, " ") : s).replace(/\bthe\s+(?:ainsley|hayes|harris)\b/gi, " ");
+  const who = Object.values(KID_NAME).concat(KID_GROUP_WORDS).map(esc).join("|");
+  if (new RegExp("\\b(?:" + who + ")\\b", "i").test(t)) return true;
+  if (KID_INITIAL_RE.test(t)) return true;
+  const places = KID_PLACE_WORDS.concat(String(SchoolNames.alt() || "").split("|").filter(Boolean));
+  return places.some((w) => new RegExp("\\b(?:at|from|to)\\s+(?:the\\s+)?" + esc(w) + "\\b", "i").test(t));
+}
 function eventProbe(ev, summary) {
   var probe = {};
   if (ev && typeof ev === "object") {
@@ -291,6 +330,10 @@ function classify(ev) {
      "Drop <kid> at a friend's…") are Dad logistics, never a kid's activity. Treat as
      leave → Dad strip / dan box only; kid glass shows the kid's own practice event. */
   if (/^(Pick\s*up|Drop)\b/i.test(summary) && !RX(String.raw`§ (drop|pickup)`, "i").test(summary)) {
+    /* WALLERRAND1 (Atlas 10:03 PM CT Dec 16, Alfred 10:08 PM): only a pickup / drop that names a kid or a kid place is a ride.
+       A Dan-only errand / order / gift pickup ("Pick up Boulevard tees · order #…", "Pick up order …", "Pick up dry cleaning")
+       is not a ride and never reaches kids-week.json (no board item at all: not the strip, queue, nextLeave or dan.week). */
+    if (!kidRideTarget(summary)) return null;
     return { kind: "leave", summary, busy: !isFree(ev), ride: true };
   }
   /* KIDRIDE1: "<co-parent>: <Kid> — … pickup/drop-off" (Free, their week) = awareness on the kid's
@@ -414,7 +457,7 @@ function dedupeEvents(list) {
     const i = keep.get(k);
     const a = String(out[i].summary || ""), b = String(ev.summary || "");
     if (b.length > a.length) out[i] = ev;
-    console.error("[dedupe] dropped duplicate: " + (b.length > a.length ? a : b));
+    console.error("[dedupe] dropped duplicate: " + noMoney(b.length > a.length ? a : b));   /* R3-HUNK-C · run log money-clean */
   }
   return out;
 }
@@ -422,7 +465,9 @@ function dedupeEvents(list) {
 export const schoolWord = (s) => FACE_LAW.schoolWord(s);
 export const momFree = (s) => FACE_LAW.momFree(s);
 function stripDollars(s) {
-  return String(s || "").replace(/\$\d+(?:\.\d+)?(?:\s*\/\s*(?:hr|hour|h|wk|week|day|mo|month)\b)?/gi, "") /* DATA1 P2-10 · rates go whole */.replace(/\s{2,}/g, " ").trim();
+  return noMoney(String(s || "")) /* DATA1 P2-10 · rates go whole; CALLIVE-NODOLLAR r3 · the one money law, whole amount then any sign */
+    .replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s*\(\)/g, "") /* CALLIVE-NODOLLAR · a bare '$' goes too; '( bring cash)' reads '(bring cash)', empty '()' goes */
+    .replace(/\s{2,}/g, " ").trim();
 }
 
 function kidsSafeWhat(summary, kind) {
@@ -454,9 +499,25 @@ function kidsSafeWhat(summary, kind) {
 
 /* LAW8C1 · no colour-day / dress-up / spirit / clothing prompts anywhere on glass (Dan: no colour or clothing prompts) */
 const DRESS_RE = FACE_LAW.DRESS;   /* AWAYONE1 · one dress-up law, shared with the glass (house-face-law.js) */
+/* LIVESYNC1 r3 (Alfred 15:07 #2) · services wording is settled at the SOURCE, before any builder: a title whose main text is the
+   class (servicesCut == null) drops the whole row here, so faceText can never blank it into an empty-titled kid, Dad, hottest or
+   queue row; an aside ("… (no pullouts)") is cut once and every builder, the queue summary, place and detail read the cut title.
+   The place is cut the same way. svcDeep (write time) is the last, narrow backstop. Counts only, never the text. */
+const SVC_STATS = { src: 0, deep: 0 };
+function svcSource(ev) {
+  const s0 = String(ev.summary || ev.title || "");
+  const sc = FACE_LAW.servicesCut(s0);
+  if (sc == null || (s0.trim() && !String(sc).trim())) { SVC_STATS.src++; return null; }
+  const loc = typeof ev.location === "string" ? FACE_LAW.servicesCut(ev.location) : ev.location;
+  if (sc === s0 && loc === ev.location) return ev;
+  SVC_STATS.src++;
+  return { ...ev, summary: sc, ...(ev.title !== undefined ? { title: sc } : {}), location: loc == null ? "" : loc };
+}
 function buildBoardItems(events, now) {
   const items = [];
-  for (const ev of events) {
+  for (let ev of events) {
+    ev = svcSource(ev); /* LIVESYNC1 r3 */
+    if (!ev) continue;
     if (DRESS_RE.test(String(ev.summary || ""))) continue; /* LAW8C1 · colour days stay calendar markers (cal-live), never board rows */
     const marked = DISPLAY && DISPLAY.keepAppointment && DISPLAY.keepAppointment(eventProbe(ev, summaryOf(ev)));
     if (!marked && FACE_LAW.isTherapy(String(ev.summary || ""))) continue; /* LIVEFIX1 · therapy never reaches a board unless the show marker keeps it as Appointment */
@@ -501,15 +562,41 @@ function ctMinutes(date) {
   for (const p of f.formatToParts(date)) b[p.type] = p.value;
   return Number(b.hour) * 60 + Number(b.minute);
 }
+/* STRIPFIX1 r2 2026-10-28 (Atlas ruling 8:08 CT: PINSPEC1 narrowed, not overridden). Today's school specials marker
+   is a pinned DAY CHIP until the 8:40 CT drop-off: kid.school row "Today · Special" all morning (before, during and
+   after the stub) and gone at 8:41. It is NEVER the boardStrip next-up head, never in the queue on its own day, and
+   never a hottest card. Its timed row leaves the kid and Dan today lists at end + 5 min like any finished event.
+   The main House board's pinned row is cal-live.upcomingLeaves[] {allDay, pinnedUntil:"8:40"} from cal-from-events.mjs
+   (unchanged); this generator does not feed it. */
+/* SPECIALSLAW1 (Atlas ruling 8:33 CT) · the marker test, the 8:40 cutoff and the never-lead rule live in specials-law.mjs */
+function isSpecialsMarker(item) {
+  return !item.allDay && isSpecialTitle(item.raw);
+}
+function isTodaysSpecial(item, now) {
+  return isSpecialsMarker(item) && partsInTZ(item.start).iso === partsInTZ(now).iso;
+}
+/* PINSPEC1 (narrowed): true while today's specials chip is pinned (today, before 8:40 CT) */
 function pinnedSpecials(item, now) {
-  if (!RX(String.raw`§ specials?`, "i").test(item.raw || "")) return false;
-  if (partsInTZ(item.start).iso !== partsInTZ(now).iso) return false;
-  return ctMinutes(now) < 8 * 60 + 40;
+  if (!isTodaysSpecial(item, now)) return false;
+  return ctMinutes(now) < SPECIALS_PIN_UNTIL_MIN;
+}
+/* STRIPFIX1 · day-chip copy: kid copy law (no $, no dashes, no arrows); colour/dress days never reach here (LAW8C1) */
+function specialsChipWhat(raw) {
+  let s = kidsSafeWhat(raw, "school");
+  const m = s.match(/specials?\s*:\s*(.+)$/i);
+  s = "Special" + (m && m[1].trim() ? " · " + m[1].trim() : "");
+  s = stripDollars(s).replace(MONEY_SIGN_RE, "");
+  s = s.replace(/\s*[\u2012-\u2015\u2212]\s*/g, " · ");
+  s = s.replace(/\s*(?:[\u2190-\u21FF\u27F0-\u27FF\u2900-\u297F\u2B00-\u2BFF]|->|=>|<-)\s*/g, " ");
+  return s.replace(/\s+/g, " ").trim();
+}
+function specialsDayChip(it, now) {
+  if (!pinnedSpecials(it, now)) return null; /* today only, 00:00 to 8:39 CT (midnight rollover + 8:41 clear it) */
+  return { when: "Today · Special", what: specialsChipWhat(it.raw), tone: "act", hint: "", kind: "special" };
 }
 
 function stillRelevant(item, now) {
-  if (pinnedSpecials(item, now)) return true;
-  // Drop when ended (5 min grace so "just ended" clears quickly)
+  // Drop when ended (5 min grace so "just ended" clears quickly). STRIPFIX1: no specials exception (the chip carries the pin)
   return item.end.getTime() + 5 * 60 * 1000 > now.getTime();
 }
 
@@ -534,11 +621,10 @@ function pickStripQueue(items, now, homeWeek) {
     .filter((it) => it.kind !== "generic") // DATA1 P1-4 · household items live on Dad's week, never Next Up
     .filter((it) => it.kind !== "dad") // Dad chores stay on dan.today/week, not Next Up strip
     .filter((it) => !it.allDay) // ALLDAY1: Next Up is timed rows only; all-day notes live on the day lists as "All day"
-    .filter((it) => pinnedSpecials(it, now) || it.start.getTime() + leadMs >= now.getTime()) // future / just-started only (PINSPEC1 keeps today's specials)
+    .filter((it) => mayLead(it.raw)) // SPECIALSLAW1 · no special on ANY day in the queue (head, nextLeave, Dan hottest = queue[0], kid Next Up readers)
+    .filter((it) => it.start.getTime() + leadMs >= now.getTime()) // future / just-started only
     .slice()
     .sort((a, b) => {
-      const pa = pinnedSpecials(a, now) ? 0 : 1, pb = pinnedSpecials(b, now) ? 0 : 1;
-      if (pa !== pb) return pa - pb;
       const dt = a.start - b.start;
       if (dt !== 0) return dt;
       return stripPriority(a) - stripPriority(b);
@@ -569,7 +655,7 @@ function pickStripQueue(items, now, homeWeek) {
       endIso: it.endIso,
       kind: it.kind,
       whenLabel,
-      summary: it.raw,
+      summary: stripDollars(it.raw).replace(MONEY_SIGN_RE, ""), /* STRIPFIX1 · kid copy law: no "$" in kids-week (queue summary was raw) */
       leaveBy: isRealLeave(it), // NEXTLEAVE1
     };
   });
@@ -639,6 +725,17 @@ function custodyFromItems(items, now) {
   };
 }
 
+/* WALLFIX1 #2 (Alfred 12:22) · every kid / Dad today row and every hottest card carries its real span, so the glass keeps a row
+   until it ENDS (the "Sun · 12:05" label has no date the glass can trust once the law trims it to the clock). An all-day row says so. */
+function spanOf(it) {
+  const o = {};
+  const s = it && it.start instanceof Date ? it.start : null, e = it && it.end instanceof Date ? it.end : null;
+  if (s && isFinite(s.getTime())) o.startIso = s.toISOString();
+  if (e && isFinite(e.getTime()) && (!s || e > s)) o.endIso = e.toISOString();
+  if (it && it.allDay) o.allDay = true;
+  return o;
+}
+
 function rowWhen(it, now) {
   const same = partsInTZ(it.start).iso === partsInTZ(now).iso;
   const day = same ? partsInTZ(now).weekday.slice(0, 3) : fmtDayLabel(it.start);
@@ -672,13 +769,14 @@ function buildKidToday(kidId, items, now, homeWeek) {
     let kind = "event";
     if (it.kind === "sport" || it.kind === "appointment") tone = "hot";
     if (it.kind === "leave" && !isKidRide(it, kidId)) continue; // leaves are Dad strip / dan box, not kid glass (KIDRIDE1: own ride stays)
-    if (isKidRide(it, kidId) && !rows.some((r) => r.ride)) { rows.unshift({ kind, when: rowWhen(it, now), what, hint: "", tone: "hot", ride: true }); continue; }
+    if (isKidRide(it, kidId) && !rows.some((r) => r.ride)) { rows.unshift({ kind, when: rowWhen(it, now), what, hint: "", tone: "hot", ride: true, ...spanOf(it) }); continue; }
     const row = {
       kind,
       when: rowWhen(it, now),
       what,
       hint: it.kind === "sport" ? "YOUR board" : "",
       tone,
+      ...spanOf(it),
     };
     row.summary = what;
     row.title = what;
@@ -713,7 +811,6 @@ function buildKidSchool(kidId, items, now) {
   const out = [];
   for (const it of items) {
     if (!["school", "school_drop", "school_pickup"].includes(it.kind)) continue;
-    if (!stillRelevant(it, now)) continue;
     const kids = kidMentions(it.raw);
     const mine =
       it.kid === kidId ||
@@ -721,6 +818,16 @@ function buildKidSchool(kidId, items, now) {
       (isBoysRun(it, kidId) && (kidId === "hayes" || kidId === "harris"));
     if (!mine) continue;
     if (kidId === "ainsley" && (it.kind === "school_drop" || it.kind === "school_pickup")) continue;
+    if (isTodaysSpecial(it, now)) {
+      /* STRIPFIX1 r2 · today's special = ONE day chip on top until 8:40 CT (running or finished), never a timed row; gone at 8:41 */
+      const chip = specialsDayChip(it, now);
+      if (chip && !out.some((r) => r.kind === "special" && r.what === chip.what)) {
+        const at = out.filter((r) => r.kind === "special").length;
+        out.splice(at, 0, chip);
+      }
+      continue;
+    }
+    if (!stillRelevant(it, now)) continue;
     out.push({
       when: `${fmtDayLabel(it.start)} · ${whenTime(it)}`,
       what: kidsSafeWhat(it.raw, "school"),
@@ -773,7 +880,7 @@ function buildKidUpcoming(kidId, items, now) {
 }
 
 function hottestFor(kidId, items, now, homeWeek) {
-  const upcoming = items.filter((it) => stillRelevant(it, now));
+  const upcoming = items.filter((it) => stillRelevant(it, now) && mayLead(it.raw)); /* SPECIALSLAW1 · no special on any day is a hottest card */
   const mine = upcoming.filter((it) => {
     if (boyWallHide(it)) return false;
     if (isKidRide(it, kidId)) return true;
@@ -801,6 +908,7 @@ function hottestFor(kidId, items, now, homeWeek) {
     what: kidsSafeWhat(hit.raw, hit.kind).toUpperCase().slice(0, 48),
     where: fmtDayLabel(hit.start),
     badges: [fmtDowShort(hit.start).toUpperCase(), whenTime(hit)],
+    ...spanOf(hit),
   };
 }
 
@@ -813,12 +921,13 @@ function buildDanToday(items, now, homeWeek) {
     if (partsInTZ(it.start).iso !== todayIso) continue;
     if (it.kind === "custody") continue;
     if (isAdminNoise(it.raw)) continue;
+    if (isSpecialsMarker(it) && !stillRelevant(it, now)) continue; /* STRIPFIX1 r2 · a finished specials stub leaves Dad today at end + 5 */
     // Dad box: leaves, school logistics, sports, appointments, notable dad
     if (!["leave", "school_drop", "school_pickup", "sport", "appointment", "school", "dad", "generic", "other"].includes(it.kind)) continue; /* DATA1 P1-4 */
     const when = `${partsInTZ(now).weekday.slice(0, 3)} · ${whenTime(it)}`;
     const view = DISPLAY && DISPLAY.summarize ? DISPLAY.summarize(Object.assign({}, it.source || {}, { summary: it.raw, title: it.raw, what: it.raw, wardosShow: it.wardosShow === true }), "shared") : null;
     const what = view && view.title ? view.title : "";
-    if (!what) continue;
+    if (!String(what || "").trim()) continue; /* LIVESYNC1 r2 (Alfred 14:16 #3) · a title the law emptied drops the row; never a blank-titled row */
     const key = `${when}|${what}`.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -828,6 +937,7 @@ function buildDanToday(items, now, homeWeek) {
       summary: what,
       title: what,
       tone: it.kind === "leave" || it.kind === "sport" || it.kind === "appointment" || it.kind === "dad" ? "hot" : "act",
+      ...spanOf(it),
     };
     if (what === "Appointment" && it.wardosShow === true) dadRow.wardosShow = true;
     rows.push(dadRow);
@@ -846,6 +956,7 @@ function buildDanWeek(items, now, homeWeek) {
     if (!["leave", "school_drop", "school_pickup", "sport", "appointment", "school", "dad", "generic", "other"].includes(it.kind)) continue; /* DATA1 P1-4 · Dad + household items too */
     const when = `${fmtDayLabel(it.start)} · ${whenTime(it)}`;
     const what = danWhat(it);
+    if (!String(what || "").trim()) continue; /* LIVESYNC1 r2 (Alfred 14:16 #3) · a title the law emptied (services, dress) drops the row; never a blank-titled row */
     const key = `${when}|${what}`.toLowerCase();
     if (seen.has(key)) continue; /* Harris+Hayes PE → one card */
     seen.add(key);
@@ -871,9 +982,69 @@ function rebuildEmbed(kidsDataPath, weekObj) {
   return next;
 }
 
+/* HINTFIX1 · missions are preserved verbatim from the last kids-week.json, so the refresh is where they get cleaned.
+   Known old hints get fixed kid wording; any other '$' or money amount in a mission hint or what is cut out. */
+const MISSION_HINT_FIX = new Map([
+  ["ALL musts to jar $10 + $10 payday", "Clear ALL musts to fill your jar for payday \u00b7 ask Dad"], // privacy-scan:allow calendar_string
+  ["ALL musts \u2192 jar $10 + $10 payday", "Clear ALL musts to fill your jar for payday \u00b7 ask Dad"], // privacy-scan:allow calendar_string
+]);
+function kidSafeLine(s) {
+  if (typeof s !== "string" || !hasMoneySign(s)) return s;
+  const fixed = MISSION_HINT_FIX.get(s.trim());
+  if (fixed) return fixed;
+  return noMoney(s) /* CALLIVE-NODOLLAR r3 */
+    .replace(/\s*\+\s*(?=\+|\u00b7|$)/g, " ").replace(/\s{2,}/g, " ").replace(/^[\s+\u00b7]+|[\s+\u00b7]+$/g, "").trim();
+}
+function kidSafeMission(m) {
+  if (!m || typeof m !== "object") return m;
+  const out = { ...m };
+  for (const f of ["hint", "what", "when"]) if (typeof out[f] === "string") out[f] = kidSafeLine(out[f]);
+  return out;
+}
+
+/* CALLIVE-NODOLLAR r2 (Alfred 8:49 CT) · twin of cal-from-events.mjs noDollarDeep, run on the whole kids-week object at write time:
+   0 '$' anywhere (every key, every length, URL- and date-led strings). A link value holding a '$' is dropped whole, never rewritten;
+   skip-key values (id, start, end, *Iso ...) only lose the '$' character; other text loses amounts whole, then any '$', then empty brackets. */
+const NODOLLAR_SKIP_KEY = /^(id|icdId|href|url|link|htmlLink|sourceCalendar|source|tz|status|kind|tone|cadence|theme|.*Iso|start|end|fetchedAt|refreshedAt|updatedAt|windowStart|windowEnd)$/;
+const NODOLLAR_URL_KEY = /^(href|url|link|htmlLink|src|icon|image|img|.*Url|.*Href|.*Link)$/;
+const NODOLLAR_URL_VAL = /^\s*(https?:|data:|mailto:|tel:|www\.)/i;
+const NODOLLAR_TITLE_KEY = /^(summary|what|title|label|l|name|text|line)$/; /* display titles: never an href on any page (rg house-*.js), a row needs one, so a URL-led title is text: amounts and '$' go, the row stays */
+const nodollarLink = (k, v) => typeof v === "string" && hasMoneySign(v) && ((k && NODOLLAR_URL_KEY.test(k)) || (NODOLLAR_URL_VAL.test(v) && !(k && NODOLLAR_TITLE_KEY.test(k))));
+function noDollarText(s) {
+  return noMoney(s).replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s*\(\)/g, "").replace(/\s{2,}/g, " ").trim();
+}
+function noDollarDeep(o, key) {
+  if (Array.isArray(o)) return o.filter((v) => !nodollarLink(key, v)).map((v) => noDollarDeep(v, key));
+  if (o && typeof o === "object") {
+    const r = {};
+    for (const k of Object.keys(o)) { if (nodollarLink(k, o[k])) continue; r[hasMoneySign(k) ? k.replace(MONEY_SIGN_RE, "") : k] = noDollarDeep(o[k], k); }
+    return r;
+  }
+  if (typeof o === "string" && hasMoneySign(o)) return key && NODOLLAR_SKIP_KEY.test(key) ? o.replace(MONEY_SIGN_RE, "") : noDollarText(o);
+  return o;
+}
+
+/* LIVESYNC1 r3 (Alfred 15:07 #2) · write-time backstop over the whole kids-week object (queue summary, place, detailHtml, every
+   list): a row object whose title-like field is the services class leaves its list, a string list item with it leaves its list, and
+   any other string loses the aside or goes empty. svcSource makes this a no-op on real input; its red is the unit case. */
+const SVC_ROW_KEYS = ["summary", "title", "what", "place", "label", "l", "text", "name", "line"];
+const svcGone = (s) => typeof s === "string" && FACE_LAW.isServices(s) && FACE_LAW.servicesCut(s) == null;
+function svcDeep(o) {
+  if (Array.isArray(o)) {
+    return o.filter((v) => {
+      const out = svcGone(v) || (v && typeof v === "object" && !Array.isArray(v) && SVC_ROW_KEYS.some((k) => svcGone(v[k])));
+      if (out) SVC_STATS.deep++;
+      return !out;
+    }).map(svcDeep);
+  }
+  if (o && typeof o === "object") { const r = {}; for (const k of Object.keys(o)) r[k] = svcDeep(o[k]); return r; }
+  if (typeof o === "string" && FACE_LAW.isServices(o)) { SVC_STATS.deep++; const c = FACE_LAW.servicesCut(o); return c == null ? "" : c; }
+  return o;
+}
+
 function writeWeekTree(weekPath, weekObj, _kidsDataPath, dryRun) {
   /* PRIVFEED1 · kids-week lives only in the private folder: no data/ twin, no kids-data.js EMBEDDED rebuild */
-  const text = JSON.stringify(weekObj, null, 2) + "\n";
+  const text = JSON.stringify(apptMark(noDollarDeep(svcDeep(weekObj))), null, 2) + "\n"; /* APPT1 */ /* CALLIVE-NODOLLAR r2 · LIVESYNC1 r3 svcDeep */
   if (dryRun) {
     console.log("dry-run: would write", weekPath);
     return;
@@ -979,12 +1150,12 @@ function main() {
     /* DATA1 P2-10 · Ainsley sees no stars, star counts, dollar amounts, rates or streaks; the builder strips them */
     if (kidId === "ainsley") {
       for (const k of ["streakLabel", "currency", "bankGoal"]) delete next.kids[kidId][k];
-      if (next.kids[kidId].goal && typeof next.kids[kidId].goal === "object") for (const g of Object.keys(next.kids[kidId].goal)) if (typeof next.kids[kidId].goal[g] === "string") next.kids[kidId].goal[g] = FACE_LAW.ainsleyText(next.kids[kidId].goal[g]).replace(/\bstreaks?\b|\bstars?\b/gi, "").trim();
-      const MONEYISH = /[\u2605\u2606\u2b50]|\$\s*\d|\/\s*hr\b|\bstreaks?\b|\bstars?\b/i;
+      if (next.kids[kidId].goal && typeof next.kids[kidId].goal === "object") for (const g of Object.keys(next.kids[kidId].goal)) if (typeof next.kids[kidId].goal[g] === "string") next.kids[kidId].goal[g] = FACE_LAW.ainsleyText(noMoney(next.kids[kidId].goal[g]) /* CALLIVE-NODOLLAR r3b · the one law runs BEFORE Ainsley's digit strip, so 'US\x2450' leaves no 'US' */).replace(/\bstreaks?\b|\bstars?\b/gi, "").trim();
+      const MONEYISH = new RegExp("[\\u2605\\u2606\\u2b50]|(?:" + MONEY_SRC + ")|\\/\\s*hr\\b|\\bstreaks?\\b|\\bstars?\\b", "i"); /* CALLIVE-NODOLLAR r3 · one money law */
       const scrub = (v) => {
         if (Array.isArray(v)) return v.map(scrub);
-        if (!v || typeof v !== "object") return typeof v === "string" && MONEYISH.test(v) ? FACE_LAW.ainsleyText(v).replace(/\bstreaks?\b|\bstars?\b/gi, "").replace(/\s{2,}/g, " ").trim() : v;
-        for (const k of Object.keys(v)) { if (/rate|stars?|streak|dollar|price|amount|reward|earn|pay/i.test(k)) delete v[k]; else v[k] = scrub(v[k]); }
+        if (!v || typeof v !== "object") return typeof v === "string" && MONEYISH.test(v) && !NODOLLAR_URL_VAL.test(v) /* CALLIVE-NODOLLAR r2 · a '$' link is left whole for noDollarDeep to drop, never bent */ ? FACE_LAW.ainsleyText(noMoney(v) /* CALLIVE-NODOLLAR r3b · one law first (US/USD forms go whole) */).replace(/\bstreaks?\b|\bstars?\b/gi, "").replace(/\s{2,}/g, " ").trim() : v;
+        for (const k of Object.keys(v)) { if (/rate|stars?|streak|dollar|price|amount|reward|earn|pay/i.test(k)) delete v[k]; else if (!nodollarLink(k, v[k])) v[k] = scrub(v[k]); }
         return v;
       };
       for (const k of ["quests", "missions", "fun", "rides", "goal"]) if (next.kids[kidId][k] !== undefined) next.kids[kidId][k] = scrub(next.kids[kidId][k]);
@@ -1005,16 +1176,18 @@ function main() {
   for (const kidId of ["harris", "hayes", "ainsley"]) {
     const k = next.kids[kidId];
     if (!k) continue;
+    /* HINTFIX1 · kid law: no '$' and no amounts in any mission line, for every kid (missions ride along from the last feed) */
+    if (Array.isArray(k.missions)) k.missions = k.missions.map(kidSafeMission);
     if (k.bag) {
       k.bag.hint = "Pack the night before"; /* DATA1 P2-11 · no custody wording in the bag hint */
     }
-    if (k.goal && typeof k.goal.placeholder === "string") k.goal.placeholder = k.goal.placeholder.replace(/\s*·?\s*\$\d+(\.\d+)?/g, "").trim();
+    if (k.goal && typeof k.goal.placeholder === "string") k.goal.placeholder = noMoney(k.goal.placeholder.replace(new RegExp("\\s*·?\\s*(?:" + MONEY_SRC + ")", "gi"), "")).trim();
   }
   next.kids.dan = {
     ...danKept,
     /* DATA1 P2-11 · Dad's hottest is his real next thing, never "Dad week live" / "Kids away" */
     hottest: queue[0]
-      ? { when: queue[0].whenLabel, what: queue[0].place, where: "", badges: [queue[0].badge, queue[0].time].filter(Boolean) }
+      ? { when: queue[0].whenLabel, what: queue[0].place, where: "", badges: [queue[0].badge, queue[0].time].filter(Boolean), ...(queue[0].startIso ? { startIso: queue[0].startIso } : {}), ...(queue[0].endIso ? { endIso: queue[0].endIso } : {}) }
       : { when: nowP.asOf, what: "Nothing next on the calendar", where: "", badges: [] },
     today: buildDanToday(items, now, homeWeek),
     week: buildDanWeek(items, now, homeWeek),
@@ -1037,7 +1210,8 @@ function main() {
     upcoming: queue.slice(0, 5).map((q) => `${q.whenLabel || q.time} · ${q.place}`),
     homeWeek,
   };
-  console.log("calendar-refresh: OK", JSON.stringify(receipt, null, 2));
+  console.log("calendar-refresh: OK", JSON.stringify(noDollarDeep(receipt), null, 2));   /* R3-HUNK-C · run log money-clean */
+  console.error("calendar-refresh: services rows cut at source " + SVC_STATS.src + ", write backstop " + SVC_STATS.deep); /* LIVESYNC1 r3 · counts only */
 
   if (args.deployNote && !args.dryRun) {
     /* PRIVFEED1 · nothing private is committed or pushed any more. The hub serves the private folder;
@@ -1047,5 +1221,5 @@ function main() {
 }
 
 /* DATA1 · importable for tests; runs only as a script */
-export { classify, buildBoardItems, buildDanWeek, buildDanToday, buildKidUpcoming, buildKidToday, hottestFor, detailFor, custodyFromItems, kidsSafeWhat, danWhat, pickStripQueue };
+export { svcDeep, svcSource, SVC_STATS, noDollarDeep, stripDollars, kidSafeMission, kidSafeLine, MISSION_HINT_FIX, classify, kidRideTarget, buildBoardItems, buildDanWeek, buildDanToday, buildKidUpcoming, buildKidToday, hottestFor, detailFor, custodyFromItems, kidsSafeWhat, danWhat, pickStripQueue, pinnedSpecials, stillRelevant, specialsDayChip, buildKidSchool, isTodaysSpecial };
 if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) main();

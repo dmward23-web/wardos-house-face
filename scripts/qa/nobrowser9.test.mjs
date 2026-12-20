@@ -50,7 +50,7 @@ for (const f of NINE) test("QA_NO_BROWSER=1 guard: " + f + ".test.mjs", () => {
 });
 
 test("QA_NO_BROWSER=1 guard: the 9 files are exactly the excluded list", () => {
-  const ex = "/workspace/wright-scratch/hj1d-excluded-chrome-files.txt";
+  const ex = process.env.HJ1D_EXCLUDED_LIST || "";   /* IL-155 · no inherited scratch path (unset = skip) */
   if (!fs.existsSync(ex)) return;
   const names = fs.readFileSync(ex, "utf8").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => path.basename(l).replace(/\.test\.mjs$/, "")).sort();
   assert.deepEqual(names, [...NINE].sort());

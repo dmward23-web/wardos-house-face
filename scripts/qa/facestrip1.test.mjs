@@ -27,8 +27,9 @@ assertSealed();
 
 /* r3b text-law: pinned by the sha256 of each rule source (the file sha moves when r3b lands with other rules) */
 /* FACESTRIP1 r3 (Alfred 11:21 CT FAIL 0cb4c11b): the law is CALLIVE-NODOLLAR r3c (text-law 03d916de); names below keep their r2 spelling */
-const R3B_STAGE = "/workspace/wright-scratch/callive-nodollar-r3c/text-law.json.new";   /* sha256 03d916de... (r3c) */
-const R3B_TREE = process.env.FS_R3C_TREE || process.env.FS_R3B_TREE || "/workspace/wright-scratch/callive-nodollar-r3c/sbx/trees/b79-r3c";
+/* IL-155 (Alfred Round 1A C1): no inherited scratch path; the r3c staging copy and writer tree come from the env only (unset = skip) */
+const R3B_STAGE = process.env.FS_R3C_STAGE || "";   /* sha256 03d916de... (r3c) */
+const R3B_TREE = process.env.FS_R3C_TREE || process.env.FS_R3B_TREE || "";
 const MONEY_SHA16 = "b18bbaa30dd4eac3";   /* sha256 of the rule source, first 16 */
 const SIGN_SHA16 = "d75796359943f86a";
 function r3bLaw() {
@@ -215,7 +216,7 @@ const TEXT_KEYS = ["summary", "location", "l", "title", "what", "hint", "label",
 test("FACESTRIP1 static: the law runs on every feed payload before any page sees it, and money feeds never touch storage", () => {
   const law = read("house-face-law.js"), pf = read("private-feed.js");
   assert.match(law, /function faceText\(s\) \{\n[^\n]*\n\s*s = moneyFree\(s\); if \(!s\) return s;/, "faceText money-frees first, for every string");
-  assert.match(law, /if \(typeof v === "string" && !\(key && SKIP_KEY\.test\(key\)\)\) return isCustody\(v\) \? "" : possTidy\(faceText\(v\), key\);/, "cleanFeed walk hands every text string to faceText");   /* ROUND1A r1 (IL-061) · the render-time tidy runs on faceText's output; faceText itself is unchanged */
+  assert.match(law, /if \(typeof v === "string" && !\(key && SKIP_KEY\.test\(key\)\)\) return isCustody\(v\) \? "" : possTidy\(faceText\(v\), key, faceText\(v\) !== v\);/, "cleanFeed walk hands every text string to faceText");   /* ROUND1B (IL-154 c) · same pin, the tidy now also learns whether faceText changed the string */   /* ROUND1A r1 (IL-061) · the render-time tidy runs on faceText's output; faceText itself is unchanged */
   const skip = new RegExp(law.match(/var SKIP_KEY = \/(.*)\/;/)[1]);
   for (const k of TEXT_KEYS) assert.ok(!skip.test(k), "text key " + k + " is not skipped");
   assert.match(pf, /var LAW_FEEDS = \{ "cal-live": 1, "cal-months": 1, "kids-week": 1 \};/);

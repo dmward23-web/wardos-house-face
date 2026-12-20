@@ -58,7 +58,8 @@ TILES = """([boy, dad, tag]) => {
   const b = t(boy), d = t(dad);
   if (!b || !d) return { tiles: false };
   return { tiles: true, boyHasRow: b.title.indexOf(tag) >= 0, dadHasRow: d.title.indexOf(tag) >= 0,
-           dadRepeats: !!b.title && b.title === d.title && b.time === d.time, dadEmpty: !d.title };
+           dadRepeats: !!b.title && b.title === d.title && b.time === d.time, dadEmpty: !d.title,
+           boyTimed: !!b.title && b.title.indexOf(tag) < 0 && /\\d:\\d\\d/.test(b.time || "") };   /* ROUND1B · IL-001: a timed row wins the boy tile */
 }"""
 
 def main():
