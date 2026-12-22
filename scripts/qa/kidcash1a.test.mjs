@@ -188,11 +188,11 @@ test("3. SETTLE, CAP +60, kcpay conflict ranking, UNITLESS & Paid-stays (A25b, A
 
   /* A38 & A25b: CAP +60 and hubNow null on locked unpaid week -> unknown */
   const pd = [{ weekStartIso: "2026-12-04", revealCT: revCT, revealAt: revAt }];
-  const rPrior = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: true, pulled: true, hubNow: revAt + 30 * 60000, paydays: pd });
+  const rPrior = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: true, pulled: true, hubNow: revAt + 30 * 60000, openWeek: "2026-12-04", paydays: pd });
   assert.strictEqual(rPrior.status, "known", "Before +60 shows prior balance");
-  const rCap = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: true, pulled: true, hubNow: revAt + 60 * 60000, paydays: pd });
+  const rCap = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: true, pulled: true, hubNow: revAt + 60 * 60000, openWeek: "2026-12-04", paydays: pd });
   assert.strictEqual(rCap.status, "unknown", "A38 at +60 unknown");
-  const rNull = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: false, pulled: false, hubNow: null, paydays: pd });
+  const rNull = B.reduceBalance("hayes", { keys: baseKeys, hubst: baseHubst, paired: false, pulled: false, hubNow: null, openWeek: "2026-12-04", paydays: pd });
   assert.strictEqual(rNull.status, "unknown", "A25b hubNow null on locked week unknown");
 
   /* A30 & A64: two kcpay ids -> lowest raw hub s.t wins; own unpulled (ABSENT) never beats pulled */
@@ -209,7 +209,7 @@ test("3. SETTLE, CAP +60, kcpay conflict ranking, UNITLESS & Paid-stays (A25b, A
   /* A73 Paid-stays: once kcpay exists, a later UNITLESS check does NOT flip balance to unknown, only lateChecks goes unknown */
   const paidKeys = { [wk]: { "kc-lock": true, [fz.id]: true, [p1]: true } };
   const paidUnitlessHubst = { [wk + "|" + fz.id]: revAt + 610000, [wk + "|" + p1]: revAt + 660000, [dk + "|kc-hay-pm1"]: 1700000000 };
-  const rPaid = B.reduceBalance("hayes", { keys: paidKeys, hubst: paidUnitlessHubst, paired: true, pulled: true, hubNow: revAt + 70 * 60000, paydays: pd });
+  const rPaid = B.reduceBalance("hayes", { keys: paidKeys, hubst: paidUnitlessHubst, paired: true, pulled: true, hubNow: revAt + 70 * 60000, openWeek: "2026-12-04", paydays: pd });
   assert.strictEqual(rPaid.status, "known", "A73 paid balance stays known");
   assert.strictEqual(rPaid.balanceCents, 600, "A73 paid balance stays $6");
   const lcPaidUnitless = B.lateChecks("hayes", "2026-12-04", {
@@ -476,7 +476,7 @@ test("6. Browser gate (wall 1920x1080 + phone 390x844, 2-device kcpay sync, A35/
 
 test("7. Strict KIDCASH1a-1 edge invariants (A9, A34, A39, A40, A52, A62, A64, A70b, A71, A72)", () => {
   /* C04 / A9 */
-  assert.strictEqual(L.OPEN_WEEK, "2026-12-04", "A9 OPEN_WEEK exact floor");
+  assert.strictEqual(L.OPEN_WEEK, "2026-12-18", "A9 OPEN_WEEK exact floor (KIDFIX1: first payday after the 1a-1 push)");
 
   /* C12 / A34 / A71 */
   const fakeWinner = { state: "valid", maskHex: "0000000000008", fp: "b7c3", earned: 50, possible: 52 };

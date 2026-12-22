@@ -247,6 +247,7 @@ test("3. privatefeed:drop clears custody -> unknown-custody view (no $, no star 
 test("4. paydays() returns exact L4 revealAt and null for unknown custody", () => {
   const now = L.ctToEpochMs("2026-12-08", 720);
   const env = bootKidPage("hayes", { hubNowMs: now });
+  env.ctx.KID_CASH_OPEN_WEEK = "2026-12-04"; /* KIDFIX1 · this pin replays a week before the live floor */
   const pds = env.ctx.KidChores.paydays("hayes");
   assert.equal(pds.length, 1);
   assert.equal(pds[0].weekStartIso, "2026-12-04");
@@ -270,7 +271,7 @@ test("5. Lock writer & kcfz writer fire on hub time (>= revealAt / +10 min) and 
       [L.HUBST_KEY]: { [d0 + "|kc-hay-pm1"]: revMs - 60000 }
     }
   });
-  const wkObj = JSON.parse(env.ls.getItem("house-checkoffs:hayes:week:2026-12-04"));
+  const wkObj = JSON.parse(env.ls.getItem("house-checkoffs:hayes:week:" + "2026-12-04"));
   assert.strictEqual(wkObj["kc-lock"], true);
   const fzIds = Object.keys(wkObj).filter((k) => k.startsWith("kcfz-") && wkObj[k] === true);
   assert.equal(fzIds.length, 1);
@@ -283,8 +284,8 @@ test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=ROUND1B
   for (const name of ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html", "sheet-chores.html", "sheet-allowance.html"]) {
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
     assert.ok(html.includes('href="kid-chores.css?v=ROUND1B2"'), name + " missing css");
-    assert.ok(html.includes('src="kid-chore-law.js?v=ROUND1B2"'), name + " missing law");
-    assert.ok(html.includes('src="kid-chores.js?v=ROUND1B2"'), name + " missing chores");
+    assert.ok(html.includes('src="kid-chore-law.js?v=KIDFIX1"'), name + " missing law");
+    assert.ok(html.includes('src="kid-chores.js?v=KIDFIX1"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
     assert.ok(html.includes('src="house-tapsync.js?v=ROUND1B2"'), name + " missing tapsync token");
   }
@@ -325,7 +326,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
   assert.ok(!gapSec.querySelector('[data-kc-money="1"]').textContent.includes("$"), "M47 no $ in gap");
 
   /* M82 frozen keeps $, M48 late line aria-describedby (no aria-label override) */
-  const wkKey = "house-checkoffs:hayes:week:2026-12-04";
+  const wkKey = "house-checkoffs:hayes:week:" + "2026-12-04";
   const dayKey = "house-checkoffs:hayes:2026-12-04";
   const fzId = "kcfz-00000000000000010-b3d7-1-71";
   const fzEnv = bootKidPage("hayes", {
@@ -418,7 +419,7 @@ test("8. Mutant-coverage: sheet-chores (M8 0 $, M31 unknown), Dad bank sheet (M2
   assert.ok(!alUnk.doc.body.textContent.includes("$") && !alUnk.doc.body.textContent.includes("stars"), "M31 sheet-allowance unknown");
 
   /* M84: kcfzx written at most once on conflict */
-  const wkKey = "house-checkoffs:hayes:week:2026-12-04";
+  const wkKey = "house-checkoffs:hayes:week:" + "2026-12-04";
   const revMs = Date.parse("2026-12-11T08:10:00-06:00");
   const calPay = { ...FIXTURE_CAL, fetchedAt: "2026-12-11T08:00:00-06:00" };
   const f1 = "kcfz-0000000000008-b7c3-1-52";

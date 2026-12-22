@@ -88,7 +88,7 @@
       return [{ weekStartIso: fw.weekStartIso, revealCT: null, revealAt: null }];
     }
     var weeks = L.danWeeks(calMonths);
-    var openWeek = g.KID_CASH_OPEN_WEEK || null;
+    var openWeek = g.KID_CASH_OPEN_WEEK || L.OPEN_WEEK || null; /* KIDFIX1 · the floor was never wired (cap-60 on pre-launch weeks) */
     var out = [];
     for (var i = 0; i < weeks.length; i++) {
       var w = weeks[i];

@@ -300,9 +300,12 @@
       if (pds[u2] && pds[u2].weekStartIso) seenWeeks[pds[u2].weekStartIso] = true;
     }
 
+    /* KIDFIX1 · weeks before OPEN_WEEK never had a kcpay writer: they cannot make the balance unknown ([v3d]) */
+    var openWeek = (opts && opts.openWeek) || g.KID_CASH_OPEN_WEEK || L.OPEN_WEEK;
     var allWks = Object.keys(seenWeeks).sort();
     for (var w = 0; w < allWks.length; w++) {
       var wIso = allWks[w];
+      if (openWeek && wIso < openWeek) continue;
       if (paidByWeek[wIso]) continue; /* Paid-stays (A73): existing kcpay is final! */
       var pd = pdByWeek[wIso] || null;
       var revAt = pd && typeof pd.revealAt === "number" && isFinite(pd.revealAt) ? pd.revealAt : null;

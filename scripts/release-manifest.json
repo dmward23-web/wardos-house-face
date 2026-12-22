@@ -36,6 +36,7 @@
   "HUBPAIR1",
   "HUBSCROLL2",
   "KIDCRIT1",
+  "KIDFIX1",
   "KITDEAD1",
   "L4A",
   "LANDFIT2",
@@ -88,7 +89,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "ROUND1B1",
+  "token": "ROUND1B2",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -268,10 +269,9 @@
     ]
    },
    "house-nomoney.js": {
-    "sha": "33533166",
+    "sha": "1e123b9f",
     "tags": [
-     "DAYPKG1",
-     "KIDCRIT1"
+     "ROUND1B2"
     ]
    },
    "house-ori-calm.css": {
@@ -366,9 +366,9 @@
     ]
    },
    "house-tapsync.js": {
-    "sha": "7367817e",
+    "sha": "dac8165d",
     "tags": [
-     "HUBFW1"
+     "ROUND1B2"
     ]
    },
    "house-today-bind.js": {
@@ -437,6 +437,30 @@
      "ORI1"
     ]
    },
+   "kid-bank.js": {
+    "sha": "d3bcdf9f",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
+   "kid-chore-law.js": {
+    "sha": "f7c37350",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
+   "kid-chores.css": {
+    "sha": "f2fe5921",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
+   "kid-chores.js": {
+    "sha": "dc089786",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
    "kid-ioscroll.css": {
     "sha": "e9945939",
     "tags": [
@@ -453,6 +477,12 @@
     "sha": "edbc9c05",
     "tags": [
      "TILECUE1"
+    ]
+   },
+   "kids-boards-3layer.css": {
+    "sha": "fbff209d",
+    "tags": [
+     "ROUND1B2"
     ]
    },
    "kids-data.js": {
@@ -892,7 +922,7 @@
   }
  },
  "cur": {
-  "token": "ROUND1B2",
+  "token": "KIDFIX1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1000,9 +1030,9 @@
     ]
    },
    "house-face-law.js": {
-    "sha": "25c5dd28",
+    "sha": "059905a5",
     "tags": [
-     "ROUND1B1"
+     "KIDFIX1"
     ]
    },
    "house-fresh.js": {
@@ -1241,15 +1271,15 @@
     ]
    },
    "kid-bank.js": {
-    "sha": "d3bcdf9f",
+    "sha": "90b584ac",
     "tags": [
-     "ROUND1B2"
+     "KIDFIX1"
     ]
    },
    "kid-chore-law.js": {
-    "sha": "f7c37350",
+    "sha": "8034b94d",
     "tags": [
-     "ROUND1B2"
+     "KIDFIX1"
     ]
    },
    "kid-chores.css": {
@@ -1259,9 +1289,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "dc089786",
+    "sha": "5f8822a0",
     "tags": [
-     "ROUND1B2"
+     "KIDFIX1"
     ]
    },
    "kid-ioscroll.css": {
@@ -1283,9 +1313,9 @@
     ]
    },
    "kids-boards-3layer.css": {
-    "sha": "fbff209d",
+    "sha": "31b10b28",
     "tags": [
-     "ROUND1B2"
+     "KIDFIX1"
     ]
    },
    "kids-data.js": {

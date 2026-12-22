@@ -50,7 +50,7 @@ MUTANTS = [
      "var intCents = alreadyCredited ? 0 : computeInterest(baseCents, rateBp);",
      "var intCents = computeInterest(baseCents, rateBp);", False),
     ("C04", "A9 OPEN_WEEK floor", "kid-chore-law.js",
-     'var OPEN_WEEK = "2026-12-04";',
+     'var OPEN_WEEK = "2026-12-18";',
      'var OPEN_WEEK = "2026-12-11";', False),
     ("C05", "A10/A10b BANK_RATE_TABLE bp", "kid-chore-law.js",
      'var BANK_RATE_TABLE = Object.freeze([Object.freeze({ from: "2026-12-11", bp: 500 })]);',
@@ -143,10 +143,10 @@ MUTANTS = [
      "if (sentAt - first > DAY) { dead.push(c); return; }",
      "if (false && sentAt - first > DAY) { dead.push(c); return; }", False),
     ("C35", "A35/A37/A42 kid-hayes.html kid-bank script wiring (browser)", "kid-hayes.html",
-     '<script src="kid-bank.js?v=ROUND1B2"></script>',
+     '<script src="kid-bank.js?v=KIDFIX1"></script>',
      '<!-- stripped kid-bank -->', True),
     ("C36", "A35/A40 sheet-allowance.html kid-bank script wiring (browser)", "sheet-allowance.html",
-     '<script src="kid-bank.js?v=ROUND1B2"></script>',
+     '<script src="kid-bank.js?v=KIDFIX1"></script>',
      '<!-- stripped kid-bank -->', True),
 ]
 

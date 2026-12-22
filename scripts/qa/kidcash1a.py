@@ -17,6 +17,7 @@ def open_ctx(browser, vp, dpr=1, paired=True, clock_ms=None):
     tok = f"localStorage.setItem('wardos-lights-proxy', {json.dumps(BASE)}); localStorage.setItem('wardos-lights-proxy-token', {json.dumps(TOKEN)}); localStorage.setItem('wardos-private-feed-token', {json.dumps(TOKEN)});" if paired else ""
     ctx.add_init_script(f"""
     (function(){{
+      window.KID_CASH_OPEN_WEEK = "2026-12-04"; /* KIDFIX1 · fixtures replay the week before the live floor */
       var R = Date.now.bind(Date);
       Date.now = function(){{ var f=null; try{{f=localStorage.getItem('__kc_clock');}}catch(e){{}} return (f!==null&&f!=='')?Number(f):R(); }};
       {tok}
@@ -38,7 +39,7 @@ def run_all():
         "hubNow": AFTER_15,
         "fetchedAt": "2026-12-11T08:00:00-06:00",
         "seedTaps": {
-            "house-checkoffs:hayes:week:2026-12-04": {
+            "house-checkoffs:hayes:week:" + "2026-12-04": {
                 "kc-lock": {"v": True, "t": REV_DEC11 + 1000},
                 FZ_HAY: {"v": True, "t": REV_DEC11 + 610000},
             },
@@ -69,7 +70,7 @@ def run_all():
                     hasLate: !!document.querySelector('.kb-dad-late'),
                     hasWithdraw: /withdraw/i.test(sec?.textContent || ''),
                     hasGoal: /goal/i.test(sec?.textContent || ''),
-                    wk: localStorage.getItem('house-checkoffs:hayes:week:2026-12-04') || ''
+                    wk: localStorage.getItem('house-checkoffs:hayes:week:' + '2026-12-04') || ''
                 };
             }""")
             assert infoA["status"] == "known" and "$5" in infoA["text"], f"A bank wrong: {infoA}"
@@ -94,6 +95,10 @@ def run_all():
             pgAl.wait_for_timeout(600)
             pgAl.evaluate("async () => { for (let i = 0; i < 5; i++) { await HouseTapSync.push(); await HouseTapSync.pull(); KidChores.refresh(); KidBank.refresh(); } }")
             pgAl.wait_for_timeout(350)
+            try:  # KIDFIX1 · under box load the late line can still read "can't tell yet" at 350 ms (seen on base 236efd09 too); wait, then assert
+                pgAl.wait_for_function("() => document.querySelector('section.bank[data-bank-kid=\"hayes\"] .kb-dad-late')?.getAttribute('data-kc-late') === '1'", timeout=6000)
+            except Exception:
+                pass
             alInfo = pgAl.evaluate("""() => {
                 const sec = document.querySelector('section.bank[data-bank-kid="hayes"]');
                 return {

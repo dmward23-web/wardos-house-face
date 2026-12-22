@@ -1,7 +1,7 @@
 """KIDCHORE1 r2 · Playwright 2-device fake-hub browser gate.
 Runs against the loopback static + HUBID1/HUBFW1 fake hub served by scripts/qa/kidchore1r2.test.mjs.
 Prints one JSON object with pin results and pageerrors."""
-import sys, os, json, urllib.request
+import sys, os, json, urllib.request, base64
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
@@ -23,6 +23,7 @@ def make_init_script(base_url, paired=True, clock_offset_ms=0):
     tok_js = f"localStorage.setItem('wardos-lights-proxy', {json.dumps(base_url)}); localStorage.setItem('wardos-lights-proxy-token', {json.dumps(TOKEN)}); localStorage.setItem('wardos-private-feed-token', {json.dumps(TOKEN)});" if paired else ""
     return f"""
 (function(){{
+  window.KID_CASH_OPEN_WEEK = "2026-12-04"; /* KIDFIX1 · fixtures replay the week before the live floor */
   var R = Date.now.bind(Date);
   var OFF = {int(clock_offset_ms)};
   Date.now = function() {{
@@ -66,6 +67,28 @@ def sync_pull(pg, custody="known"):
     except Exception:
         pass
     pg.wait_for_timeout(150)
+
+CR_JS = """async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    const L = (r, gg, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(gg) + 0.0722 * f(b); };
+    const s = document.querySelector('#sec-kc .kc-stars');
+    const fg = getComputedStyle(s).webkitTextFillColor.match(/[0-9.]+/g).map(Number);
+    const F = L(fg[0], fg[1], fg[2]);
+    let worst = 99;
+    for (let i = 0; i < d.length; i += 4) { const B = L(d[i], d[i + 1], d[i + 2]); worst = Math.min(worst, (Math.max(F, B) + 0.05) / (Math.min(F, B) + 0.05)); }
+    return Math.round(worst * 100) / 100;
+}"""
+
+def stars_contrast(pg):
+    """KIDFIX1 · worst pixel contrast of the `N of M stars` text against what is behind it (text hidden for the shot)."""
+    tag = pg.add_style_tag(content="#sec-kc .kc-stars, #sec-kc .kc-stars * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }")
+    box = pg.evaluate("() => { const s = document.querySelector('#sec-kc .kc-stars'); s.scrollIntoView({ block: 'nearest' }); const b = s.getBoundingClientRect(); return { x: b.x + 4, y: b.y + 2, width: b.width - 8, height: b.height - 4 }; }")
+    shot = pg.screenshot(clip=box)
+    tag.evaluate("(n) => n.remove()")
+    return pg.evaluate(CR_JS, base64.b64encode(shot).decode("ascii"))
 
 def run_all():
     only_pin = os.environ.get("KC2_PIN", "").strip()
@@ -142,6 +165,12 @@ def run_all():
                         assert "$" in info["moneyText"], f"{kid}-{vp_name} own money scrubbed: {info['moneyText']}"
                         assert "$" not in decoys["k1"], f"{kid}-{vp_name} K1 decoy not scrubbed: {decoys['k1']}"
                         assert "$" not in decoys["k3"], f"{kid}-{vp_name} K3 decoy not scrubbed: {decoys['k3']}"
+                        cr = stars_contrast(pg)
+                        assert cr >= 4.5, f"{kid}-{vp_name} stars contrast {cr} < 4.5"
+                        results.setdefault("kidfix1_stars_contrast", {})[f"{kid}-{vp_name}"] = cr
+                        if vp_name == "wall":
+                            names = pg.evaluate("""(n) => [...document.querySelectorAll('.kw-hud .kw-name, .kb3-kid-name')].filter(e => e.textContent.trim() === n && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0).length""", kid.capitalize())
+                            assert names == 1, f"{kid}-{vp_name} kid name shown {names} times"
                         fit_checks.append(f"{kid}-{vp_name}")
                         ctx.close()
                 results["pin1_kids_wall_phone"] = {"ok": True, "count": len(fit_checks)}
@@ -248,7 +277,7 @@ def run_all():
                 fp = pgC.evaluate("() => KidChoreLaw.kcfzFp('hayes', '2026-12-04')")
                 fz1 = f"kcfz-00000000000000001-{fp}-1-71"
                 fz2 = f"kcfz-00000000000000003-{fp}-2-71"
-                ctl({"seedTaps": {"house-checkoffs:hayes:week:2026-12-04": {
+                ctl({"seedTaps": {"house-checkoffs:hayes:week:" + "2026-12-04": {
                     fz1: {"v": True, "t": AFTER_11 - 5000},
                     fz2: {"v": True, "t": AFTER_11 - 1000}
                 }}})
@@ -257,7 +286,7 @@ def run_all():
                 c_info = pgC.evaluate("""() => ({
                     bug: document.getElementById('sec-kc')?.getAttribute('data-bug'),
                     earned: KidChores.summary('hayes').earned,
-                    wk: JSON.parse(localStorage.getItem('house-checkoffs:hayes:week:2026-12-04') || '{}')
+                    wk: JSON.parse(localStorage.getItem('house-checkoffs:hayes:week:' + '2026-12-04') || '{}')
                 })""")
                 assert c_info["bug"] == "kcfz-conflict", f"Missing data-bug: {c_info}"
                 assert c_info["earned"] == 1, f"Wrong conflict winner: {c_info}"
@@ -275,7 +304,7 @@ def run_all():
                 pgUk.goto(f"{BASE}/kid-hayes.html?pfBase={BASE}", wait_until="load"); wait_kc(pgUk)
                 pgUk.evaluate("() => HouseTapSync.pull().then(() => KidChores.refresh())")
                 pgUk.wait_for_timeout(300)
-                u_kid = pgUk.evaluate("() => ({ bug: document.getElementById('sec-kc')?.getAttribute('data-bug'), money: document.querySelector('[data-kc-money]')?.textContent || '', wk: JSON.parse(localStorage.getItem('house-checkoffs:hayes:week:2026-12-04') || '{}') })")
+                u_kid = pgUk.evaluate("() => ({ bug: document.getElementById('sec-kc')?.getAttribute('data-bug'), money: document.querySelector('[data-kc-money]')?.textContent || '', wk: JSON.parse(localStorage.getItem('house-checkoffs:hayes:week:' + '2026-12-04') || '{}') })")
                 assert u_kid["bug"] == "unitless", f"Unitless bug attr missing: {u_kid}"
                 assert "Bank total is updating." in u_kid["money"], f"Unitless money copy wrong: {u_kid}"
                 assert not any(k.startswith("kcfz-") for k in u_kid["wk"]), f"kcfz written on UNITLESS week: {u_kid}"

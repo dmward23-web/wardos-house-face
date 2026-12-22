@@ -143,7 +143,9 @@
   var INFER_SLOT_COUNT_BY_HEX_LEN = Object.freeze({ 13: 52, 14: 54, 17: 67 });
   /* KIDCASH1a config constants (SPEC-KIDCASH1a-v3s-REBUILT.md §Files/ownership) */
   var BANK_RATE_TABLE = Object.freeze([Object.freeze({ from: "2026-12-11", bp: 500 })]);
-  var OPEN_WEEK = "2026-12-04";
+  /* KIDFIX1 · SPEC-KIDCASH1a [v3d]: the Dan week of the first payday after the 1a-1 push (live Dec 22 2026 -> payday Fri Dec 25).
+     Earlier weeks are ignored and the opening balance is 0. */
+  var OPEN_WEEK = "2026-12-18";
   var SETTLE_MIN = 10;
   var KCPAY_CAP_MIN = 60;
   var WR_REASONS = Object.freeze(["Goal", "Toy", "Treat", "Other"]);

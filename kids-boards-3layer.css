@@ -923,3 +923,36 @@ html.kw-root body.kw-on.kb3-board .kb-unknown * {
   color: var(--kb3-text) !important;
   -webkit-text-fill-color: var(--kb3-text) !important;
 }
+
+/* KIDFIX1 · the star counter inherited kid-world.css #1a1814 on the dark Prism glass (same cause as IL-163) */
+html.kw-root body.kw-on.kb3-board .kc-stars,
+html.kw-root body.kw-on.kb3-board .kc-stars * {
+  color: var(--kb3-text) !important;
+  -webkit-text-fill-color: var(--kb3-text) !important;
+}
+/* KIDFIX1 · its own dark glass, so a bright scene behind the header cannot drop it under 4.5:1 */
+html.kw-root body.kw-on.kb3-board div.kc-stars {
+  background: rgba(8, 12, 18, 0.74) !important;
+  border-radius: 6px;
+  padding: 1px 8px;
+}
+
+@media (min-width: 1000px) {
+  /* KIDFIX1 · the kid's name shows once: the Prism emblem header carries it, so the old kw-hud name pill is not painted */
+  html.kw-root body.kw-on.kb3-board .kw-hud .kw-id { visibility: hidden !important; }
+  /* KIDFIX1 · only the cards take taps: the full-screen containers are click-through so the docked light tile under them works */
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid,
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid .body,
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-musts,
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-kc { pointer-events: none !important; }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid > .kb3-header,
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid .body > :not(#sec-musts),
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-musts > :not(#sec-kc),
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-kc > * { pointer-events: auto !important; }
+  /* KIDFIX1 · the room light tile docks at the foot of the right (Bank of Dad) column, out of the chore column.
+     The full-screen kid panel sits over the stage, so the stage is lifted for the tile only and stays click-through. */
+  html.kw-root[data-wardos-stage] body.kw-on.kb3-board .kw-stage .kw-light,
+  html.kw-root body.kw-on.kb3-board .kw-stage .kw-light {
+    left: auto !important; right: 112px !important; bottom: 40px !important; top: auto !important; width: 304px !important;
+  }
+}

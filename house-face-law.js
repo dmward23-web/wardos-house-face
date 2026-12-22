@@ -198,6 +198,29 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     if (typeof kid.streakLabel === "string") kid.streakLabel = ainsleyText(kid.streakLabel);
   }
   var ROW_LISTS = ["today", "school", "sports", "appointments", "week", "events", "ahead", "upcoming"];
+  /* KIDFIX1 · an all-day row whose printed day is already past, in a feed generated today, is still running (the generator
+     drops ended rows), so it reads today. A held or older feed is left alone; the kid "week" list is left alone. */
+  var ONGOING_LISTS = ["today", "school", "sports", "appointments", "events", "ahead", "upcoming"];
+  function feedIsTodays(data, now) {
+    var ms = Date.parse((data && data.refreshedAt) || "");
+    if (!isFinite(ms) || data.pfHeldFrom) return false;
+    try {
+      var p = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+      /* the first 5 minutes are the generator's "just ended" grace: a one-day row from yesterday can still be in it */
+      return p.year + "-" + p.month + "-" + p.day === now.iso && (+p.hour % 24) * 60 + (+p.minute) > 5;
+    } catch (e) { return false; }
+  }
+  function todayOngoing(kid, now) {
+    ONGOING_LISTS.forEach(function (k) {
+      (Array.isArray(kid[k]) ? kid[k] : []).forEach(function (r) {
+        var when = String((r && r.when) || "");
+        var m = when.match(/^\s*(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+\d{1,2}\s*\u00b7\s*All day\s*$/i);
+        if (m && dayOffset(when, now) < 0) r.when = "Today \u00b7 All day";
+      });
+    });
+  }
   function cleanKid(kid, now, id) {
     if (!kid || typeof kid !== "object") return;
     var colorRows = kid._lawColorRows || [];
@@ -225,6 +248,16 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
         delete kid.hottest;
       }
     }
+  }
+  /* a copy with still-running all-day rows relabelled; anything unexpected hands the input back untouched */
+  function readOngoing(data) {
+    try {
+      var now = ctNow();
+      if (!data || !data.kids || !feedIsTodays(data, now)) return data;
+      var copy = JSON.parse(JSON.stringify(data));
+      Object.keys(copy.kids).forEach(function (id) { if (copy.kids[id] && typeof copy.kids[id] === "object") todayOngoing(copy.kids[id], now); });
+      return copy;
+    } catch (e) { return data; }
   }
   /* Whole kids-week payload (EMBEDDED or fetched). Idempotent; mutates in place and returns it. */
   function cleanKidsWeek(data) {
@@ -659,6 +692,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     /* HUBCUST1 · inside kids-week, a kid's own subtree (kids.hayes / harris / ainsley: hub kid tiles + kid boards) gets the
        wider kid house-to-house class; Dad's subtree, the Next Up strip and every other feed keep isCustody. */
     var KID = name === "kids-week";
+    if (KID) data = readOngoing(data); /* KIDFIX1 · before the walk moves the printed day into row.dow and drops the date */
     function kidOn(slot) { return KID && (slot === "boy" || slot === "ainsley"); }
     function cust(t, slot) { return kidOn(slot) ? isKidCustody(t) : isCustody(t); }
     function walk(v, key, slot) {
