@@ -452,7 +452,7 @@ test("DAYPKG1 v2e (Alfred 6): the kid stamp is not tappable and fades about 2 we
 test("DAYPKG1 v2e (Alfred 6): cache token BUMP. Kid boards load house-nomoney.js and house-links.js at ?v=DAYPKG1; every page loading house-links.js gets DAYPKG1", () => {
   for (const kid of KIDS) {
     const h = rd("kid-" + kid + ".html");
-    assert.match(h, /house-nomoney\.js\?v=DAYPKG1"/); assert.match(h, /house-links\.js\?v=HOTFIX1"/);
+    assert.match(h, /house-nomoney\.js\?v=ROUND1B2"/); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #11 */ assert.match(h, /house-links\.js\?v=HOTFIX1"/);
   }
   for (const f of ["sheet-allowance.html", "sheet-chores.html"]) assert.match(rd(f), /house-links\.js\?v=HOTFIX1"/, f); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): house-links.js re-tokened HOTFIX1, was DAYPKG1 */
 });

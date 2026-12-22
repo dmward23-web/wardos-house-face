@@ -1,0 +1,925 @@
+/* WardOS Kids Boards · 3-Layer 1080p Visual Kit (Round 1B-2 r3 · Enhanced Pass 2)
+   Prism · Graphics · 2026-12-21
+   Laws honored:
+   - CAMO RETIRED: clean cinematic glass + WardOS mark required
+   - Locked kid legend: Ainsley #8a6394 · Hayes #3f8b71 · Harris #42679a · Shared wheat #c4b49a
+   - Wall tile floor: >=64px tap targets, >=16px text, 0 ellipsis, 0 overflow, 1920x1080 fit
+   - No coin-like shiny gold ovals: glowing crystalline stars + sculpted filling glass jars */
+
+:root {
+  --kb3-wheat: #c4b49a;
+  --kb3-wheat-hi: #f7ecd8;
+  --kb3-text: #ffffff;
+  --kb3-text-soft: rgba(246, 241, 232, 0.84);
+  /* True cinematic translucent glass — lets Layer 1 world shine through while keeping text razor-sharp */
+  --kb3-glass-bg: linear-gradient(158deg, rgba(16, 20, 30, 0.48) 0%, rgba(9, 12, 20, 0.62) 100%);
+  --kb3-glass-bg-elevated: linear-gradient(158deg, rgba(22, 27, 40, 0.56) 0%, rgba(10, 14, 22, 0.68) 100%);
+  --kb3-glass-border: rgba(255, 255, 255, 0.22);
+  --kb3-glass-spec: rgba(255, 255, 255, 0.34);
+  --kb3-done: #6be8a2;
+  --kb3-done-bg: rgba(62, 206, 128, 0.20);
+  --kb3-done-border: rgba(120, 242, 172, 0.68);
+  --kb3-star-gold: #ffe078;
+  --kb3-accent: #c4b49a;
+  --kb3-accent-bright: #f5ebd6;
+  --kb3-accent-glow: rgba(196, 180, 154, 0.42);
+  --kb3-accent-tint: rgba(196, 180, 154, 0.18);
+}
+
+body.theme-ainsley,
+body[data-kid="ainsley"] {
+  --kb3-accent: #8a6394;
+  --kb3-accent-bright: #d9b4e6;
+  --kb3-accent-glow: rgba(138, 99, 148, 0.55);
+  --kb3-accent-tint: rgba(138, 99, 148, 0.26);
+}
+
+body.theme-hayes,
+body[data-kid="hayes"] {
+  --kb3-accent: #3f8b71;
+  --kb3-accent-bright: #84ebc6;
+  --kb3-accent-glow: rgba(63, 139, 113, 0.55);
+  --kb3-accent-tint: rgba(63, 139, 113, 0.26);
+}
+
+body.theme-harris,
+body[data-kid="harris"] {
+  --kb3-accent: #42679a;
+  --kb3-accent-bright: #94c0fa;
+  --kb3-accent-glow: rgba(66, 103, 154, 0.56);
+  --kb3-accent-tint: rgba(66, 103, 154, 0.28);
+}
+
+/* ============================================================
+   LAYER 1 — ENVIRONMENT / WORLD BACKDROP
+   ============================================================ */
+body.kb3-board {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #090c12;
+  color: var(--kb3-text);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+body.kb3-board::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: var(--wg-kidbg);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+body.kb3-board::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 92% 72% at 50% 48%, rgba(6, 9, 15, 0.04) 0%, rgba(6, 9, 15, 0.34) 100%),
+    linear-gradient(180deg, rgba(6, 9, 15, 0.36) 0%, rgba(6, 9, 15, 0.04) 18%, rgba(6, 9, 15, 0.08) 100%);
+  pointer-events: none;
+}
+
+/* ============================================================
+   SHELL & 1080p WALL GRID (1920x1080 exact fit, 0 scroll)
+   ============================================================ */
+.kb3-shell {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 1920px;
+  height: 1080px;
+  max-width: 100vw;
+  max-height: 100vh;
+  padding: 18px 24px 20px;
+  display: grid;
+  grid-template-rows: 74px 1fr;
+  gap: 14px;
+}
+
+/* ============================================================
+   LAYER 2 — SCULPTED ELEVATED GLASS PLATES
+   ============================================================ */
+.kb3-glass,
+.panel.cmd-kid .sec {
+  position: relative;
+  background: var(--kb3-glass-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.48);
+  backdrop-filter: blur(14px) saturate(1.48);
+  border: 1px solid var(--kb3-glass-border);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 var(--kb3-glass-spec),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.48),
+    0 22px 48px rgba(0, 0, 0, 0.56),
+    0 0 36px -10px var(--kb3-accent-glow);
+}
+
+.kb3-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 40%);
+  pointer-events: none;
+}
+
+.kb3-glass--rim::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--kb3-accent-bright) 50%, transparent 100%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Top Header Plate */
+.kb3-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px 8px 14px;
+  border-radius: 20px;
+  background: var(--kb3-glass-bg-elevated);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.kb3-hdr-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kb3-emblem {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.65));
+}
+
+.kb3-kid-name {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+}
+
+.kb3-kid-sub {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--kb3-wheat-hi);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.68);
+  margin-top: 2px;
+}
+
+.kb3-hdr-center {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kb3-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 16, 24, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 4px 16px rgba(0, 0, 0, 0.40);
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.kb3-pill--accent {
+  background: linear-gradient(135deg, var(--kb3-accent-tint), rgba(14, 18, 28, 0.56));
+  border-color: var(--kb3-accent-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 0 24px -4px var(--kb3-accent-glow);
+}
+
+.kb3-pill-star {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 6px rgba(255, 224, 120, 0.65));
+}
+
+.kb3-hdr-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.kb3-clock {
+  text-align: right;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+}
+
+.kb3-clock-time {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.kb3-clock-date {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--kb3-text-soft);
+}
+
+.kb3-wardos-mark {
+  height: 30px;
+  width: auto;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6));
+}
+
+/* Main 3-Column Wall Grid — align-items: start so Layer 1 scenic hero zones breathe below cards! */
+.kb3-grid {
+  display: grid;
+  grid-template-columns: 672px 596px 576px;
+  gap: 14px;
+  min-height: 0;
+  align-items: start;
+}
+
+.kb3-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+/* Section Headings */
+.kb3-sec-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.kb3-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--kb3-accent-bright);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+}
+
+.kb3-eyebrow::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--kb3-accent-bright);
+  box-shadow: 0 0 12px var(--kb3-accent-bright);
+}
+
+.kb3-badge {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--kb3-wheat-hi);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 24, 0.44);
+  border: 1px solid rgba(196, 180, 154, 0.42);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* ============================================================
+   COLUMN 1 — DAILY CHORES (Fri->Thu Strip + AM + PM Blocks)
+   ============================================================ */
+#sec-musts.kb3-glass {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.kc-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
+button.kc-day {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 64px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(10, 14, 22, 0.36));
+  color: var(--kb3-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 12px rgba(0, 0, 0, 0.36);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.kc-day-lbl {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+button.kc-day.is-today {
+  border-color: var(--kb3-star-gold);
+  background: linear-gradient(180deg, rgba(255, 224, 120, 0.28), rgba(255, 224, 120, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 0 20px -4px rgba(255, 224, 120, 0.65);
+}
+
+button.kc-day.is-selected {
+  border-color: var(--kb3-accent-bright);
+  background: linear-gradient(180deg, var(--kb3-accent-tint), rgba(14, 18, 28, 0.50));
+}
+
+button.kc-day.is-future,
+button.kc-day:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.kc-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.kc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.kc-dot.is-on {
+  background: var(--kb3-star-gold);
+  box-shadow: 0 0 7px var(--kb3-star-gold);
+}
+
+/* Chore Blocks (Live vs Other vs Weekly) */
+.kc-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(10, 14, 22, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.kc-block--live {
+  background: linear-gradient(160deg, var(--kb3-accent-tint) 0%, rgba(12, 16, 26, 0.56) 100%);
+  border: 1.5px solid var(--kb3-accent-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 26px -6px var(--kb3-accent-glow);
+}
+
+.kc-block-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kc-block-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.78);
+}
+
+.kc-block--live .kc-block-title {
+  color: var(--kb3-accent-bright);
+}
+
+.kc-block-sub {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--kb3-wheat-hi);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.kc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kc-row {
+  border-radius: 13px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(10, 14, 22, 0.36));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 4px 12px rgba(0, 0, 0, 0.34);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.kc-row.is-done {
+  border-color: var(--kb3-done-border);
+  background: linear-gradient(135deg, var(--kb3-done-bg), rgba(12, 26, 20, 0.48));
+  box-shadow: inset 0 1px 0 rgba(190, 255, 220, 0.36), 0 0 20px -6px rgba(107, 232, 162, 0.50);
+}
+
+.kc-row[data-kc="missed"] {
+  opacity: 0.60;
+  border-style: dashed;
+}
+
+button.kc-check {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--kb3-text);
+  text-align: left;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.24;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.kc-check-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kc-box {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 255, 255, 0.54);
+  background: rgba(0, 0, 0, 0.30);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: #082012;
+  transition: background 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.kc-row.is-done .kc-box {
+  border-color: var(--kb3-done);
+  background: linear-gradient(135deg, #b4ffd8, #46d88a);
+  box-shadow: 0 0 14px rgba(107, 232, 162, 0.72);
+}
+
+.kc-lbl {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.24;
+  color: #ffffff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.78);
+}
+
+.kc-row.is-done .kc-lbl {
+  color: #e4ffef;
+}
+
+.kc-star-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kc-star-ico {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Crisp Layer 3 Tactile Tap Feedback */
+button.kc-check:active,
+button.kc-day:active,
+.bod-jar:active {
+  transform: scale(0.972);
+}
+
+.kc-row:has(button.kc-check:active) {
+  border-color: var(--kb3-accent-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 0 26px var(--kb3-accent-glow);
+}
+
+/* ============================================================
+   COLUMN 2 — TODAY'S SPECIAL (Hero Plate) + WEEKLY CHORES
+   ============================================================ */
+.kb3-special {
+  padding: 16px 18px;
+  background: linear-gradient(150deg, var(--kb3-accent-tint) 0%, rgba(14, 18, 30, 0.62) 58%, rgba(8, 11, 18, 0.72) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+}
+
+.kb3-special-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kb3-special-title {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.18;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.78);
+}
+
+.kb3-special-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kb3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  background: rgba(12, 16, 24, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--kb3-wheat-hi);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.kb3-chip--time {
+  background: rgba(255, 224, 120, 0.20);
+  border-color: rgba(255, 224, 120, 0.56);
+  color: #fff6cf;
+}
+
+.kb3-sched-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.kb3-sched-item {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(10, 14, 22, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.kb3-sched-when {
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--kb3-accent-bright);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.kb3-sched-what {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.kb3-weekly-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ============================================================
+   COLUMN 3 — BANK OF DAD (4 Filling Glass Jars)
+   ============================================================ */
+#sec-jar.kb3-glass {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.bod-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(196, 180, 154, 0.22), rgba(12, 16, 26, 0.52));
+  border: 1px solid rgba(196, 180, 154, 0.44);
+}
+
+.bod-sum-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--kb3-wheat-hi);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.bod-sum-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+}
+
+.bod-jars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bod-jar {
+  appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 256px;
+  padding: 12px 12px 14px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 14, 22, 0.54) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 28px rgba(0, 0, 0, 0.44);
+  color: var(--kb3-text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+  overflow: hidden;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* Soft Layer 3 radial halo behind each glass jar */
+.bod-jar::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--jar-glow, rgba(255,255,255,0.22)) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bod-jar > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bod-jar--cash  { --jar-glow: rgba(240, 212, 148, 0.36); border-color: rgba(223, 193, 128, 0.52); }
+.bod-jar--save  { --jar-glow: rgba(100, 232, 182, 0.42); border-color: rgba(86, 214, 168, 0.62); box-shadow: inset 0 1px 0 rgba(170, 245, 216, 0.36), 0 0 28px -8px rgba(63, 139, 113, 0.62); }
+.bod-jar--spend { --jar-glow: rgba(114, 174, 248, 0.38); border-color: rgba(98, 152, 224, 0.54); }
+.bod-jar--give  { --jar-glow: rgba(206, 146, 224, 0.38); border-color: rgba(182, 130, 198, 0.54); }
+
+.bod-jar-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.bod-jar-pct {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--kb3-wheat-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.bod-vessel {
+  position: relative;
+  width: 122px;
+  height: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bod-vessel img,
+.bod-vessel svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.62));
+}
+
+.bod-jar-amt {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
+}
+
+.bod-jar-sub {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--kb3-text-soft);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.bod-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(10, 14, 22, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--kb3-wheat-hi);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+/* KB3 r3 · Prism 3-column 1080p wall layout (CSS only, no DOM moves) */
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid {
+    left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+    width: 1920px !important; height: 1080px !important; max-height: none !important; max-width: none !important;
+    padding: 120px 40px 32px !important; overflow: visible !important;
+    display: flex !important; flex-direction: column !important;
+  }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid > .kb3-header { flex: 0 0 auto !important; margin: 0 0 10px !important; padding: 6px 18px !important; }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid .body {
+    position: relative !important; inset: auto !important; left: auto !important; top: auto !important;
+    flex: 1 1 auto !important; width: 100% !important; height: auto !important; min-height: 0 !important;
+    display: block !important; overflow: visible !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-musts {
+    position: absolute !important; left: 0 !important; top: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: auto !important; height: auto !important; overflow: visible !important; padding: 0 !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc {
+    position: absolute !important; inset: 0 !important;
+    display: grid !important;
+    grid-template-columns: 580px 780px 448px !important;
+    column-gap: 16px !important; row-gap: 8px !important;
+    align-content: start !important; align-items: start !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-hdr { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-strip { grid-column: 1 !important; grid-row: 2 !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block:not(.kc-block--weekly) { grid-column: 1 !important; width: 100% !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block--weekly { grid-column: 2 !important; grid-row: 2 / span 4 !important; align-self: start !important; margin-top: 112px !important; width: 100% !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-money { position: absolute !important; right: 0 !important; top: 0 !important; width: 448px !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-row { padding: 0 !important; border-width: 0 !important; gap: 0 !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-rows { gap: 6px !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-block { gap: 4px !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc button.kc-check { min-height: 64px !important; height: 64px !important; padding: 2px 12px !important; box-sizing: border-box !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-lbl { font-size: 19px !important; line-height: 1.15 !important; }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-days {
+    position: absolute !important; left: 596px !important; top: 40px !important; right: auto !important; bottom: auto !important;
+    width: 780px !important; height: 100px !important; max-height: 100px !important; min-height: 0 !important;
+  }
+}
+@media (min-width: 1000px) {
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board .panel.cmd-kid #sec-days {
+    position: absolute !important; left: 596px !important; top: 36px !important; right: auto !important; bottom: auto !important;
+    width: 780px !important; height: 96px !important; max-height: 96px !important; min-height: 0 !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-rows { gap: 5px !important; }
+  html.kw-root body.kw-on.kb3-board #sec-kc { row-gap: 6px !important; }
+}
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-musts {
+    background: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block {
+    background: var(--kb3-glass-bg) !important; border: 1px solid var(--kb3-glass-border) !important; border-radius: 18px !important;
+    padding: 8px 10px !important; box-sizing: border-box !important;
+  }
+}
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid { padding: 150px 40px 32px !important; }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid > .kb3-header {
+    position: fixed !important; top: 48px !important; left: 380px !important; right: auto !important;
+    width: 1100px !important; height: 88px !important; margin: 0 !important; z-index: 41 !important;
+    background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html.kw-root body.kw-on.kb3-board .kw-path {
+    left: 716px !important; right: auto !important; top: auto !important; bottom: 40px !important;
+    width: 200px !important; min-height: 64px !important;
+  }
+}
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board .kw-canvas { visibility: hidden !important; }
+}
+@media (min-width: 1000px) { html.kw-root body.kw-on.kb3-board #km-coat { visibility: hidden !important; } }
+@media (min-width: 1000px) { html.kw-root body.kw-on.kb3-board #acer-cover { visibility: hidden !important; } }
+@media (min-width: 1000px) {
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board .panel.cmd-kid #sec-days {
+    height: 164px !important; max-height: 164px !important; overflow: hidden !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block--weekly { margin-top: 180px !important; }
+  html.kw-root:not(#kwweek1) body.kw-on.kb3-board .kw-path {
+    left: 936px !important; right: auto !important; top: auto !important; bottom: 36px !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc .kc-title { visibility: hidden !important; }
+}
+
+/* KB3 r3 · schedule card tall enough for every ahead row (fitAhead hides rows that do not fit and prints +N more) */
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-days,
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board .panel.cmd-kid #sec-days {
+    height: 280px !important; max-height: 280px !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block--weekly { margin-top: 296px !important; }
+}
+@media (min-width: 1000px) {
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board #sec-days > .consume-ahead,
+  html.kw-root body.kw-on.kb3-board #sec-days > .consume-ahead {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  html.kw-root body.kw-on.kb3-board .panel.cmd-kid #sec-days,
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board .panel.cmd-kid #sec-days {
+    height: 400px !important; max-height: 400px !important;
+  }
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-block--weekly { margin-top: 416px !important; }
+}
+
+/* KB3 r3 · HOTFIX1 r7 kid strip at 7:00 AM: in the two-column schedule card a few titles ("Backpack by the door", later-day rows
+   whose time cell carries the day) wrapped or lost their dim tail and fitAhead counted them in "+N more". Trim the row side
+   padding (8 -> 2 px) and the time/title gap (8 -> 4 px) so every title sits on one line (or two at 1920) and all rows show. */
+@media (min-width: 1000px) {
+  html.kw-root:not(#hf-wall-off) body.kw-on.kb3-board #sec-days .consume-ahead-row,
+  html.kw-root body.kw-on.kb3-board #sec-days .consume-ahead-row {
+    padding: 0 2px !important; column-gap: 4px !important;
+  }
+}
+
+/* KB3 r4 · IL-163: Bank of Dad / KIDCASH text on the dark Prism glass. kid-world.css paints the panel and its sections
+   #1a1814 (near-black) for the old light dock, which the money text inherited. Force the bright kb3 text color. */
+html.kw-root body.kw-on.kb3-board .kc-money,
+html.kw-root body.kw-on.kb3-board .kc-money-split,
+html.kw-root body.kw-on.kb3-board .kb-bal,
+html.kw-root body.kw-on.kb3-board .kb-unknown,
+html.kw-root body.kw-on.kb3-board .kc-money *,
+html.kw-root body.kw-on.kb3-board .kb-bal *,
+html.kw-root body.kw-on.kb3-board .kb-unknown * {
+  color: var(--kb3-text) !important;
+  -webkit-text-fill-color: var(--kb3-text) !important;
+}

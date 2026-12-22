@@ -1,0 +1,474 @@
+/* KIDCHORE1 r2 · kid-chores.css · Fri->Thu strip, live/other/weekly blocks, missed grey, late line a11y + fit.
+   Tile law: >=64px wall / >=44px phone tap targets, >=16px wall / >=14px phone text, 0 ellipsis, 0 overflow, 48px safe area. */
+html[data-kc="1"] #sec-musts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+
+#sec-kc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.kc-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.kc-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.kc-stars {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.kc-money {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 224, 128, 0.16);
+  border: 2px solid rgba(255, 210, 90, 0.45);
+}
+
+.kc-money-split {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.kc-handoff,
+.kc-offweek {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+}
+
+.kc-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+button.kc-day {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: 700 14px/1.2 inherit;
+  cursor: pointer;
+}
+
+button.kc-day.is-today {
+  border-color: #ffe080;
+  box-shadow: 0 0 0 2px rgba(255, 224, 128, 0.55);
+}
+
+button.kc-day.is-selected {
+  background: rgba(255, 224, 128, 0.22);
+}
+
+button.kc-day.is-future,
+button.kc-day:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.kc-day-lbl {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.kc-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.kc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.kc-dot.is-on {
+  background: #ffe080;
+}
+
+.kc-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kc-block-hdr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kc-block-title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.kc-block-sub {
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+.kc-block--other {
+  opacity: 0.92;
+}
+
+.kc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 6px 10px;
+}
+
+.kc-row[data-kc="missed"] {
+  opacity: 0.62;
+  filter: grayscale(0.75);
+  border-style: dashed;
+}
+
+.kc-row.is-done {
+  border-color: rgba(120, 230, 150, 0.65);
+  background: rgba(80, 200, 120, 0.14);
+}
+
+button.kc-check {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 700 15px/1.35 inherit;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+button.kc-check:disabled {
+  cursor: default;
+}
+
+.kc-box {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kc-row.is-done .kc-box {
+  background: #4cc878;
+  border-color: #208844;
+  color: #08180e;
+}
+
+.kc-lbl {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kc-late-line {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 2px 4px 4px 40px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #ffd280;
+}
+
+/* Wall viewport (>= 1000px): 64px tap targets, 16px text floors */
+@media (min-width: 1000px) {
+  button.kc-day {
+    min-height: 64px;
+    font-size: 16px;
+  }
+  .kc-day-lbl {
+    font-size: 16px;
+  }
+  button.kc-check {
+    min-height: 64px;
+    font-size: 17px;
+  }
+  .kc-late-line {
+    font-size: 16px;
+  }
+  .kc-block-title,
+  .kc-block-sub,
+  .kc-stars,
+  .kc-money,
+  .kc-money-split {
+    font-size: 16px;
+  }
+}
+
+/* Dad sheet summaries */
+.kc-sheet-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.kc-sheet-stars {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.kc-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kc-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.kc-dad-unitless {
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* KIDCASH1a-1 · Bank of Dad balance, coin stack, Ainsley statement, Dad late line (0 overflow, >=14px phone / >=16px wall) */
+.kb-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.kb-bal, .kb-unknown {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.kb-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+}
+.kb-coin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffd24a;
+  border: 1px solid #a87810;
+}
+.kb-stmt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.kb-dad-bank, .kb-dad-late {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+@media (min-width: 1000px) {
+  .kb-bal, .kb-unknown, .kb-stmt, .kb-dad-bank, .kb-dad-late {
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
+   ROUND1B2 r3 · Prism 3-Layer Kids' Board Bridge (Wall 1920x1080 + Phone)
+   ========================================================================== */
+body.kb3-board.theme-ainsley { --wg-kidbg: url("kidboards/kid-ainsley-bg-1920x1080.webp"); }
+body.kb3-board.theme-hayes   { --wg-kidbg: url("kidboards/kid-hayes-bg-1920x1080.webp"); }
+body.kb3-board.theme-harris  { --wg-kidbg: url("kidboards/kid-harris-bg-1920x1080.webp"); }
+
+body.kb3-board .panel.cmd-kid {
+  background: transparent !important;
+  background-image: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box;
+}
+
+body.kb3-board .panel.cmd-kid::before,
+body.kb3-board .panel.cmd-kid::after {
+  display: none !important;
+}
+
+body.kb3-board .kb3-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 18px;
+  margin-bottom: 10px;
+}
+
+body.kb3-board .kb3-emblem {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+}
+
+body.kb3-board .kb3-wardos-mark {
+  height: 28px;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+body.kb3-board .kc-check-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body.kb3-board .kc-star-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+body.kb3-board .kc-star-ico {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+body.kb3-board .kb3-jars-compact {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+body.kb3-board .kb3-jars-compact .bod-jar {
+  padding: 6px 8px;
+  gap: 4px;
+  min-height: 0;
+}
+
+body.kb3-board .kb3-jars-compact .bod-jar-top {
+  justify-content: center;
+  font-size: 13px;
+}
+
+body.kb3-board .kb3-jars-compact .bod-vessel {
+  width: 44px;
+  height: 54px;
+}
+
+@media (max-width: 999px) {
+  body.kb3-board {
+    width: auto;
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  body.kb3-board .kb3-header {
+    padding: 8px 12px;
+  }
+  body.kb3-board .kb3-kid-name {
+    font-size: 22px;
+  }
+  body.kb3-board .kb3-kid-sub {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 1000px) {
+  body.kb3-board {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  body.kb3-board .kb3-jars-compact .bod-jar-top {
+    font-size: 16px;
+  }
+  body.kb3-board button.kc-check,
+  body.kb3-board button.kc-day {
+    min-height: 64px;
+  }
+}

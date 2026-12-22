@@ -1185,3 +1185,21 @@ assets/month-theme/december/hub/kidtile-harris-night-438x420.webp
 assets/month-theme/december/hub/kidtile-hayes-438x420.webp
 # MARK1 (Dec 2 2026: the WardOS wordmark at 1x 256x64, Lanczos from tracked wardos-mark.png)
 wardos-mark-256x64.png
+# ROUND1B-2 r3 (Dec 21 2026): Prism kids-boards-r3 three-layer art (MANIFEST 4564086b). Layer 1 world backdrops + Layer 3 emblems, stars, jars, WardOS mark.
+kidboards/kid-ainsley-bg-1920x1080.png
+kidboards/kid-ainsley-bg-1920x1080.webp
+kidboards/kid-harris-bg-1920x1080.png
+kidboards/kid-harris-bg-1920x1080.webp
+kidboards/kid-hayes-bg-1920x1080.png
+kidboards/kid-hayes-bg-1920x1080.webp
+kidboards/svg/emblem-ainsley.svg
+kidboards/svg/emblem-harris.svg
+kidboards/svg/emblem-hayes.svg
+kidboards/svg/jar-cash.svg
+kidboards/svg/jar-give.svg
+kidboards/svg/jar-save.svg
+kidboards/svg/jar-spend.svg
+kidboards/svg/kids-layer3-sprite.svg
+kidboards/svg/star-earned.svg
+kidboards/svg/star-empty.svg
+kidboards/svg/wardos-mark.svg

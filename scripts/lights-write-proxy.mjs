@@ -125,8 +125,8 @@ const D8 = "20\\d\\d(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])";
 export const KID_RECORD_FORMS = Object.freeze([
   Object.freeze({ name: "check", re: /^kc-(hay|har|ain)-(am|pm|wk)[1-9]$/, fw: false }),
   Object.freeze({ name: "lock", re: /^kc-lock$/, fw: false }),
-  Object.freeze({ name: "kcfz", re: /^kcfz-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\d{0,2})-(0|[1-9]\d{0,2})$/, fw: true }),
-  Object.freeze({ name: "kcpay", re: new RegExp("^kcpay-" + D8 + "-(0|[1-9]\\d{0,5})-(0|[1-9]\\d{0,5})-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\\d{0,2})-(0|[1-9]\\d{0,2})$"), fw: true }),
+  Object.freeze({ name: "kcfz", re: /^kcfz-(?:[0-9a-f]{13}|[0-9a-f]{14}|[0-9a-f]{17})-[0-9a-f]{4}-(0|[1-9]\d{0,2})-(0|[1-9]\d{0,2})$/, fw: true }),
+  Object.freeze({ name: "kcpay", re: new RegExp("^kcpay-" + D8 + "-(0|[1-9]\\d{0,5})-(0|[1-9]\\d{0,5})-(?:[0-9a-f]{13}|[0-9a-f]{14}|[0-9a-f]{17})-[0-9a-f]{4}-(0|[1-9]\\d{0,2})-(0|[1-9]\\d{0,2})$"), fw: true }),
   Object.freeze({ name: "kcfzx", re: new RegExp("^kcfzx-" + D8 + "$"), fw: true }),
   Object.freeze({ name: "kcwr-px", re: /^kcwr-([1-9]\d{0,5})-\d-[1-9]\d{9}-[px]$/, fw: false }),
   Object.freeze({ name: "kcwr-ad", re: /^kcwr-([1-9]\d{0,5})-\d-[1-9]\d{9}-[ad]-[1-9]\d{9}-[0-9a-f]{4}$/, fw: false }),

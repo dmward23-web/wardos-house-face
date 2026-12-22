@@ -1,0 +1,104 @@
+{
+  "_synthetic": true,
+  "asOf": "Tue Dec 8 2026",
+  "asOfIso": "2026-12-08",
+  "refreshedAt": "2026-12-08T18:00:00.000Z",
+  "homeWeek": {
+    "with": "Dad",
+    "place": "Home",
+    "through": "2026-12-11",
+    "throughLabel": "through Fri Dec 11"
+  },
+  "kids": {
+    "hayes": {
+      "id": "hayes",
+      "name": "Hayes",
+      "todayEvents": [
+        {
+          "id": "qe1",
+          "time": "4:00 PM",
+          "title": "Qz practice",
+          "startIso": "2026-12-08T16:00:00-06:00"
+        }
+      ],
+      "school": [
+        {
+          "id": "qs1",
+          "time": "8:10 AM",
+          "title": "Qz school day",
+          "startIso": "2026-12-08T08:10:00-06:00"
+        }
+      ],
+      "sports": [
+        {
+          "id": "qp1",
+          "time": "7:00 PM",
+          "title": "Qz game",
+          "startIso": "2026-12-08T19:00:00-06:00"
+        }
+      ],
+      "appointments": [],
+      "quests": []
+    },
+    "harris": {
+      "id": "harris",
+      "name": "Harris",
+      "todayEvents": [
+        {
+          "id": "qe1",
+          "time": "4:00 PM",
+          "title": "Qz practice",
+          "startIso": "2026-12-08T16:00:00-06:00"
+        }
+      ],
+      "school": [
+        {
+          "id": "qs1",
+          "time": "8:10 AM",
+          "title": "Qz school day",
+          "startIso": "2026-12-08T08:10:00-06:00"
+        }
+      ],
+      "sports": [
+        {
+          "id": "qp1",
+          "time": "7:00 PM",
+          "title": "Qz game",
+          "startIso": "2026-12-08T19:00:00-06:00"
+        }
+      ],
+      "appointments": [],
+      "quests": []
+    },
+    "ainsley": {
+      "id": "ainsley",
+      "name": "Ainsley",
+      "todayEvents": [
+        {
+          "id": "qe1",
+          "time": "4:00 PM",
+          "title": "Qz practice",
+          "startIso": "2026-12-08T16:00:00-06:00"
+        }
+      ],
+      "school": [
+        {
+          "id": "qs1",
+          "time": "8:10 AM",
+          "title": "Qz school day",
+          "startIso": "2026-12-08T08:10:00-06:00"
+        }
+      ],
+      "sports": [
+        {
+          "id": "qp1",
+          "time": "7:00 PM",
+          "title": "Qz game",
+          "startIso": "2026-12-08T19:00:00-06:00"
+        }
+      ],
+      "appointments": [],
+      "quests": []
+    }
+  }
+}

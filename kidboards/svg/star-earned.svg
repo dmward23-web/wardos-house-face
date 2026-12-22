@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Earned star">
+  <defs>
+    <linearGradient id="se-g" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="38%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#e89e24"/>
+    </linearGradient>
+    <filter id="se-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <polygon points="24,5 29.6,16.8 42.5,18.5 33,27.5 35.4,40.3 24,34.1 12.6,40.3 15,27.5 5.5,18.5 18.4,16.8"
+    fill="url(#se-g)" stroke="#fff6d0" stroke-width="1.5" stroke-linejoin="round" filter="url(#se-glow)"/>
+  <!-- Crystalline top facets -->
+  <polygon points="24,5 29.6,16.8 24,23.5 18.4,16.8" fill="rgba(255,255,255,0.45)"/>
+  <polygon points="24,23.5 42.5,18.5 33,27.5" fill="rgba(255,255,255,0.18)"/>
+</svg>

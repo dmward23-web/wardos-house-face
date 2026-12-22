@@ -46,7 +46,7 @@
 <script src="house-hub.js?v=HUBPAIR1"></script>
 <script src="private-feed.js?v=HOLD1"></script>
 <script src="school-names.js?v=SUNHOME1"></script>
-<script src="house-nomoney.js?v=DAYPKG1"></script>
+<script src="house-nomoney.js?v=ROUND1B2"></script>
 <script src="house-face-law.js?v=ROUND1B1"></script>
 <script src="house-pair.js?v=HUBPAIR1"></script>
 <script src="house-sound.js?v=MERGE1C"></script>
@@ -309,7 +309,7 @@ font-family:"Inter Display",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",He
   .panel {width:1080px;min-height: 1920px; height: auto;padding:12px 20px 6px;display:flex;flex-direction:column;gap:8px;position:relative;overflow: visible;
     background-color:#6aaa48;
     background-image:linear-gradient(180deg,rgba(110,180,240,0.5) 0%,rgba(110,180,240,0.12) 18%,transparent 38%),
-      url("theme-tiles/harris-blocks.svg"),url("camo-glass-tile-house.png");
+      url("theme-tiles/harris-blocks.svg");
     background-size:auto,80px 80px,420px 420px;background-repeat:no-repeat,repeat,repeat}
   .panel::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
     background:repeating-linear-gradient(0deg,transparent 0 7px,rgba(0,0,0,.05) 7px 8px),
@@ -475,8 +475,10 @@ body.theme-harris #sec-musts, body.theme-harris #sec-jar, body.theme-harris #sec
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
 <script src="livinghouse/clock.js?v=LIVEWX2"></script><script src="month-theme/season-math.js?v=SUNHOME1"></script><script src="livinghouse/scene-packs.js?v=SUNHOME1"></script><script src="wg-assets.js?v=H1P2D3" defer></script>
 <link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=ROUND1A">
+<link rel="stylesheet" href="kid-chores.css?v=ROUND1B2" />
+<link rel="stylesheet" href="kids-boards-3layer.css?v=ROUND1B2" />
 </head>
-<body data-kid-world="1" data-clear-label="ALL CLEAR" data-kid="harris" data-theme="harris" data-chores-shared="1" class="theme-harris cmd-kid-rail" data-asset="kidboards/harris-wall-costume.webp|kidboards/harris-wall.png" data-asset-ph="kidboards/harris-phone-costume.webp|kidboards/harris-phone-v2.png|kidboards/harris-phone.png" data-asset-var="--wg-kidbg">
+<body data-kid-world="1" data-clear-label="ALL CLEAR" data-kid="harris" data-theme="harris" data-chores-shared="1" class="theme-harris cmd-kid-rail kb3-board" data-asset="kidboards/kid-harris-bg-1920x1080.webp|kidboards/kid-harris-bg-1920x1080.png" data-asset-ph="kidboards/harris-phone-costume.webp|kidboards/harris-phone-v2.png|kidboards/harris-phone.png" data-asset-var="--wg-kidbg">
 <svg xmlns="http://www.w3.org/2000/svg" class="g2-sprite" aria-hidden="true" focusable="false">
   <defs>
     <!-- Shared paints · HEAT v3 cyan+gold -->
@@ -720,6 +722,18 @@ body.theme-harris #sec-musts, body.theme-harris #sec-jar, body.theme-harris #sec
 
 
 <div class="panel cmd-kid">
+ <header class="kb3-glass kb3-header" data-kb3-header="harris">
+  <div class="kb3-hdr-left">
+   <img class="kb3-emblem" src="kidboards/svg/emblem-harris.svg" alt="Harris emblem" width="64" height="64" />
+   <div>
+    <div class="kb3-kid-name">Harris</div>
+    <div class="kb3-kid-sub">Night-Match Stadium</div>
+   </div>
+  </div>
+  <div class="kb3-hdr-right">
+   <img class="kb3-wardos-mark" src="kidboards/svg/wardos-mark.svg" alt="WardOS" width="132" height="32" />
+  </div>
+ </header>
  <div class="body">
   <section class="sec sec-light" aria-label="Light">
  <div class="sec-hdr"><div class="sec-title">Light</div></div>
@@ -804,9 +818,12 @@ document.addEventListener("house:cleared", function(){
 
 <script src="house-clock.js?v=LIVEWX2"></script>
 <script src="house-lights.js?v=ROUND1A"></script>
-<script src="house-tapsync.js?v=HUBFW1"></script>
+<script src="house-tapsync.js?v=ROUND1B2"></script>
 <script src="house-event-display.js?v=HOTFIX1"></script>
 <script src="kids-data.js?v=ROUND1A"></script>
+<script src="kid-chore-law.js?v=ROUND1B2"></script>
+<script src="kid-chores.js?v=ROUND1B2"></script>
+<script src="kid-bank.js?v=ROUND1B2"></script>
 <script src="nf-ready.js?v=NAVFLASH1"></script>
 <script src="house-saves.js?v=DAYPKG1"></script>
 <script src="house-zoom.js"></script>

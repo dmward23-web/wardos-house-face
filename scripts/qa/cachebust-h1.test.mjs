@@ -115,7 +115,9 @@ const STALE = [
   /* ROUND1A r1 · STALE1, TIMESCASE1 and KIDFOLD changed these nine, so every page moves off the token it carried on the SNOWIN1 tree 98b2f957 */
   ["dad-seat.js", "HOLD1"], ["house-board-strip.js", "HOLD1"], ["house-face-law.js", "HOTFIX1"], ["house-lights.js", "SUNHOME1"], ["house-nest.js", "WD1R2E"],
   ["hub-compose.js", "HOTFIX1"], ["kids-data.js", "HOLD1"], ["prism-face.css", "WD1R2F"], ["house-engage.css", "HUBSCROLL2"], ["house-engage.css", "GLYPH-RAIL2"],
-  ["house-engage.css", "DADGLANCE1"], ["house-engage.css", "FAMCLK1"], ["house-engage.css", "HUBCLK1"], ["house-engage.css", "TODAYGLANCE1"]
+  ["house-engage.css", "DADGLANCE1"], ["house-engage.css", "FAMCLK1"], ["house-engage.css", "HUBCLK1"], ["house-engage.css", "TODAYGLANCE1"],
+  /* KIDCHORE1 r2 · house-nomoney.js (§L8 exemption) and house-tapsync.js (hubNow + hubst) moved to KIDCHORE1R2 */
+  ["house-nomoney.js", "DAYPKG1"], ["house-nomoney.js", "KIDCRIT1"], ["house-tapsync.js", "HUBFW1"]
 ];
 const SKIP = /^(scripts|tests?|plates|plates-receipt|vendor|node_modules|\.git)$/;
 function pages(dir, out = []) {

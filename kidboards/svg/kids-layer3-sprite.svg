@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="kb3-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <filter id="kb3-star-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="kb3-star-grad" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fffbe0"/>
+      <stop offset="40%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#e89e24"/>
+    </linearGradient>
+    <symbol id="kb3-star-earned" viewBox="0 0 48 48">
+      <polygon points="24,5 29.6,16.8 42.5,18.5 33,27.5 35.4,40.3 24,34.1 12.6,40.3 15,27.5 5.5,18.5 18.4,16.8"
+        fill="url(#kb3-star-grad)" stroke="#fff6d0" stroke-width="1.5" stroke-linejoin="round" filter="url(#kb3-star-glow)"/>
+      <polygon points="24,5 29.6,16.8 24,23.5 18.4,16.8" fill="rgba(255,255,255,0.45)"/>
+    </symbol>
+    <symbol id="kb3-star-empty" viewBox="0 0 48 48">
+      <polygon points="24,5 29.6,16.8 42.5,18.5 33,27.5 35.4,40.3 24,34.1 12.6,40.3 15,27.5 5.5,18.5 18.4,16.8"
+        fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.34)" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>

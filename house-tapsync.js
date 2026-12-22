@@ -9,9 +9,10 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
   var PREFIX = "house-checkoffs:";
   var KEY_RE = /^house-checkoffs:(hayes|harris|ainsley):(week:)?\d{4}-\d{2}-\d{2}$/;
   var META = "house-tapsync:meta", SEEDED = "house-tapsync:seeded", QUEUE = "house-tapsync:queue";
+  var HUBST = "house-tapsync:hubst:v1"; /* KIDCHORE1 r2 · raw hub s.t store (§0n N-2/N-3) */
   var PROXY_LS = "wardos-lights-proxy", TOKEN_LS = "wardos-lights-proxy-token";
   var ls = window.localStorage, rawSet = ls.setItem.bind(ls);
-  var lastTap = 0, pushTimer = null, applying = false, offset = 0; /* TAPSTICK1 · hub clock − device clock */
+  var lastTap = 0, pushTimer = null, applying = false, offset = 0, known = false, lastPullHub = null, hubstBroken = false, lastHubstRaw = null; /* TAPSTICK1 · hub clock − device clock; KIDCHORE1 r2 · known/hubst */
   /* HUBHEAL1 · a slow or dead hub can never hang the page or strand taps:
      every request times out, a failed hub lookup is retried (not cached),
      failures retry fast with backoff, and we resync on online / visible / pageshow. */
@@ -66,8 +67,8 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
   /* HUBFW1 · fw ids land once on the hub (first write wins). Copies of the proxy's three fw regexes (hubfw1 T7b checks them). */
   var D8S = "20\\d\\d(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])", FWDEAD = "house-tapsync:fwdead:v1", DAY = 86400000, SKEW = 300000;
   var FW = [
-    ["kcfz", /^kcfz-/, /^kcfz-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\d{0,2})-(0|[1-9]\d{0,2})$/],
-    ["kcpay", /^kcpay-/, new RegExp("^kcpay-" + D8S + "-(0|[1-9]\\d{0,5})-(0|[1-9]\\d{0,5})-[0-9a-f]{13}-[0-9a-f]{4}-(0|[1-9]\\d{0,2})-(0|[1-9]\\d{0,2})$")],
+    ["kcfz", /^kcfz-/, /^kcfz-(?:[0-9a-f]{13}|[0-9a-f]{14}|[0-9a-f]{17})-[0-9a-f]{4}-(0|[1-9]\d{0,2})-(0|[1-9]\d{0,2})$/],
+    ["kcpay", /^kcpay-/, new RegExp("^kcpay-" + D8S + "-(0|[1-9]\\d{0,5})-(0|[1-9]\\d{0,5})-(?:[0-9a-f]{13}|[0-9a-f]{14}|[0-9a-f]{17})-[0-9a-f]{4}-(0|[1-9]\\d{0,2})-(0|[1-9]\\d{0,2})$")],
     ["kcfzx", /^kcfzx-/, new RegExp("^kcfzx-" + D8S + "$")]
   ];
   function fwPrefix(id) { for (var i = 0; i < FW.length; i++) if (FW[i][1].test(String(id))) return FW[i]; return null; }
@@ -142,8 +143,28 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
     return out;
   }
 
+  function saveHubst(map) {
+    var toSave = map;
+    try {
+      if (known && window.KidChoreLaw && typeof window.KidChoreLaw.pruneHubst === "function") {
+        toSave = window.KidChoreLaw.pruneHubst(map, Date.now() + offset).map;
+      }
+    } catch (e) { /* keep unpruned map on error */ }
+    var raw = JSON.stringify(toSave);
+    var prev = lastHubstRaw;
+    if (prev === null) { try { prev = ls.getItem(HUBST); } catch (e) { prev = null; } }
+    if (raw === prev) { lastHubstRaw = raw; return; } /* §0n N-3 · write only on change */
+    try {
+      rawSet(HUBST, raw);
+      if (ls.getItem(HUBST) !== raw) { hubstBroken = true; return; } /* §0n N-2 · read-back verify */
+      lastHubstRaw = raw;
+    } catch (e) {
+      hubstBroken = true;
+    }
+  }
+
   function applyServer(taps) {
-    var meta = jget(META, {}), changed = false;
+    var meta = jget(META, {}), hubst = jget(HUBST, {}), changed = false;
     var pending = {};
     jget(QUEUE, []).forEach(function (c) { if (!c.n) pending[c.key + "|" + c.id] = 1; }); /* never overwrite an unsent tap; HUBFW1 · a kept fw entry (n) never blocks the hub value */
     applying = true;
@@ -153,6 +174,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
         var st = jget(k, {}), dirty = false;
         Object.keys(taps[k]).forEach(function (id) {
           var s = taps[k][id], mt = meta[k + "|" + id] || 0;
+          if (s && typeof s.t === "number" && isFinite(s.t)) hubst[k + "|" + id] = s.t; /* §0n N-2 · raw s.t, 0 and negatives included */
           if (pending[k + "|" + id]) return;
           var st0 = s.t ? s.t - offset : 0; /* hub time → this device's clock */
           if (st0 < mt && !fwOk(id)) return; /* HUBFW1 · an fw id's hub record is its first write: it stands over a later local tap */
@@ -163,6 +185,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
       });
     } finally { applying = false; }
     jset(META, meta);
+    saveHubst(hubst);
     return changed;
   }
 
@@ -186,10 +209,16 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
   }
 
   function afterPull(res, sentAt) {
-    if (res && typeof res.now === "number") offset = res.now - (sentAt ? (sentAt + Date.now()) / 2 : Date.now());
+    if (res && typeof res.now === "number" && isFinite(res.now)) {
+      offset = res.now - (sentAt ? (sentAt + Date.now()) / 2 : Date.now());
+      known = true;
+    }
     setBadge(true);
     rawSet(SEEDED, "1"); /* SEED2 · once the hub answered, never re-send what we downloaded */
-    if (applyServer(res.taps) && Date.now() - lastTap > 30000 && !jget(QUEUE, []).filter(function (c) { return !c.n; }).length) {
+    var ch = applyServer(res.taps);
+    if (known) lastPullHub = Date.now() + offset;
+    try { if (typeof CustomEvent === "function") window.dispatchEvent(new CustomEvent("tapsync:pull", { detail: { hubNow: known ? Date.now() + offset : null, changed: ch } })); } catch (e) { /* */ }
+    if (ch && Date.now() - lastTap > 30000 && !jget(QUEUE, []).filter(function (c) { return !c.n; }).length) {
       var n = +(sessionStorage.getItem("tapsync-reloads") || 0);
       if (n < 3) { sessionStorage.setItem("tapsync-reloads", String(n + 1)); location.reload(); return; }
     }
@@ -257,5 +286,12 @@ if (typeof document !== "undefined" && typeof document.write === "function" && !
   window.addEventListener("online", tick);
   window.addEventListener("focus", tick);
   window.addEventListener("pageshow", tick);
-  window.HouseTapSync = { push: sync, pull: pull, state: function () { return { fails: fails, queued: jget(QUEUE, []).length }; } };
+  window.HouseTapSync = {
+    push: sync,
+    pull: pull,
+    hubNow: function () { return known ? Date.now() + offset : null; },
+    lastPullHub: function () { return lastPullHub; },
+    hubstBroken: function () { return hubstBroken; },
+    state: function () { return { fails: fails, queued: jget(QUEUE, []).length, known: known, hubstBroken: hubstBroken }; }
+  };
 })();

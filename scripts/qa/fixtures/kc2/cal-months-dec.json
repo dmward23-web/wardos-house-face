@@ -1,0 +1,232 @@
+{
+  "_synthetic": true,
+  "fetchedAt": "2026-12-08T12:00:00-06:00",
+  "asOfIso": "2026-12-08",
+  "days": {
+    "2026-12-03": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-04": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ],
+      "danFrom": 900
+    },
+    "2026-12-05": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-06": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-07": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-08": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz basketball game",
+          "endMin": 1230
+        }
+      ],
+      "lateGame": {
+        "hayes": true
+      }
+    },
+    "2026-12-09": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-10": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-11": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ],
+      "danUntil": 900
+    },
+    "2026-12-12": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-13": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-14": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-15": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-16": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-17": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-18": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ],
+      "danFrom": 900
+    },
+    "2026-12-19": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-20": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-21": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-22": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-23": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-24": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-25": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ],
+      "danUntil": 540,
+      "noSchool": true
+    },
+    "2026-12-26": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    }
+  }
+}

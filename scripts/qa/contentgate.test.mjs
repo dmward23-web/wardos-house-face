@@ -122,14 +122,14 @@ test("NOMONEY1: dollar text becomes stars; every kid-money page loads house-nomo
   assert.equal(t("no money here"), "no money here");
   assert.doesNotMatch(rd("house-nomoney.js"), /innerWidth|matchMedia|min-width|max-width/);
   for (const f of ["sheet-chores.html", "sheet-index.html", "sheet-weekend.html"])
-    assert.match(rd(f), /<script src="house-nomoney\.js\?v=KIDCRIT1"><\/script>/, f);
+    assert.match(rd(f), /<script src="house-nomoney\.js\?v=ROUND1B2"><\/script>/, f); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #19 */
   /* DAYPKG1 v2i · the Dad money sheet loads the build that exempts ward-money=dad pages (new stamp so a cached copy cannot linger) */
-  assert.match(rd("sheet-allowance.html"), /<script src="house-nomoney\.js\?v=DAYPKG1"><\/script>/, "sheet-allowance.html");
+  assert.match(rd("sheet-allowance.html"), /<script src="house-nomoney\.js\?v=ROUND1B2"><\/script>/, "sheet-allowance.html"); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #19 */
   /* JARTAP1 re-tokened the kid pages; DAYPKG1 v2e (Alfred 12:47 AM item 6) bumps them on purpose to DAYPKG1: v2d changed
      house-nomoney.js (the kid guard takes /kid-x with or without .html), so a cached JARTAP1 copy would miss the guard on a
      clean URL. The Dad pages keep KIDCRIT1: that one-line change is a no-op off a kid page */
   for (const f of ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html"])
-    assert.match(rd(f), /<script src="house-nomoney\.js\?v=DAYPKG1"><\/script>/, f);
+    assert.match(rd(f), /<script src="house-nomoney\.js\?v=ROUND1B2"><\/script>/, f); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #19 */
 });
 
 const browser = spawnSync("python3", ["-c", "import playwright.sync_api"], { encoding: "utf8" }).status === 0 && process.env.QA_NO_BROWSER !== "1";

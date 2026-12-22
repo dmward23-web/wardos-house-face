@@ -1,0 +1,97 @@
+{
+  "_synthetic": true,
+  "fetchedAt": "2026-12-04T12:00:00-06:00",
+  "asOfIso": "2026-12-04",
+  "days": {
+    "2026-12-03": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-04": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-05": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-06": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-07": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-08": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-09": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-10": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-11": {
+      "withDan": true,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    },
+    "2026-12-12": {
+      "withDan": false,
+      "items": [
+        {
+          "c": "hay",
+          "l": "Qz activity"
+        }
+      ]
+    }
+  }
+}

@@ -24,8 +24,27 @@
     return KIDPAGE ? s.replace(/\$/g, "") : s;
   }
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CODE: 1, NOSCRIPT: 1 };
+  /* KIDCHORE1 r2 §L8 · one exemption: #sec-kc [data-kc-money][data-kc-kid="<body data-kid>"] only */
+  function isKcMoneyExempt(node) {
+    try {
+      var body = g.document && g.document.body;
+      var bodyKid = body && body.getAttribute && body.getAttribute("data-kid");
+      if (!bodyKid) return false;
+      var el = node && node.nodeType === 1 ? node : (node && node.parentNode);
+      var moneyEl = null;
+      while (el && el.nodeType === 1) {
+        if (!moneyEl && el.hasAttribute && el.hasAttribute("data-kc-money") && el.getAttribute("data-kc-kid") === bodyKid && el.id !== "sec-kc") {
+          moneyEl = el;
+        }
+        if (moneyEl && el.id === "sec-kc") return true;
+        el = el.parentNode;
+      }
+      return false;
+    } catch (e) { return false; }
+  }
   function scrub(node) {
     if (!node) return;
+    if (isKcMoneyExempt(node)) return;
     if (node.nodeType === 3) { var n = text(node.nodeValue); if (n !== node.nodeValue) node.nodeValue = n; return; }
     if (node.nodeType !== 1 || SKIP[node.tagName]) return;
     /* SWEEP1 NOSTAR1 · house-sfx floatDollar drops a "+★N" fly-up on every chore tap (hidden under kw-on, but still a star
@@ -46,7 +65,7 @@
       new MutationObserver(function (list) {
         for (var i = 0; i < list.length; i++) {
           var m = list[i];
-          if (m.type === "characterData") { var n = text(m.target.nodeValue); if (n !== m.target.nodeValue) m.target.nodeValue = n; continue; }
+          if (m.type === "characterData") { if (isKcMoneyExempt(m.target)) continue; var n = text(m.target.nodeValue); if (n !== m.target.nodeValue) m.target.nodeValue = n; continue; }
           for (var j = 0; j < (m.addedNodes || []).length; j++) scrub(m.addedNodes[j]);
           if (m.type === "attributes") soon();
         }
