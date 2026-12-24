@@ -20,6 +20,7 @@
   "DADGLANCE1",
   "DAYPKG1",
   "DAYTAP1",
+  "EMERG1A",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -90,7 +91,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "KIDFIX1",
+  "token": "CALFILTER1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -409,9 +410,9 @@
     ]
    },
    "hub-compose.js": {
-    "sha": "85204de5",
+    "sha": "12fd7a2a",
     "tags": [
-     "ROUND1A"
+     "CALFILTER1"
     ]
    },
    "hub-key-entry.js": {
@@ -445,21 +446,21 @@
     ]
    },
    "kid-chore-law.js": {
-    "sha": "8034b94d",
+    "sha": "39be680c",
     "tags": [
-     "KIDFIX1"
+     "CALFILTER1"
     ]
    },
    "kid-chores.css": {
-    "sha": "f2fe5921",
+    "sha": "1207db34",
     "tags": [
-     "ROUND1B2"
+     "CALFILTER1"
     ]
    },
    "kid-chores.js": {
-    "sha": "5f8822a0",
+    "sha": "f91c7557",
     "tags": [
-     "KIDFIX1"
+     "CALFILTER1"
     ]
    },
    "kid-ioscroll.css": {
@@ -481,9 +482,9 @@
     ]
    },
    "kids-boards-3layer.css": {
-    "sha": "31b10b28",
+    "sha": "d280baac",
     "tags": [
-     "KIDFIX1"
+     "CALFILTER1"
     ]
    },
    "kids-data.js": {
@@ -923,7 +924,7 @@
   }
  },
  "cur": {
-  "token": "CALFILTER1",
+  "token": "EMERG1A",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1272,9 +1273,9 @@
     ]
    },
    "kid-bank.js": {
-    "sha": "90b584ac",
+    "sha": "57116c51",
     "tags": [
-     "KIDFIX1"
+     "EMERG1A"
     ]
    },
    "kid-chore-law.js": {
@@ -1290,9 +1291,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "f91c7557",
+    "sha": "2856308d",
     "tags": [
-     "CALFILTER1"
+     "EMERG1A"
     ]
    },
    "kid-ioscroll.css": {

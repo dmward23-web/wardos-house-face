@@ -341,12 +341,7 @@
       }
       var moneyNode = h("div", { class: "kc-money", "data-kc-money": "1", "data-kc-kid": kid });
       if ((tally.state === "open" || tally.state === "frozen") && tally.pay) {
-        moneyNode.appendChild(g.document.createTextNode(fmtCents(tally.pay.payCents) + " so far"));
-        var sp = tally.pay.split;
-        moneyNode.appendChild(h("span", {
-          class: "kc-money-split",
-          text: "Save " + fmtCents(sp.save) + " · Spend " + fmtCents(sp.spend) + " · Give " + fmtCents(sp.give)
-        }));
+        /* EMERG1A · no currency on a kid board: the stars line says it; this node stays as the Bank of Dad mount */
         hdrChildren.push(moneyNode);
       } else if (tally.state === "unitless" || tally.state === "unknown") {
         moneyNode.textContent = L.UNKNOWN_MONEY_COPY;
@@ -476,6 +471,8 @@
     var weeklyBlock = buildBlock("This week", "Due Thursday night", cfg.wk, wkStorageKey, wkObj, false, wkMissed, true);
 
     /* MORNINGLOCK1 (Dan, Tue Dec 22 2026) · Morning stays above Evening all day; only the live highlight follows the clock */
+    /* Live block ALWAYS first, other daily block below, then This week (§L2) */
+    /* EMERG1A (Dan Dec 23 2026) · Morning always sits above Evening; which block is live only changes its look */
     sec.appendChild(morningBlock);
     sec.appendChild(eveningBlock);
     sec.appendChild(weeklyBlock);

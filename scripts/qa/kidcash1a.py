@@ -73,7 +73,7 @@ def run_all():
                     wk: localStorage.getItem('house-checkoffs:hayes:week:' + '2026-12-04') || ''
                 };
             }""")
-            assert infoA["status"] == "known" and "$5" in infoA["text"], f"A bank wrong: {infoA}"
+            assert infoA["status"] == "known" and "Bank of Dad" in infoA["text"] and "$" not in infoA["text"], f"A bank wrong: {infoA}"
             assert not infoA["hasLate"] and not infoA["hasWithdraw"] and not infoA["hasGoal"], f"A35/A36/A37 violation: {infoA}"
             assert "kcpay-20261211-500-0-" in infoA["wk"], f"kcpay not written: {infoA['wk']}"
 
@@ -86,7 +86,7 @@ def run_all():
             pgB.evaluate("() => HouseTapSync.pull().then(() => { KidChores.refresh(); KidBank.refresh(); })")
             pgB.wait_for_selector(".kb-bank", timeout=5000)
             txtB = pgB.evaluate("() => document.querySelector('.kb-bank')?.textContent || ''")
-            assert "$5" in txtB, f"B phone balance mismatch: {txtB}"
+            assert "Bank of Dad" in txtB and "$" not in txtB, f"B phone kid bank wrong (EMERG1A: no $; the figure is checked on the Dad sheet): {txtB}"
 
             # Dad sheet-allowance on B
             pgAl = ctxB.new_page()

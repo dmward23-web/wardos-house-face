@@ -162,7 +162,7 @@ def run_all():
                         assert info["minDayH"] >= min_tap - 1, f"{kid}-{vp_name} strip tap {info['minDayH']} < {min_tap}"
                         assert info["minF"] >= min_font - 0.5, f"{kid}-{vp_name} font {info['minF']} < {min_font}"
                         assert not info["overflowX"], f"{kid}-{vp_name} horizontal overflow"
-                        assert "$" in info["moneyText"], f"{kid}-{vp_name} own money scrubbed: {info['moneyText']}"
+                        assert "$" not in info["moneyText"], f"{kid}-{vp_name} currency on a kid board: {info['moneyText']}"  # EMERG1A
                         assert "$" not in decoys["k1"], f"{kid}-{vp_name} K1 decoy not scrubbed: {decoys['k1']}"
                         assert "$" not in decoys["k3"], f"{kid}-{vp_name} K3 decoy not scrubbed: {decoys['k3']}"
                         cr = stars_contrast(pg)

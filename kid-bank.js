@@ -550,7 +550,7 @@
       return;
     }
 
-    box.appendChild(h("div", { class: "kb-bal", text: "Bank of Dad · " + fmtCents(red.balanceCents) }));
+    box.appendChild(h("div", { class: "kb-bal", text: "Bank of Dad" })); /* EMERG1A · no currency on a kid board; the four jars stay */
     var jarGrid = h("div", { class: "bod-jars kb3-jars-compact", "aria-hidden": "true" }, [
       h("div", { class: "bod-jar bod-jar--cash" }, [
         h("div", { class: "bod-jar-top" }, [h("span", { text: "Cash" })]),
@@ -571,7 +571,7 @@
     ]);
     box.appendChild(jarGrid);
     if (kid === "ainsley") {
-      if (red.statement.length > 0) {
+      if (false && red.statement.length > 0) { /* EMERG1A · the statement rows are money figures */
         var stmt = h("div", { class: "kb-stmt" });
         var recent = red.statement.slice(-6);
         for (var i = 0; i < recent.length; i++) {

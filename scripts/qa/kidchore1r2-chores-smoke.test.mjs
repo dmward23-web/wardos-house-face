@@ -211,7 +211,7 @@ test("1. Kid board: removes legacy nodes (never hides), keeps schedule untouched
   assert.equal(sec.querySelectorAll("button.kc-day").length, 7);
   assert.ok(sec.querySelector('[data-kc-money="1"][data-kc-kid="hayes"]'));
   const blocks = sec.querySelectorAll(".kc-block");
-  assert.equal(blocks[0].querySelector(".kc-block-title").textContent, "Morning");
+  assert.equal(blocks[0].querySelector(".kc-block-title").textContent, "Morning"); /* EMERG1A · Morning on top */
   assert.equal(blocks[1].querySelector(".kc-block-title").textContent, "Evening");
   assert.equal(blocks[2].querySelector(".kc-block-title").textContent, "This week");
   assert.equal(blocks[0].querySelectorAll('[data-kc="missed"]').length, 4);
@@ -285,7 +285,7 @@ test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=CALFILT
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
     assert.ok(html.includes('href="kid-chores.css?v=CALFILTER1"'), name + " missing css");
     assert.ok(html.includes('src="kid-chore-law.js?v=CALFILTER1"'), name + " missing law");
-    assert.ok(html.includes('src="kid-chores.js?v=CALFILTER1"'), name + " missing chores");
+    assert.ok(html.includes('src="kid-chores.js?v=EMERG1A"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
     assert.ok(html.includes('src="house-tapsync.js?v=ROUND1B2"'), name + " missing tapsync token");
   }
@@ -311,7 +311,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
   const dayLbls = ainSec.querySelectorAll(".kc-day-lbl").map((e) => e.textContent);
   assert.deepStrictEqual(dayLbls, ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"], "M20 strip starts Fri");
   const blkTitles = ainSec.querySelectorAll(".kc-block-title").map((e) => e.textContent);
-  assert.deepStrictEqual(blkTitles, ["Morning", "Evening", "This week"], "M15 morning stays above evening");
+  assert.deepStrictEqual(blkTitles, ["Morning", "Evening", "This week"], "M15 Morning on top");
   assert.strictEqual(ainSec.querySelectorAll('[data-kc="missed"]').length, 3, "M11 morning missed at 8:10");
   assert.ok(!/sick|approve|manual reveal/i.test(ainSec.textContent), "M27 no forbidden control");
   for (const b of ainSec.querySelectorAll("button")) assert.ok(!/\bsick\b|\bapprove\b/i.test(b.textContent || ""), "M27 button text");
@@ -325,7 +325,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
   assert.strictEqual(gapSec.querySelector(".kc-block--weekly").querySelectorAll('[data-kc="missed"]').length, 4, "M16 Thu due greyed");
   assert.ok(!gapSec.querySelector('[data-kc-money="1"]').textContent.includes("$"), "M47 no $ in gap");
 
-  /* M82 frozen keeps $, M48 late line aria-describedby (no aria-label override) */
+  /* M82 frozen keeps the money node and (EMERG1A) no $, M48 late line aria-describedby (no aria-label override) */
   const wkKey = "house-checkoffs:hayes:week:" + "2026-12-04";
   const dayKey = "house-checkoffs:hayes:2026-12-04";
   const fzId = "kcfz-00000000000000010-b3d7-1-71";
@@ -338,7 +338,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
     }
   });
   const fzSec = fzEnv.doc.getElementById("sec-kc");
-  assert.ok(fzSec.querySelector('[data-kc-money="1"]').textContent.includes("$"), "M82 frozen keeps $");
+  assert.ok(fzSec.querySelector('[data-kc-money="1"]') && !fzSec.textContent.includes("$"), "M82 frozen: money node kept, no $ on a kid board");
   const lateRow = fzSec.querySelector('[data-kc-late="1"]');
   assert.ok(lateRow, "M48 late row rendered");
   const lateBtn = lateRow.querySelector("button.kc-check");
