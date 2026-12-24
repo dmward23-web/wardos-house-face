@@ -789,9 +789,13 @@
         if (extra[k] != null) ev[k] = extra[k];
       });
     }
+    /* TUTORFIX1 · a Month feed row for Ainsley's weekly tutoring paints like the other activity chips ("Tutoring", her colour, the time);
+       the page law would read the word as an appointment and drop it. The short label fits a wall cell on one line. */
+    if (extra && extra.c === "ain" && tutorRow(s) && typeof D.lockedHide === "function" && !D.lockedHide(ev, "shared")) return "Tutoring" + s.slice(s.search(/tutoring/) + 8);
     var view = D.summarize(ev, "shared");
     return view && view.title ? view.title : "";
   }
+  function tutorRow(s) { return /^Ainsley(?: ·| —)? (?:[A-Z][a-z]+ )?(?:math )?tutoring(?: · \d{1,2}:\d{2})?$/.test(String(s || "")); }
   /* P1FIX B29 · Month is shared glass: a row whose title names a household split never paints here (the shared
      house-face-law.js phrase list, the same one the board test sweeps for); nothing is put in its place. */
   function ownerRow(s) { return !!(window.HouseFaceLaw && HouseFaceLaw.isCustody && HouseFaceLaw.isCustody(String(s || ""))); }
@@ -882,9 +886,11 @@
       }
     });
     var inLive = !!(LIVE && LIVE.windowStart && iso >= LIVE.windowStart && iso <= (LIVE.windowEnd || LIVE.windowStart));
-    if (monthDay && (!inLive || !rows.length)) {
+    var onlyTutor = inLive && rows.length > 0;   /* TUTORFIX1 · the live feed has no tutoring row, so the month feed supplies it */
+    if (monthDay) {
       (monthDay.items || []).forEach(function (it) {
         var label = plainWords(it.l, it);
+        if (onlyTutor && !(it.c === "ain" && tutorRow(it.l))) return;
         if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label)) return; /* LIVELAW1 · P1FIX B29 */
         var key = chipKey(label);
         if (key && chips[key]) return;
