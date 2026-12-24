@@ -109,7 +109,6 @@ CALM_BEFORE=$(CALM_SHA); MONTHVIEW_OK=0
 # receipt (path, reason, counts, sha of the rejected staging) into $PRIV/receipts. Feed content is never copied into it.
 STAGE=""; SCRUBBED=""; MSCR=""; MDROP=""; LISTS=""; PUBLISHED=0; REASON=""; COUNTS=""
 reject() { REASON="$2"; exit "$1"; }
-# shellcheck disable=SC2329  # runs from the EXIT trap
 on_exit() {
   local rc=$?
   trap - EXIT
@@ -374,4 +373,3 @@ PUBLISHED=1
 
 [[ "$DEPLOY" == "1" ]] && echo "--deploy/--push ignored (PRIVFEED1): data stays in $PRIV, served by the hub"
 echo "house-board-calendar-refresh: wrote $PRIV/kids-week.json + $PRIV/cal-live.json${CM:+ + $PRIV/cal-months.json} (no git)"
-exit 0

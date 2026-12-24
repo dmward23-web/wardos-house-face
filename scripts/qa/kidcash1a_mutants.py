@@ -4,11 +4,14 @@ KIDCASH1a (slice 1a-1) mutant harness.
 Runs every mutant in an isolated copy under $TMPDIR (never touches live repo or /tmp).
 Clean control must PASS; every mutant C01..C36 must FAIL (RED).
 """
-import os, sys, shutil, subprocess, tempfile, time
+import os, re, sys, shutil, subprocess, tempfile, time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TMP_BASE = os.environ.get("TMPDIR") or "/workspace/wright-scratch2/round1b2-r1-build/tmp"
 os.makedirs(TMP_BASE, exist_ok=True)
+
+# the kid pages' current cache tag, read from the tree (it moves with every release)
+STAMP = re.search(r"kid-bank\.js\?v=([A-Za-z0-9._-]+)", open(os.path.join(REPO, "kid-hayes.html"), encoding="utf-8").read()).group(1)
 
 def copy_repo(dst):
     def ignore(d, names):
@@ -143,10 +146,10 @@ MUTANTS = [
      "if (sentAt - first > DAY) { dead.push(c); return; }",
      "if (false && sentAt - first > DAY) { dead.push(c); return; }", False),
     ("C35", "A35/A37/A42 kid-hayes.html kid-bank script wiring (browser)", "kid-hayes.html",
-     '<script src="kid-bank.js?v=KIDFIX1"></script>',
+     '<script src="kid-bank.js?v=%s"></script>' % STAMP,
      '<!-- stripped kid-bank -->', True),
     ("C36", "A35/A40 sheet-allowance.html kid-bank script wiring (browser)", "sheet-allowance.html",
-     '<script src="kid-bank.js?v=KIDFIX1"></script>',
+     '<script src="kid-bank.js?v=%s"></script>' % STAMP,
      '<!-- stripped kid-bank -->', True),
 ]
 

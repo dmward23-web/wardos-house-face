@@ -60,15 +60,20 @@ const MEDICAL = [
   /^\s*Dan\b.*\b(?:pharmacy|doctor|therapy|therapist|session with|telehealth visit)\b/i,
 ];
 
+/* CALFILTER1 r3b · IL-176: therapy and medical rows leave every surface, whoever the row names. No provider names here (public repo). */
+const KID_MEDICAL = /\b(?:therap(?:y|ies|ist|ists)|psychiatr\w*|psycholog\w*|psychotherap\w*|counsel(?:l?ing)|counsell?or\s+(?:appt|appointment|session|visit)|medical|medications?|medicines?|prescriptions?|doctor(?:['’]s)?|pediatric\w*|dentist(?:['’]s)?|dental|orthodont\w*|ortho|vaccin\w*|flu shot|allergy shot|check[\s-]?up)\b/i;
+
 export function classifyTitle(t) {
   const s = String(t == null ? "" : t);
   if (!s.trim() || CUSTODY.test(s)) return null;
+  if (SURPRISE_WORDS.test(s)) return "surprise";   /* CALFILTER1 r3b */
   if (errandPrivate(s)) return "errand";      /* CALFILTER1 r3 · --events, --feeds, --check and the gate share this */
   if (termHit("travel", s) && !DAN_LODGING_KEEP.test(s)) return "travel";   /* private place / lodging names */
   if (termHit("drop", s)) return "private";   /* the private list beats everything but custody */
   if (isPackReminder(s)) {   // kids' pack reminder: never dropped, only its flight wording is scrubbed
-    return MEDICAL.some((r) => r.test(s)) ? "medical" : null;
+    return MEDICAL.some((r) => r.test(s)) || /\btherap(?:y|ist)\b/i.test(s) ? "medical" : null;
   }
+  if (KID_MEDICAL.test(s)) return "medical";   /* CALFILTER1 r3b */
   if (TRAVEL_HARD.some((r) => r.test(s))) return KID_LED.test(s) && !/\u2708|\bWN\s?\d/u.test(s) ? null : "travel";
   if (MEDICAL.some((r) => r.test(s))) return "medical";
   if (!KID_LED.test(s) && TRAVEL_SOFT.some((r) => r.test(s))) {
@@ -109,6 +114,12 @@ const KID_NAMED = /\b(?:Ainsley|Hayes|Harris|Kids?|Kiddos?|Boys)\b/i;
 const THE_KID = /\bthe\s+(?:Ainsley|Hayes|Harris)\b/gi;   /* a business named like a kid */
 const SCHOOL_WORDS = /\b(?:school|field[\s-]*trip|classroom|(?:\d{1,2}(?:st|nd|rd|th)|first|second)[\s-]+grade)\b/i;
 const RIDE_WORD = /\b(?:pick\s*-?\s*up|drop(?:\s*-?\s*off)?|carpool)\b/i;
+/* CALFILTER1 r3b · a Dad pickup worded another way is still a ride: "picking up" / "picks up", "pick <kid> up", grab / get <kid>, carline.
+   grab / get / pick need a kid object, so "Dad - grab lunch" stays Dan's. A store name keeps it Dan's (as before). */
+const KID_OBJ = "(?:Ainsley|Ains|Hayes|Harris|(?:the\\s+)?(?:girls|boys|kids|kiddos))";
+const RIDE_PHRASE = new RegExp("\\b(?:(?:picks|picking)\\s*-?\\s*up|(?:pick(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?)\\s+" + KID_OBJ + "|car[\\s-]*line)\\b", "i");
+/* CALFILTER1 r3b · the code drop list: a surprise or a secret leaves every surface, whoever the row names */
+const SURPRISE_WORDS = /\b(?:surprises?|secrets?)\b/i;
 const MONEY_WORDS = /\$|\b(?:venmo|zelle|paypal|invoice|payments?|pay|bills?|billing|mortgage|loan|tax(?:es)?|bank|statement|auto[\s-]*pay|budget|paycheck|payroll|refunds?|401k|insurance|tuition)\b/i;
 const LEGAL_WORDS = /\b(?:lawyer|attorney|court(?:house)?|mediat\w*|custody (?:case|hearing)|guardian ad litem|divorce)\b/i;
 const SECRET_WORDS = /\b(?:surprise|secret|gifts?|presents?|santa|stockings?)\b/i;   /* the tag never un-hides a surprise */
@@ -145,7 +156,7 @@ export function wallDecision(ev) {
   if (!danLed && KIDS_OPEN.test(t)) return yes("family");
   if (!danLed && termHit("keep", t)) return yes("tradition");
   if (SHOP_WORDS.test(t)) return no("shopping-or-surprise");
-  const tied = kid ? "kid" : schoolNamed(t) ? "school" : RIDE_WORD.test(t) && (kidRideTarget(t) || (kidPickupWords(t) && !STORE_NAME.test(t))) ? "kid-ride" : "";
+  const tied = kid ? "kid" : schoolNamed(t) ? "school" : (RIDE_WORD.test(t) || RIDE_PHRASE.test(t)) && (kidRideTarget(t) || (kidPickupWords(t) && !STORE_NAME.test(t))) ? "kid-ride" : "";
   if (tied) return yes(tied);
   if (danLed) return /^\s*(?:Dan|Dad)(?:['\u2019]s)? birthday\b/i.test(t) ? yes("family") : no("dan-row");
   if (FAMILY.test(t)) return yes("family");
@@ -172,7 +183,7 @@ export function gateScan(feed, denied = [], allowed = []) {
     const s = norm(raw);
     let hit = false;
     const bare = raw.replace(/<[^>]*>/g, " ").replace(/^\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?\s*(?:\u00b7|-)?\s*/i, "");
-    if (termHit("drop", s) || (termHit("travel", s) && !DAN_LODGING_KEEP.test(bare)) || errandPrivate(bare) || storePrefixedErrandPickup(bare)) { n.known++; hit = true; }
+    if (SURPRISE_WORDS.test(s) || KID_MEDICAL.test(s) || termHit("drop", s) || (termHit("travel", s) && !DAN_LODGING_KEEP.test(bare)) || errandPrivate(bare) || storePrefixedErrandPickup(bare)) { n.known++; hit = true; }
     if (TAG.test(raw)) { n.tag++; hit = true; }
     if (bad.some((d) => s.includes(d))) { n.denied++; hit = true; }
     if (hit) n.at.push(p);

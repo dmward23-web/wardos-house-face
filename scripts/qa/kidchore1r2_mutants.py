@@ -306,6 +306,15 @@ def main():
     assert len(MUTANTS) == 89, f"Expected 89 active mutants, got {len(MUTANTS)}"
     assert len(WAIVED) == 4, f"Expected 4 waived mutants, got {len(WAIVED)}"
 
+    sel = MUTANTS
+    if len(sys.argv) > 1:  # CALFILTER1 r3b: "--slice=i/n" runs every n-th mutant from i, so a run can be split into shards
+        i, n = (int(x) for x in sys.argv[1].split("=", 1)[1].split("/"))
+        assert sys.argv[1].startswith("--slice=") and 1 <= i <= n, sys.argv[1]
+        sel = MUTANTS[i - 1::n]
+        # IL-178: a slice that selects no mutant tests nothing, so it can never be ok
+        if i > len(MUTANTS) or not sel:
+            print(json.dumps({"ok": False, "stage": "empty slice", "slice": sys.argv[1], "active_total": 0}))
+            sys.exit(1)
     work = tempfile.mkdtemp(prefix="kc2-mut-", dir=TMP_ROOT)
     try:
         shutil.copytree(
@@ -333,7 +342,7 @@ def main():
         results = []
         survived = []
         unmatched = []
-        for mid, rel, gname, desc, old, new in MUTANTS:
+        for mid, rel, gname, desc, old, new in sel:
             orig = clean_cache[rel]
             if old not in orig:
                 unmatched.append({"id": mid, "file": rel, "desc": desc})
@@ -358,9 +367,9 @@ def main():
         elapsed = round(time.time() - t0, 2)
         red_count = sum(1 for r in results if r["status"] == "RED")
         summary = {
-            "ok": (red_count == 89 and len(survived) == 0 and len(unmatched) == 0),
+            "ok": (red_count == len(sel) and len(survived) == 0 and len(unmatched) == 0),
             "control": controls,
-            "active_total": len(MUTANTS),
+            "active_total": len(sel),
             "red": red_count,
             "survived": survived,
             "unmatched": unmatched,

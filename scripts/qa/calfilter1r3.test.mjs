@@ -299,3 +299,60 @@ test("CALFILTER1 r3 public repo: 0 hits for every never_public phrase", (t) => {
   }
   assert.equal(hits, 0, where.join(", "));
 });
+
+/* ---- CALFILTER1 r3b (Alfred r3 FAIL D1-D3) ---- */
+const R3B_PICKUPS = ["Dad picking up Ains", "Dad picks up the girls", "Dad \u2014 grab Ains from swim", "Dad \u2014 carline"];
+const R3B_PICKUPS_MORE = ["Dad grabs Ains from rehearsal", "Dad \u2014 get Ains", "Dad \u2014 pick Ains up", "Dan picking up Hayes"];
+const R3B_NOT_RIDES = ["Dad \u2014 grab lunch", "Dad \u2014 get oil change", "Dad picks up Storeco Store order", "Dad \u2014 pick up the dry cleaning"];
+const R3B_SURPRISE = ["Ainsley surprise party planning", "Hayes gift \u2014 surprise"];
+const R3B_SURPRISE_MORE = ["Kids \u2014 surprise: trip reveal", "Harris secret handshake night", "Hayes + Harris surprises"];
+test("CALFILTER1 r3b D1: Dad pickups worded differently are kid rides and reach the feeds", () => {
+  for (const x of [...R3B_PICKUPS, ...R3B_PICKUPS_MORE]) { assert.equal(W.wallDecision({ summary: x }).allow, true, x); assert.equal(W.classifyTitle(x), null, x); }
+  for (const x of R3B_NOT_RIDES) assert.equal(W.wallDecision({ summary: x }).allow, false, x);
+  const s = setup();
+  const r = run(s, { evs: [custody(), ...R3B_PICKUPS.map((t, i) => ev("p" + i, t, 1, String(13 + i)))] });
+  assert.equal(r.rc, 0, r.out);
+  for (const f of ["kids-week.json", "cal-live.json"]) for (const x of R3B_PICKUPS) assert.ok(read(s, f).includes(x.replace(/^Dad \u2014 /, "")), f + " lost " + x);
+});
+test("CALFILTER1 r3b D2: surprise and secret rows leave every kid and wall surface, tag or not", () => {
+  for (const x of [...R3B_SURPRISE, ...R3B_SURPRISE_MORE]) {
+    assert.equal(W.wallDecision(tagged(x)).allow, false, x);
+    assert.equal(W.classifyTitle(x), "surprise", x);
+    assert.ok(W.findLeaks({ nextLeave: { summary: x, place: x, time: "12:20" } }, "", []).length > 0, "check: " + x);
+    assert.ok(W.gateScan({ note: x }).known > 0, "gate: " + x);
+  }
+  const s = setup();
+  const r = run(s, { evs: [custody(), ...KIDROWS.map((k) => ev(...k)), ...R3B_SURPRISE.map((t, i) => ev("z" + i, t, i, "18"))] });
+  assert.equal(r.rc, 0, r.out);
+  for (const f of ["kids-week.json", "cal-live.json", "cal-months.json"]) assert.doesNotMatch(read(s, f), /surprise|secret/i, f);
+});
+test("CALFILTER1 r3b D3: the refresh script carries no shellcheck waiver and no trailing exit", () => {
+  const sh = readFileSync(join(root, "scripts/house-board-calendar-refresh.sh"), "utf8");
+  assert.doesNotMatch(sh, /shellcheck\s+disable/);
+  assert.doesNotMatch(sh.trimEnd().split("\n").at(-1), /^\s*exit\b/);
+});
+
+/* Atlas Dec 23 5:59 PM: the four rows that withheld a live refresh. Stand-in words here; the real titles are checked after install
+   by the package's check-withheld-rows.py. */
+const R3B_WITHHELD = ["Call to confirm pickups \u00b7 Storeco Store + Storeco Engraving", "errand run",
+  "Islandia: last full day to book Resort X", "Resort X refund cutoff"];
+for (const [i, title] of R3B_WITHHELD.entries()) {
+  test("CALFILTER1 r3b withheld row " + (i + 1) + ": denied by the law and absent from every wall and kid feed", () => {
+    assert.equal(W.wallDecision({ summary: title }).allow, false, title);
+    const s = setup();
+    const r = run(s, { evs: [custody(), ...KIDROWS.map((k) => ev(...k)), ev("w" + i, title, 1, "09")] });
+    assert.equal(r.rc, 0, r.out);
+    for (const f of ["kids-week.json", "cal-live.json", "cal-months.json"]) assert.ok(!read(s, f).toLowerCase().includes(title.toLowerCase()), f);
+  });
+}
+
+const R3B_MEDICAL = ["Harris therapy session", "Ainsley \u2014 therapist", "Hayes counseling", "Harris counselor appointment", "Hayes dentist", "Ainsley doctor's appt", "Harris orthodontist", "Kids flu shot", "Hayes checkup"];
+const R3B_NOT_MEDICAL = ["Ainsley \u2014 note card due to counselors", "Hayes baseball clinic", "Harris physical education day"];
+test("CALFILTER1 r3b IL-176: therapy and medical rows leave every kid and wall surface, tag or not", () => {
+  for (const x of R3B_MEDICAL) {
+    assert.equal(W.classifyTitle(x), "medical", x);
+    assert.equal(W.wallDecision({ summary: x }).allow, false, x);
+    assert.equal(W.wallDecision(tagged(x)).allow, false, x);
+  }
+  for (const x of R3B_NOT_MEDICAL) assert.notEqual(W.classifyTitle(x), "medical", x);
+});
