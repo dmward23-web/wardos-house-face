@@ -59,6 +59,8 @@
   "ORIHOME18",
   "P1FIX",
   "PACKLEAVE1",
+  "PACKLIST1",
+  "PACKLIST1R2",
   "PASS2X1",
   "PHONE2",
   "R53AR1",
@@ -91,7 +93,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "CALFILTER1",
+  "token": "PACKLIST1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -440,9 +442,9 @@
     ]
    },
    "kid-bank.js": {
-    "sha": "90b584ac",
+    "sha": "57116c51",
     "tags": [
-     "KIDFIX1"
+     "EMERG1A"
     ]
    },
    "kid-chore-law.js": {
@@ -458,9 +460,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "f91c7557",
+    "sha": "2856308d",
     "tags": [
-     "CALFILTER1"
+     "EMERG1A"
     ]
    },
    "kid-ioscroll.css": {
@@ -491,6 +493,18 @@
     "sha": "d2bb2c32",
     "tags": [
      "ROUND1A"
+    ]
+   },
+   "kids-pack.css": {
+    "sha": "d6ff9698",
+    "tags": [
+     "PACKLIST1"
+    ]
+   },
+   "kids-pack.js": {
+    "sha": "a550cc52",
+    "tags": [
+     "PACKLIST1"
     ]
    },
    "livewx-core.js": {
@@ -924,7 +938,7 @@
   }
  },
  "cur": {
-  "token": "EMERG1A",
+  "token": "PACKLIST1R2",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1291,9 +1305,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "2856308d",
+    "sha": "dbc695e2",
     "tags": [
-     "EMERG1A"
+     "PACKLIST1R2"
     ]
    },
    "kid-ioscroll.css": {
@@ -1324,6 +1338,18 @@
     "sha": "d2bb2c32",
     "tags": [
      "ROUND1A"
+    ]
+   },
+   "kids-pack.css": {
+    "sha": "d6ff9698",
+    "tags": [
+     "PACKLIST1"
+    ]
+   },
+   "kids-pack.js": {
+    "sha": "a550cc52",
+    "tags": [
+     "PACKLIST1"
     ]
    },
    "livewx-core.js": {

@@ -1,0 +1,63 @@
+/* PACKLIST1 · "Pack for Mom's" card. White on near-black (above 5.11:1), 22px minimum text, 64px minimum tap rows.
+   Kid's locked color is the trim only (top bar, borders). Still card, no pictures. */
+.pk-card {
+  --pk-kid: #42679a;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px;
+  padding: 10px 12px 12px;
+  border: 3px solid var(--pk-kid);
+  border-top-width: 12px;
+  border-radius: 18px;
+  background: #101118;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.pk-card[hidden] { display: none !important; }
+.pk-card[data-kid="ainsley"] { --pk-kid: #8a6394; }
+.pk-card[data-kid="hayes"] { --pk-kid: #3f8b71; }
+.pk-card[data-kid="harris"] { --pk-kid: #42679a; }
+.pk-card.pk-wall { position: fixed; margin: 0; z-index: 40; overflow: hidden; }
+.pk-hdr { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.pk-title { font-size: 26px; font-weight: 800; line-height: 1.2; }
+.pk-count { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.pk-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.pk-card.pk-two .pk-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+button.pk-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--pk-kid);
+  border-radius: 12px;
+  background: #1a1c26;
+  color: #ffffff;
+  font: 700 22px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pk-box {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--pk-kid);
+  border-radius: 8px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+}
+button.pk-item.is-on .pk-box { background: #ffffff; color: #101118; }
+button.pk-item.is-on { background: #101118; }
+.pk-lbl { min-width: 0; white-space: normal; overflow-wrap: break-word; }
+.pk-card.pk-two button.pk-item { gap: 6px; padding: 4px 4px; }
+.pk-card.pk-two .pk-box { flex-basis: 24px; width: 24px; height: 24px; border-width: 3px; }

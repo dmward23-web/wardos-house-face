@@ -35,6 +35,7 @@ serial=(
   scripts/qa/framebudget1.test.mjs
   scripts/qa/alfred-wall.test.mjs
   scripts/qa/cinema-xmas.test.mjs
+  scripts/qa/packlist1.test.mjs
 )
 block=()
 for f in scripts/qa/*.test.mjs; do

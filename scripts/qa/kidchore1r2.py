@@ -85,7 +85,16 @@ CR_JS = """async (b64) => {
 def stars_contrast(pg):
     """KIDFIX1 · worst pixel contrast of the `N of M stars` text against what is behind it (text hidden for the shot)."""
     tag = pg.add_style_tag(content="#sec-kc .kc-stars, #sec-kc .kc-stars * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }")
+    # PACKLIST1 r2: wardos-stage liftType() raises text under 20 px to 20 px, and runs again at 400 ms and 1200 ms.
+    # A stars node built after the first pass stays 16 px until then; on the 390 phone (stage scaled 0.203125)
+    # that makes the inset clip under 1 px tall and Chrome refuses the shot. Wait for the lift before measuring.
+    try:
+        pg.wait_for_function("() => { const s = document.querySelector('#sec-kc .kc-stars'); return !!s && parseFloat(getComputedStyle(s).fontSize) >= 20; }", timeout=3000)
+    except Exception as e:
+        fs = pg.evaluate("() => { const s = document.querySelector('#sec-kc .kc-stars'); return s ? getComputedStyle(s).fontSize : 'no #sec-kc .kc-stars'; }")
+        raise AssertionError(f"stars contrast: wardos-stage liftType did not raise #sec-kc .kc-stars to 20px within 3 s (font-size {fs})") from e
     box = pg.evaluate("() => { const s = document.querySelector('#sec-kc .kc-stars'); s.scrollIntoView({ block: 'nearest' }); const b = s.getBoundingClientRect(); return { x: b.x + 4, y: b.y + 2, width: b.width - 8, height: b.height - 4 }; }")
+    assert box["height"] >= 1, f"stars contrast: clip height {box['height']:.2f} px is under 1 px (stars box too short for the inset clip)"
     shot = pg.screenshot(clip=box)
     tag.evaluate("(n) => n.remove()")
     return pg.evaluate(CR_JS, base64.b64encode(shot).decode("ascii"))

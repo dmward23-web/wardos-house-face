@@ -10,6 +10,7 @@
  *   GET /api/private/cal-live.json          -> private cal-live
  *   GET /api/private/cal-months.json        -> private cal-months
  *   GET /api/private/kids-week.json         -> private kids-week
+ *   GET /api/private/kids-pack.json         -> private kid pack list (PACKLIST1)
  *   GET /api/private/{lights,sensi,nest}-live.json -> private house device state (PRIVFEED2)
  *   GET /api/private/nest/<cam>.jpg         : a camera still by slug (FOLLOWUP2: no camera names in git; any
  *                                              existing <slug>.jpg in the private nest-snaps folder)
@@ -28,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import { PRIVATE_DIR, privateNamesPath } from "./private-dir.mjs";
 
 export const FEEDS = { "cal-live": "cal-live.json", "cal-months": "cal-months.json", "kids-week": "kids-week.json",
+  "kids-pack": "kids-pack.json", /* PACKLIST1 · kid pack list (scripts/kids-pack-publish.mjs) */
   /* PRIVFEED2 · house device state (lights, thermostat, cameras) is private too */
   "lights-live": "lights-live.json", "sensi-live": "sensi-live.json", "nest-live": "nest-live.json" };
 /* FOLLOWUP2 · camera stills by slug only (lowercase words joined by single hyphens, <= 40 chars); the camera list
@@ -36,7 +38,7 @@ export const CAM_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,5}$/;
 export function listCams(dir) {
   try { return fs.readdirSync(path.join(dir, "nest-snaps")).filter((f) => f.endsWith(".jpg")).map((f) => f.slice(0, -4)).filter((c) => c.length <= 40 && CAM_SLUG.test(c)); } catch { return []; }
 }
-const ROUTE = /^\/api\/private\/(?:(health)|(cal-live|cal-months|kids-week|lights-live|sensi-live|nest-live)\.json|nest\/([a-z0-9-]{1,40})\.jpg|(private-names)\.json)$/;
+const ROUTE = /^\/api\/private\/(?:(health)|(cal-live|cal-months|kids-week|kids-pack|lights-live|sensi-live|nest-live)\.json|nest\/([a-z0-9-]{1,40})\.jpg|(private-names)\.json)$/;
 
 function tokenEq(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));

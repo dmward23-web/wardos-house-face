@@ -285,7 +285,7 @@ test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=CALFILT
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
     assert.ok(html.includes('href="kid-chores.css?v=CALFILTER1"'), name + " missing css");
     assert.ok(html.includes('src="kid-chore-law.js?v=CALFILTER1"'), name + " missing law");
-    assert.ok(html.includes('src="kid-chores.js?v=EMERG1A"'), name + " missing chores");
+    assert.ok(html.includes('src="kid-chores.js?v=PACKLIST1R2"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
     assert.ok(html.includes('src="house-tapsync.js?v=ROUND1B2"'), name + " missing tapsync token");
   }

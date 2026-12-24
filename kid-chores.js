@@ -310,6 +310,7 @@
         backMsg = "Back Friday · " + fmtDateShort(act.nextHandoff.dateIso) + " at " + L.format12h(act.nextHandoff.min);
       }
       sec.appendChild(h("div", { class: "kc-offweek", text: backMsg }));
+      reliftStage();
       fireKwReady();
       return;
     }
@@ -477,6 +478,7 @@
     sec.appendChild(eveningBlock);
     sec.appendChild(weeklyBlock);
 
+    reliftStage();
     fireKwReady();
   }
 
@@ -594,6 +596,12 @@
         countBox.appendChild(h("div", { class: "kc-dad-unitless", "data-kc-dad-unitless": "1", text: sum.dadLine }));
       }
     }
+  }
+
+  /* PACKLIST1 r2 · the feeds redraw replaces #sec-kc (and its .kc-stars) after wardos-stage liftType's last pass
+     (place() and +400/+1200 ms), so the new stars stayed 16 px. Re-run the stage placement, which re-runs liftType. */
+  function reliftStage() {
+    try { if (g.WardosStage && typeof g.WardosStage.place === "function") g.WardosStage.place(); } catch (e) { /* stage absent */ }
   }
 
   function renderAll() {
