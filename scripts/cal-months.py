@@ -162,6 +162,7 @@ const R504_SP = /(?<![\p{L}\p{N}])(?:5[^\p{L}\p{N}:]{1,3}0[^\p{L}\p{N}:]{0,3}4|5
 const r504Bad = (fs) => fs.some((f) => R504_SA.test(f) || R504_SP.test(f));
 const RAWX = /\b(?:anxiety|sessions?|intake|mental|behaviou?ral|providers?|gad|phq|iep|evaluations?|assessments?|screenings?)\b/i;
 const MONEY = /\$\s*\d|\b\d+\s*dollars?\b|\b(?:venmo|zelle|paypal|cash\s*app)\b/i;
+const TUTOR_RE = /^\s*Ainsley\s*(?:[\u2014\u2013\u00b7:-]\s*)?(?:[A-Z][a-z]+\s+)?(?:math\s+)?tutoring\s*$/;
 const out = body.map((row) => {
   /* WALLFIX1 #5 (Atlas 12:11, Alfred 12:22) · the services aside is cut before any label is built (the school-day fact stays);
      the phrase in the main title drops the row. Same law as the glass and the kids-week generator (house-face-law.js servicesCut). */
@@ -177,6 +178,9 @@ const out = body.map((row) => {
   const rawTitle = HFL.servicesCut(fold(raw.summary || ''));
   if (rawTitle == null) return '';   /* the unscrubbed title is checked too: a scrub must never turn a custody row into a fragment */
   const titles = [s, rawTitle];
+  /* TUTORFIX1 (Atlas Dec 23, Dan's Dec 5 ruling) · Ainsley's own weekly tutoring stays on Month. Exact title shape only; every other
+     check below still runs, and the word list still has to admit each word of the title. */
+  const TUTOR = titles.every((t) => TUTOR_RE.test(t));
   const others = strs(Object.fromEntries(Object.entries(raw).filter(([k]) => !TECH.has(k)))).map(fold).map(addrDr);   /* description, location, organizer, conferenceData ... every other raw string */
   /* Dan's own week markers in a description ("kids with Dan", "mom's week") say whose week it is, not that the row is a hand-off; they are cut from non-title fields before the custody checks only */
   const othersCust = others.map((f) => f.replace(WEEKTAG, ' '));
@@ -187,7 +191,8 @@ const out = body.map((row) => {
   if (BOY.test(shown) && HEALTH.test(shown)) return '';
   if (HARD.test(all) || HEALTH_ANY.test(all) || HEALTH_CS.test(all) || R504.test(all) || r504Bad(fields)) return '';
   if (titles.some((t) => MOM_TITLE.test(t))) return '';
-  if (row.strict && RAWX.test(all)) return '';
+  /* TUTORFIX1 · the tutoring event's own notes say "session"; that one word is not read for that one title */
+  if (row.strict && RAWX.test(TUTOR ? all.replace(/\bsessions?\b/gi, ' ') : all)) return '';
   if (custodyIn(titles)) return '';
   /* CALMA1 r3b (Atlas ruling #1): a titled ACTIVITY row (practice, game, school specials ...) whose custody word sits only in its
      description shows; its title and location are still read. Any other row reads every field for custody. */
@@ -196,6 +201,8 @@ const out = body.map((row) => {
   /* CALMA1 r3 (Alfred F2a, Atlas #2): money only in the raw title or location drops the row (the label never carries the description) */
   const moneyF = titles.concat([fold(raw.location || '')]);
   if (MONEY.test(moneyF.join(' \n ')) || moneyF.some((f) => HFL.moneyFree(f) !== f)) return '';   /* money rows drop whole, never a stripped "Pay rent" */
+  /* TUTORFIX1 · the page law reads "tutoring" as an appointment, so this one title skips that read; the locked health and custody words still apply */
+  if (TUTOR && typeof HED.lockedHide === 'function' && !HED.lockedHide(ev, 'shared') && !HFL.isCustody(s)) return s.replace(/\s{2,}/g, ' ').trim();
   const r = HED.summarize(ev, 'shared'), r0 = HED.summarize(Object.assign({}, ev, { summary: rawTitle, title: rawTitle, what: rawTitle }), 'shared');
   if (!r || typeof r.title !== 'string' || !r.title.trim() || !r0) return '';
   let lab = r.title === 'Appointment' ? 'Appointment' : s;

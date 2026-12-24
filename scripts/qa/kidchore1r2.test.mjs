@@ -36,7 +36,7 @@ function readFx(rel) {
   return JSON.parse(fs.readFileSync(path.join(FX_DIR, rel), "utf8"));
 }
 
-test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x wall+phone, 0 pageerrors)", async () => {
+async function gate(feedDelayMs, onlyPinEnv) {
   const state = {
     hubNow: 1796752800000,
     fixture: "dec",
@@ -57,7 +57,7 @@ test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x
     return obj;
   }
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     const p = url.pathname;
 
@@ -123,6 +123,7 @@ test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x
     }
 
     if (p.startsWith("/api/private/")) {
+      if (feedDelayMs > 0) await new Promise((r) => setTimeout(r, feedDelayMs));
       const name = p.slice("/api/private/".length);
       if (state.feedStatus !== 200 && name !== "private-names.json") {
         res.writeHead(state.feedStatus, { "content-type": "application/json" });
@@ -161,7 +162,7 @@ test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x
     const PYBIN = process.env.QA_PYTHON || (fs.existsSync("/workspace/pwenv/bin/python3") ? "/workspace/pwenv/bin/python3" : "python3");
     const r = await new Promise((resolve, reject) => {
       const child = spawn(PYBIN, [PY, baseUrl], {
-        env: { ...process.env, PYTHONUNBUFFERED: "1" },
+        env: { ...process.env, PYTHONUNBUFFERED: "1", ...(onlyPinEnv ? { KC2_PIN: String(onlyPinEnv) } : {}) },
       });
       let stdout = "", stderr = "";
       child.stdout.on("data", (d) => { stdout += d; });
@@ -175,11 +176,18 @@ test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x
     assert.deepEqual(out.errors, [], "pageerrors: " + JSON.stringify(out.errors));
     assert.equal(out.ok, true);
     const allPins = ["pin1_kids_wall_phone", "pin2_two_device_sync", "pin3_lock_freeze_late", "pin4_conflict_and_unitless", "pin5_timetravel_and_custody", "pin6_three_surfaces_and_hold1"];
-    const onlyPin = Number(process.env.KC2_PIN || 0);
+    const onlyPin = Number(onlyPinEnv || 0);
     const reqPins = onlyPin >= 1 && onlyPin <= 6 ? [allPins[onlyPin - 1]] : allPins;
     for (const k of reqPins) assert.equal(out.results[k]?.ok, true, "Pin failed: " + k);
     if (reqPins.includes("pin1_kids_wall_phone")) assert.equal(out.results.pin1_kids_wall_phone.count, 6);
   } finally {
     server.close();
   }
-});
+}
+
+test("KIDCHORE1 r2 Playwright 2-device fake-hub gate (all 6 pin groups, 3 kids x wall+phone, 0 pageerrors)", () => gate(0, process.env.KC2_PIN));
+
+// IL-184 (Alfred, PACKLIST1 r2 PASS, Dec 24 2026 2:48 PM CT): pin1 only, with every /api/private/ feed delayed 2.5 s,
+// so the chores section is built after the page's first text lift. kid-chores.js must lift the stage again (reliftStage)
+// or the stars text stays under 20 px. Pin1 only: pin4's 500 ms wait fails under the delay.
+test("IL-184 KIDCHORE1 r2 pin1 with the feeds delayed 2.5 s (kid-chores.js lifts the stage again after it builds)", () => gate(2500, "1"));
