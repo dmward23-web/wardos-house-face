@@ -21,7 +21,7 @@ import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents, appt
 import { createRequire } from "node:module";
 import { ctMidnight, ctMidnightIso } from "./ct-midnight.mjs"; /* DATA1 P1-5 */
 import { isSpecialTitle, specialRole, mayLead, SPECIALS_PIN_UNTIL } from "./specials-law.mjs"; /* SPECIALSLAW1 · one specials law, shared with calendar-refresh.mjs */
-import { kidRideTarget } from "./calendar-refresh.mjs"; /* WALLERRAND1 · one shared kid-ride rule */
+import { kidRideTarget, storePrefixedErrandPickup } from "./calendar-refresh.mjs"; /* WALLERRAND1 · one shared kid-ride rule */
 createRequire(import.meta.url)("../house-face-law.js");   /* PRIVFEED3 · LAW8C1: sets globalThis.HouseFaceLaw (one dress-up law, shared with the glass) */
 const FACE_LAW = globalThis.HouseFaceLaw;
 createRequire(import.meta.url)("../house-event-display.js"); /* KID-FEED-SAFETY · deny provider/therapy before glass text */
@@ -203,7 +203,7 @@ export function endIsoLocal(e) {
    marker (extendedProperties.private.wardosClass=contractor, or #contractor / [contractor] in title or notes) or a trade
    word in the title. Never by a person's name. Contractor rows stay in upcomingLeaves; they never lead Next Up. */
 const CONTRACTOR_MARK = /#contractor\b|\[contractor\]/i;
-const CONTRACTOR_TRADE = /\bhouse[\s-]*projects?\b|\bhome[\s-]*(?:repairs?|projects?)\b|\bcontractors?\b|\bhandy(?:man|men)\b|\bplumb(?:er|ers|ing)\b|\belectricians?\b|\bhvac\b|\broof(?:er|ers|ing)\b|\bdrywall\b|\binstall(?:er|ers|ation)\b|\blawn\b|\bmow(?:ing)?\b|\b(?:house|home)[\s-]*clean(?:ing|ers)?\b|\bcleaners\b|\bpest[\s-]*control\b|\bappliance[\s-]*repair\b/i;
+const CONTRACTOR_TRADE = /\bhouse[\s-]*projects?\b|\bhome[\s-]*(?:repairs?|projects?)\b|\bcontractors?\b|\bhandy(?:man|men)\b|\bplumb(?:er|ers|ing)\b|\belectricians?\b|\bhvac\b|\broof(?:er|ers|ing)\b|\bdrywall\b|\binstall(?:er|ers|ation)\b|\blawn\b|\bmow(?:ing)?\b|\b(?:house|home)[\s-]*clean(?:ing|ers)?\b|\bcleaners\b|\bpest[\s-]*control\b|\bappliance[\s-]*repair\b|\bleaf[\s-]*removal\b|\blandscap(?:e|es|ed|ing|ers?)\b|\byard[\s-]*work\b|\blawn[\s-]*(?:care|services?|mowing)\b|\blawnstarter\b/i; /* CALFILTER1 · IL-162 */
 /* MUST-KEEP (Alfred 6:16 PM): a family-led title is a family event (kid homework "house project", "lawn" games) and is never
    classed by trade word; only an explicit marker can class it. */
 const FAMILY_LEAD = /^\s*(?:Ainsley|Hayes|Harris|Kids?|Boys|Dan|Dad|Family)\b/i;
@@ -224,8 +224,9 @@ export function isContractorWork(e) {
 const SCH_RUN_WE1 = String(createRequire(import.meta.url)("../school-names.js").alt() || "");
 function danErrandPickup(summary) {
   const t = String(summary || "");
-  if (!/^(Pick\s*up|Drop)\b/i.test(t)) return false;
   if (SCH_RUN_WE1 && new RegExp("(?:" + SCH_RUN_WE1 + ") (drop|pickup)", "i").test(t)) return false;
+  if (storePrefixedErrandPickup(t)) return true;   /* CALFILTER1 · IL-160: store-prefixed errand pickup ("Storeco grocery pickup (#…)") */
+  if (!/^(Pick\s*up|Drop)\b/i.test(t)) return false;
   return !kidRideTarget(t);
 }
 

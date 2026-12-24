@@ -413,7 +413,44 @@ def kid_ride_target(summ):
     if _RIDE_VETO.search(s): return False
     t = _RIDE_THE.sub(" ", _EXT_KID.sub(" ", s) if _EXT_KID else s)
     return bool(_RIDE_WHO.search(t) or _RIDE_INIT.search(t) or _RIDE_PLACE.search(t))
+# CALFILTER1 · IL-160: a store-prefixed errand pickup ("Storeco grocery pickup (#10000001)", "Target order pickup") is a Dan errand too.
+_STORE_PICKUP = re.compile(r"\bpick\s*-?\s*ups?\b", re.I)
+_STORE_ERRAND = re.compile(r"\b(?:grocer(?:y|ies)|orders?|pharmacy|rx|prescriptions?|drive[\s-]*up|curbside|store|delivery|prints?|ornaments?|engrav(?:er|ers|ing)|gifts?|presents?|dry[\s-]*clean(?:ing|ers?)?|packages?|parcels?|ups|fedex|usps|target|walmart|costco|sam'?s club|best buy|micro center|home depot|lowe'?s|menards|kohl'?s|macy'?s|nordstrom|old navy|dollar (?:general|tree)|aldi|trader joe'?s|whole foods|hobby lobby|michaels|gamestop|apple store|ulta|sephora|petco|petsmart|office depot|staples|fedex office|ups store|post office)\b", re.I)
+_PICKUP_KEEP = re.compile(r"\b(?:ainsley|ains|hayes|harris|kiddos?|kids?|boys|girls|school|weekday|dismissal|bus|carpool|car[\s-]?line|custody|mom(?:'s|\u2019s)?|(?:winter|spring|fall) break|practice|rehearsal|lessons?|tutoring|camp|swim|soccer|futsal|basketball|baseball|football|volleyball|wrestling|art club|choir|band)\b", re.I)
+def _wall_terms(kind):
+    p = os.environ.get("WARDOS_WALL_TERMS") or os.path.expanduser("~/.config/wardos/wall-private-terms.json")
+    try: return [str(x) for x in json.load(open(p, encoding="utf-8")).get(kind, []) if str(x).strip()]
+    except Exception: return []
+_KEEP_WORDS = _wall_terms("keep_pickup") + [n.strip() for n in _names("school") if n.strip()]
+_KEEP_EXTRA = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in _KEEP_WORDS) + r")\b", re.I) if _KEEP_WORDS else None
+def kid_pickup_words(t): return bool(_PICKUP_KEEP.search(t) or (_KEEP_EXTRA and _KEEP_EXTRA.search(t)))
+_STORE_NAME = re.compile(r"\b(?:store|mart|market|depot|outlet|pharmacy|engrav(?:er|ers|ing)|cleaners|post office|ups|fedex|usps|target|walmart|costco|sam'?s club|best buy|micro center|home depot|lowe'?s|menards|kohl'?s|macy'?s|nordstrom|old navy|dollar (?:general|tree)|aldi|trader joe'?s|whole foods|hy[\s-]?vee|price chopper|cosentino'?s|walgreens|cvs|hobby lobby|michaels|gamestop|apple|ulta|sephora|petco|petsmart|office depot|staples|ikea|scheels|dick'?s)\b", re.I)
+_DAN_LEAD = re.compile(r"^\s*(?:\u2708\ufe0f?\s*)?(?:SKIP\s*[\u2014\u2013:-]?\s*)?(?:Dan|Dad)\b", re.I)
+_KID_FIRST = re.compile(r"^\s*(?:SKIP\s*[\u2014\u2013:-]?\s*)?(?:Ainsley|Hayes|Harris|Kids|Boys|Ward Kids)\b", re.I)
+_ERRAND = re.compile(r"\berrands?\b", re.I)
+_RUN = re.compile(r"\b(?:run|stops?|loop|trip|drop[\s-]*off|returns?)\b", re.I)
+_ARROW = re.compile(r"\u2192|->|\u279c|=>")
+def errand_private(summ):   # twin of scripts/wall-terms.mjs errandPrivate
+    t = fold(summ); raw = str(summ or "")
+    if _KID_FIRST.search(t): return False
+    chain = bool(_STORE_NAME.search(t) or _ARROW.search(raw))
+    if _ERRAND.search(t): return chain or bool(_DAN_LEAD.search(raw))
+    return bool(_DAN_LEAD.search(raw) and _RUN.search(t) and chain)
+_LEAD_PU_DROP = re.compile(r"^\s*(?:Pick\s*up|Drop)\b", re.I)
+_DAN_LED_PICKUP = re.compile(r"^\s*(?:Dan|Dad)\b", re.I)   # CALFILTER1 r2 · IL-160
+def store_prefixed_errand_pickup(summ):
+    if errand_private(summ): return True
+    t = fold(summ)
+    if _LEAD_PU_DROP.search(t): return False
+    m = _STORE_PICKUP.search(t)
+    if not m or not re.search(r"[A-Za-z0-9]", t[:m.start()]): return False
+    if kid_pickup_words(t): return False
+    if kid_ride_target("Pick up " + t): return False
+    # CALFILTER1 r2 · IL-160 (Alfred r1 FAIL D1): a Dan-led pickup is a Dan errand by default (see calendar-refresh.mjs).
+    if _DAN_LED_PICKUP.search(t): return True
+    return bool(_STORE_ERRAND.search(t) or _STORE_NAME.search(t))
 def errand_pickup(summ):
+    if store_prefixed_errand_pickup(summ): return True
     return bool(_RIDE_LEAD.match(fold(summ))) and not kid_ride_target(summ)
 
 def time_only(l):   # CALMA1 r2: strip clock times and am/pm; no letter left = the label is only a time
@@ -506,10 +543,31 @@ dan_from, dan_until, dan_full = {}, {}, set()   # CALMA1 r3d · partial Dad days
 house_away = []   # HOUSEAWAY1 · one timed "Atlas: House away" event on Dan's calendar -> [startIso, endIso]; never a row
 HOUSE_AWAY = re.compile(r"^(?:Atlas:\s*)?House away\b", re.I)
 _label_of = {}
+_WALL_TAG = re.compile(r"\s*(?<![\w#-])#wall(?![\w-])", re.I)   # CALFILTER1 r3 · the mark never renders
+for _i, (_r, _s, _a, _b, _c) in list(ev.items()):
+    if _WALL_TAG.search(_s):
+        _r = dict(_r, description=(str(_r.get("description") or "") + " #wall"))
+        ev[_i] = (_r, _WALL_TAG.sub("", _s).strip(), _a, _b, _c)
 _label_keys = list(ev.keys())
 _label_out = allow_labels([(ev[i][0], scrub(ev[i][1])) for i in _label_keys])
 for _k, _lab in zip(_label_keys, _label_out):
     _label_of[_k] = _lab
+# CALFILTER1 r3 · default-deny: the SAME law as the week feeds (wall-dan-private-filter.mjs wallDecision), no Python twin.
+def _wall_judge(rows):
+    import subprocess
+    try:
+        r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "wall-dan-private-filter.mjs"), "--judge"],
+                           input=json.dumps(rows), capture_output=True, text=True, check=True, timeout=120)
+        v = json.loads(r.stdout)
+        if len(v) != len(rows): raise ValueError("verdict count")
+        return v
+    except Exception: sys.exit("cal-months: CALFILTER1 r3 wall law did not run, refusing to build")
+def _wall_row(raw, summ):
+    return {"summary": summ, "location": str(raw.get("location") or ""), "description": str(raw.get("description") or ""),
+            "extendedProperties": raw.get("extendedProperties") or {}}
+_wall = dict(zip(_label_keys, _wall_judge([_wall_row(ev[i][0], ev[i][1]) for i in _label_keys])))
+_wall_denied, _wall_allowed = [], []
+_shadow = []
 for i, (raw, summ, s, e, allday) in ev.items():
     if summ and HOUSE_AWAY.match(summ):   # HOUSEAWAY1 · before SKIP: "Atlas:" titles are a stub everywhere else (cal-live drops them too)
         if not allday: house_away.append([dt.datetime.fromisoformat(s).astimezone(TZ).isoformat(timespec="seconds"), dt.datetime.fromisoformat(e).astimezone(TZ).isoformat(timespec="seconds")])
@@ -539,7 +597,15 @@ for i, (raw, summ, s, e, allday) in ev.items():
             if not ((d == d0 and m0) or (d == last and m1)): dan_full.add(d.isoformat())
             d += dt.timedelta(days=1)
         continue
-    if summ.startswith("Dan") and not DAN_KEEP.search(summ): continue
+    # CALFILTER1 r3 · default-deny (custody already flagged above). Travel / medical rows keep their old path (dropped by their
+    # own rules here or by the wall filter's backstop); this adds the drop for everything the law cannot attribute.
+    if not _wall[i]["allow"]:
+        _wall_denied.append(summ)
+        if _wall[i]["why"] not in ("travel", "medical"): continue
+    else:
+        _wall_allowed.append(summ)
+        if _wall[i]["why"] not in ("custody", "house-away-flag", "kid-pack", "kid-led", "kid", "school", "kid-ride", "family"): _shadow.append({"title": summ, "why": _wall[i]["why"]})
+    if summ.startswith("Dan") and not DAN_KEEP.search(summ) and not _wall[i]["tag"] and not (_STORE_PICKUP.search(summ) and kid_pickup_words(summ)): continue
     if BLOCK.search(summ): continue   # LIVEFIX1 · therapy / provider rows never reach the month board (drop, not fail)
     label = _label_of.get(i) or ""
     if isinstance(raw, dict) and raw.get("apptNeutral") is True and summ == APPT_TITLE: label = APPT_TITLE   # APPT1 · the fixed neutral label (built by appt_neutral only); nothing else of the row survives
@@ -566,6 +632,13 @@ for i, (raw, summ, s, e, allday) in ev.items():
     while d < d1:
         days.setdefault(d.isoformat(), []).append((pri, sort, c, label))
         d += dt.timedelta(days=1)
+
+if os.environ.get("WARDOS_SHADOW_MONTH"):   # CALFILTER1 r3 · shadow allow-list: logs, changes nothing
+    with open(os.open(os.environ["WARDOS_SHADOW_MONTH"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as _f:
+        json.dump({"mode": "shadow", "wouldDrop": _shadow}, _f, indent=1)
+if os.environ.get("CAL_LIST_OUT"):   # CALFILTER1 r3 · the publish gate scans for every denied title
+    with open(os.open(os.environ["CAL_LIST_OUT"], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as _f:
+        json.dump({"denied": _wall_denied, "allowed": _wall_allowed}, _f)
 
 outdays = {}
 for k in sorted(set(days) | set(withdan)):

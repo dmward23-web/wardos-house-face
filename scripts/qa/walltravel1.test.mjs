@@ -7,6 +7,8 @@ import { join, resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+process.env.WARDOS_WALL_TERMS = new URL("./wall-terms-synthetic.json", import.meta.url).pathname;   /* CALFILTER1 r3 · made-up terms only */
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const F = await import(join(root, "scripts/wall-dan-private-filter.mjs"));
 
@@ -19,7 +21,7 @@ const TRAVEL = [
   "Dan Nashville · Dec 11-18",
   "Dan + Kids Nashville · Driving", // privacy-scan:allow calendar_string
   "Dan Avon Lake to Nashville · Dec 25–Jan 1",
-  "Dad: Belize · leave 3:45a 2/6 BNA, land 11:55p 2/11 MCI",
+  "Dad: Islandia · leave 3:45a 2/6 BNA, land 11:55p 2/11 MCI",
   "In-air to-do block, ~70 min) · 4:45",
   "Partner KC · #" + BK + " " + FN + " Fri 12/18 12:50p in w/ Dan",
   "Southwest flight home",
@@ -60,7 +62,11 @@ test("WALLTRAVEL1 source filter drops events from a dump and scrubs the pack tit
   assert.equal(r.status, 0, r.stderr);
   const kept = JSON.parse(readFileSync(f, "utf8")).events.map((e) => e.summary);
   for (const t of [...TRAVEL, ...MEDICAL]) assert.ok(!kept.includes(t), "still present: " + t);
-  for (const t of KEEP) assert.ok(kept.includes(F.scrubPackText(t)), "lost: " + t);
+  /* CALFILTER1 r3 · default-deny: a delivery to the partner's place names no kid, so it no longer reaches the wall */
+  const DENIED_NOW = KEEP.filter((t) => /^Lowe's/.test(t));
+  assert.equal(DENIED_NOW.length, 1);
+  for (const t of KEEP) if (!DENIED_NOW.includes(t)) assert.ok(kept.includes(F.scrubPackText(t)), "lost: " + t);
+  for (const t of DENIED_NOW) assert.ok(!kept.includes(t), "default-deny: " + t);
   assert.ok(!kept.some((t) => /before Fri flight/.test(t)));
 });
 
@@ -73,7 +79,7 @@ test("WALLTRAVEL1 backstop cleans built feeds: rows, strips, queue, next leave, 
       { summary: "Dan flies home · leave 11:15", start: "2026-12-11T11:15:00-06:00" },
       { summary: "Kids with Dan", start: "2026-12-04T15:00:00-06:00" },
     ],
-    boardStrip: { label: "Next up · Fri", time: "11:15", place: "Dan flies home · leave 11:15", detailHtml: "<strong>11:15</strong> \u2708\uFE0F Dan MCI to BNA 12:55p - 2:30p \u00b7 leave 11:15" }, // privacy-scan:allow calendar_string
+    boardStrip: { label: "Next up · Sat", time: "11:15", place: "Dan flies home · leave 11:15", detailHtml: "<strong>11:15</strong> \u2708\uFE0F Dan MCI to BNA 12:55p - 2:30p \u00b7 leave 11:15" }, // privacy-scan:allow calendar_string
   };
   const week = {
     boardStrip: { place: "Boys SUN drop", detailHtml: "11:15 leave", queue: [ // privacy-scan:allow calendar_string
@@ -164,7 +170,7 @@ test("WALLERRAND1 (e) narrowing table: kid / kid-place pickups and drops are rid
     const c = C.classify({ summary: s });
     assert.ok(c && c.kind === "leave" && c.ride === true, "ride: " + s + " -> " + JSON.stringify(c));
   }
-  for (const s of ["Pick up Boulevard tees · order #258890", "Pick up Boulevard tees", "Pick up order #123456", "Pick up dry cleaning"]) {
+  for (const s of ["Pick up Boulevard tees · order #258890", "Pick up Boulevard tees", "Pick up order #123456", "Pick up dry cleaning", "Storeco grocery pickup (#10000001)", "The Storeco Store #1111 — Print Pickup (4 items)", "Storeco Engraving — 2026 Keepsake Pickup"]) {
     assert.equal(C.classify({ summary: s }), null, "not a board item: " + s);
   }
 });
@@ -206,14 +212,14 @@ test("WALLERRAND1 Boulevard tee pickup (Dan errand) never reaches kids-week.json
 test("WALLERRAND1 (e) cal-live: kid / kid-place pickups stay on cal-live; Dan errand / order pickups are dropped", () => {
   const d = ctDay(2);
   const evs = [custody(), ev("b1", "Pick up Boulevard tees · order #258890", d, "16:30"), ev("b2", "Pick up order #123456", d, "11:00"),
-    ev("b3", "Pick up dry cleaning", d, "12:00"), ev("k1", "Pick up Hayes", d, "15:30"), ev("k3", "Drop Harris at practice", d, "18:00")];
+    ev("b3", "Pick up dry cleaning", d, "12:00"), ev("b4", "The Storeco Store #1111 — Print Pickup (4 items)", d, "13:30"), ev("b5", "Storeco Engraving — 2026 Keepsake Pickup", d, "14:00"), ev("b6", "Storeco grocery pickup (#10000001)", d, "14:30"), ev("k1", "Pick up Hayes", d, "15:30"), ev("k3", "Drop Harris at practice", d, "18:00")];
   const w = runWrapper(evs);
   assert.equal(w.rc, 0, w.out);
   const sums = JSON.parse(readFileSync(join(w.priv, "cal-live.json"), "utf8")).upcomingLeaves.map((x) => x.summary);
-  for (const s of ["Pick up Boulevard tees", "Pick up order", "Pick up dry cleaning"]) assert.ok(!sums.some((x) => x.startsWith(s)), "dropped from cal-live: " + s + " in " + JSON.stringify(sums));
+  for (const s of ["Pick up Boulevard tees", "Pick up order", "Pick up dry cleaning", "The Storeco Store", "Storeco Engraving", "Hy-Vee"]) assert.ok(!sums.some((x) => x.startsWith(s)), "dropped from cal-live: " + s + " in " + JSON.stringify(sums));
   for (const s of ["Pick up Hayes", "Drop Harris at practice"]) assert.ok(sums.some((x) => x.startsWith(s)), "kept on cal-live: " + s + " in " + JSON.stringify(sums));
   const kw = readFileSync(join(w.priv, "kids-week.json"), "utf8");
-  assert.ok(!/Boulevard|258890|dry cleaning|order #123456/i.test(kw));
+  assert.ok(!/Boulevard|258890|dry cleaning|order #123456|Storeco Store|Print Pickup|Storeco Engraving|Keepsake Pickup|Hy-Vee|10000001/i.test(kw));
 });
 
 test("WALLERRAND1 (a) an orphan travel '<t> leave' detail (no kept same-day leave row) is flagged and the wrapper fails rc 4", () => {
@@ -298,7 +304,7 @@ test("WALLERRAND1 r2 IL-150 cal-months: the month board takes the same errand ve
   const T = ["Pick up Boulevard tees · order #258890", "Pick up dry cleaning", "Pick up Ainsley's Christmas gift", "Pick up school supplies",
     "Drop off toy donation", "Pick up Hayes", "Pick up the kiddos", "Pick up A + H", "Drop Harris at practice", "Hayes basketball game"];
   const at = (h) => "2026-10-13T" + String(h).padStart(2, "0") + ":00:00-05:00";
-  const items = T.map((s, i) => ({ id: "e" + i, summary: s, status: "confirmed", start: { dateTime: at(8 + i) }, end: { dateTime: at(9 + i) } }));
+  const items = T.map((s, i) => ({ id: "e" + i, summary: s, description: "#wall", status: "confirmed", start: { dateTime: at(8 + i) }, end: { dateTime: at(9 + i) } }));
   writeFileSync(join(dir, "ev.json"), JSON.stringify({ items }));
   /* admit every fixture word, so only the errand veto (never the CALMA1 vocab default-deny) can drop a row */
   const priv = join(home, ".local", "share", "wardos-private"); mkdirSync(priv, { recursive: true, mode: 0o700 });
@@ -334,4 +340,127 @@ test("TMPTRAP-CAL1: refresh wrapper honors scoped TMPDIR (never /tmp or read-onl
   const calTmp = join(scopedTmp, "wardos-cal-tmp");
   const leftovers = existsSync(calTmp) ? readdirSync(calTmp).filter((f) => /^cal-(?:scrubbed|mdrop|stage)-/.test(f)) : [];
   assert.deepEqual(leftovers, [], "zero cal-scrubbed/mdrop/stage leftovers in " + calTmp);
+});
+
+/* CALFILTER1 r2 · IL-160 (Alfred r1 FAIL D1): Dan-led pickups drop by default; retailer-named "<store> pickup" drops; kid pickups stay.
+   IL-165 (Alfred r1 FAIL D2): "Hotel refundable cutoff — Feb trip" is Dan travel (wall-dan-private-filter.mjs), kid trips stay. */
+const R2_ERRAND = ["Dan — Storeco Mart pickup + stamps", "Dan · Storeco Mart pickup + stamps", "Dan · Storeco Store pickup", "Dan — Storeco Store #1111 pickup",
+  "Dan · Storeco Engraving pickup", "Dan — Storeco Engraving pickup", "Storeco Mart pickup + stamps", "The Storeco Store #1111 — Print Pickup (4 items)",
+  "Storeco Engraving — 2026 Keepsake Pickup", "Storeco grocery pickup (#10000001)"];
+const R2_KIDPU = ["Pick up Ainsley from soccer", "Hayes school pickup", "Kids bus pickup", "Dan — Hayes school pickup", "Dan · Kids bus pickup at their mom's"];
+const R2_HOTEL = ["Hotel refundable cutoff — Feb trip", "Hotel refundable cutoff · Feb trip"];
+const R2_KEEPTRIP = ["Ainsley · Japan trip info meeting", "Hayes field trip", "Kids · pack sports + clothes", "School field trip"];
+
+test("CALFILTER1 r2 IL-160 table: Dan-led and retailer pickups are Dan errands; kid / school / custody pickups are not", async () => {
+  for (const s of R2_ERRAND) {
+    assert.equal(C.storePrefixedErrandPickup(s), true, "Dan errand: " + s);
+    assert.equal(C.classify({ summary: s }), null, "not a board item: " + s);
+  }
+  for (const s of R2_KIDPU) assert.equal(C.storePrefixedErrandPickup(s), false, "kid pickup kept: " + s);
+  for (const s of ["Pick up Ainsley from soccer"]) { const c = C.classify({ summary: s }); assert.ok(c && c.ride === true, "ride kept: " + s); }
+  for (const s of ["Hayes school pickup", "Kids bus pickup", "Dan — Hayes school pickup"]) assert.ok(C.classify({ summary: s }), "kid row kept: " + s);
+});
+
+test("CALFILTER1 r2 IL-165 table: hotel / lodging / refundable cutoff / <Month> trip rows are Dan travel; kid and school trips are kept", async () => {
+  const F = await import(join(root, "scripts/wall-dan-private-filter.mjs"));
+  for (const s of [...R2_HOTEL, "Airbnb reservation cutoff", "Resort deposit due", "March trip"]) assert.equal(F.classifyTitle(s), "travel", "Dan travel: " + s);
+  for (const s of [...R2_KEEPTRIP, "Hayes · hotel snack for the team", "field trip"]) assert.equal(F.classifyTitle(s), null, "kept: " + s);
+});
+
+test("CALFILTER1 r2 feeds: the 7:56 PM titles never reach kids-week, cal-live (nextLeave / boardStrip) or cal-months; kid pickups and kid trips stay", async () => {
+  const d = ctDay(0), d1 = ctDay(1), d2 = ctDay(2);
+  const evs = [custody(), ev("r1", "Dan — Storeco Mart pickup + stamps", d1, "12:55"), ev("r2", "Dan · Storeco Mart pickup + stamps", d1, "12:56"),
+    ev("r3", "Dan — Storeco Store #1111 pickup", d1, "13:30"), ev("r4", "Dan · Storeco Engraving pickup", d1, "14:10"),
+    ev("r5", "Hotel refundable cutoff — Feb trip", d2, "06:15"), ev("r6", "Hotel refundable cutoff · Feb trip", d2, "06:20"),
+    ev("k1", "Pick up Ainsley from soccer", d2, "15:30"), ev("k2", "Hayes school pickup", d2, "15:15"), ev("k3", "Ainsley · Japan trip info meeting", d2, "19:00"),
+    ev("k4", "Hayes field trip", d2, "09:00"), ev("k5", "Ainsley watching the boys", d2, "17:00")];
+  const w = runWrapper(evs);
+  assert.equal(w.rc, 0, w.out);
+  const LEAK = [/Storeco Mart pickup/i, /stamps/i, /Storeco Store/i, /Storeco Engraving/i, /Hotel refundable/i, /Feb trip/i];
+  for (const f of ["kids-week.json", "cal-live.json"]) {
+    const s = readFileSync(join(w.priv, f), "utf8");
+    for (const re of LEAK) assert.doesNotMatch(s, re, f + " clean of " + re);
+  }
+  const cl = JSON.parse(readFileSync(join(w.priv, "cal-live.json"), "utf8"));
+  assert.doesNotMatch(JSON.stringify(cl.nextLeave || {}), /Target|Hotel/i, "nextLeave clean");
+  assert.doesNotMatch(JSON.stringify(cl.boardStrip || {}), /Target|Hotel/i, "boardStrip clean");
+  const kw = readFileSync(join(w.priv, "kids-week.json"), "utf8");
+  const all = kw + JSON.stringify(cl);
+  for (const re of [/Pick up Ainsley from soccer/, /Hayes school pickup/, /Japan trip info meeting/, /Hayes field trip/]) assert.match(all, re, "kid row stays: " + re);
+});
+
+test("CALFILTER1 r2 cal-months: Dan-led and retailer pickups drop from the month board; kid pickups stay", () => {
+  const T = ["Dan — Storeco Mart pickup + stamps", "Dan · Storeco Mart pickup + stamps", "Dan · Storeco Store pickup", "Dan — Storeco Store #1111 pickup",
+    "Dan · Storeco Engraving pickup", "Dan — Storeco Engraving pickup", "Storeco Mart pickup + stamps", "Pick up Ainsley from soccer", "Hayes school pickup",
+    "Kids bus pickup", "Dan — Hayes school pickup", "Library hold pickup"];
+  const run = runMonths(T);
+  const got = run(join(root, "scripts/cal-months.py"));
+  for (const w of ["Storeco Mart pickup", "stamps", "Storeco Store", "Storeco Engraving"]) assert.ok(!got.includes(w), "Dan errand off cal-months: " + w + " in " + got);
+  for (const w of ["Pick up Ainsley from soccer", "Hayes school pickup", "Kids bus pickup", "Hayes school pickup", "Library hold pickup"]) assert.ok(got.includes(w), "kept on cal-months: " + w + " in " + got);
+});
+
+function runMonths(T) {
+  const dir = mkdtempSync(join(tmpdir(), "calfilter1-cm-"));
+  const home = join(dir, "home"); mkdirSync(join(home, ".config", "wardos"), { recursive: true });
+  writeFileSync(join(home, ".config", "wardos", "privacy-scrub.tsv"), "# stand-in scrub rule\nQXSscrubstandin\tx\n");
+  const np = join(dir, "names.tsv"); writeFileSync(np, "external\tSmith\npartner\tQxpartner\ncoparent\tQxcoparent\nschool\tQXS\n", { mode: 0o600 });
+  const priv = join(home, ".local", "share", "wardos-private"); mkdirSync(priv, { recursive: true, mode: 0o700 });
+  const at = (h) => "2026-10-13T" + String(h).padStart(2, "0") + ":00:00-05:00";
+  const items = T.map((s, i) => ({ id: "e" + i, summary: s, status: "confirmed", description: "#wall", start: { dateTime: at(6 + i) }, end: { dateTime: at(7 + i) } }));
+  writeFileSync(join(dir, "ev.json"), JSON.stringify({ items }));
+  writeFileSync(join(priv, "kid-title-vocab.txt"), [...new Set(T.join(" ").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean))].join("\n") + "\n", { mode: 0o600 });
+  const run = (src) => {
+    const out = join(dir, "out-" + Math.random().toString(36).slice(2) + ".json");
+    const r = spawnSync("python3", ["-B", src, out, join(dir, "ev.json")], { encoding: "utf8", cwd: root, env: { ...process.env, HOME: home, WARDOS_PRIVATE_NAMES: np } });
+    assert.equal(r.status, 0, r.stderr);
+    return Object.values(JSON.parse(readFileSync(out, "utf8")).days || {}).flatMap((x) => x.items || []).map((x) => x.l).join(" | ");
+  };
+  return run;
+}
+
+/* CALFILTER1 r2 · 9:54 PM CT dry-run leaks (Atlas ask): "Call to verify pickups — Storeco Store + Storeco Engraving" (Dan errand),
+   "Islandia: last full day to book Resort X (if choosing it)" and "Resort X refund cutoff — only if booking it for Feb"
+   (Dan travel, wall-dan-private-filter.mjs). Kid / school rows naming a trip or a refund stay. */
+const R954_ERRAND = ["Call to verify pickups — Storeco Store + Storeco Engraving", "Call to verify pickups · Storeco Store + Storeco Engraving"];
+const R954_TRAVEL = ["Islandia: last full day to book Resort X (if choosing it)", "Resort X refund cutoff — only if booking it for Feb",
+  "Resort X refund cutoff · only if booking it for Feb", "Hotel refundable cutoff — Feb trip"];
+const R954_KEEP = ["Ainsley · Islandia project for school", "Hayes field trip to Resort X", "Kids · refund cutoff for the book fair", "Ainsley · Japan trip info meeting"];
+
+test("CALFILTER1 r2 9:54 PM table: pickup-confirm errand and Islandia / Resort X refund rows are Dan private; kid / school rows stay", async () => {
+  for (const s of R954_ERRAND) {
+    assert.equal(C.storePrefixedErrandPickup(s), true, "Dan errand: " + s);
+    assert.equal(C.classify({ summary: s }), null, "not a board item: " + s);
+  }
+  for (const s of R954_TRAVEL) assert.equal(F.classifyTitle(s), "travel", "Dan travel: " + s);
+  for (const s of R954_KEEP) assert.equal(F.classifyTitle(s), null, "kept: " + s);
+  for (const s of ["Kids — pickup at their mom's · 3:05", "Hayes + Harris — QXS pickup · 3:45"]) assert.equal(C.storePrefixedErrandPickup(s), false, "kid pickup kept: " + s);
+});
+
+test("CALFILTER1 r2 9:54 PM feeds: the pickup-confirm, Islandia and Resort X rows never reach kids-week, cal-live (nextLeave / boardStrip) or cal-months; kid rows stay", async () => {
+  const d1 = ctDay(1), d2 = ctDay(2);
+  const evs = [custody(), ev("n1", "Call to verify pickups — Storeco Store + Storeco Engraving", d1, "09:00"),
+    ev("n2", "Dan — Storeco Mart pickup + stamps", d1, "12:55"), ev("n3", "Dan — Storeco Store #1111 pickup", d1, "13:30"), ev("n4", "Dan — Storeco Engraving pickup", d1, "14:10"),
+    ev("n5", "Islandia: last full day to book Resort X (if choosing it)", d2, "09:30"), ev("n6", "Resort X refund cutoff — only if booking it for Feb", d2, "06:15"),
+    ev("k1", "Pick up Ainsley from soccer", d2, "15:30"), ev("k2", "Hayes school pickup", d2, "15:15"), ev("k3", "Ainsley · Japan trip info meeting", d2, "19:00"),
+    ev("k4", "Hayes field trip", d2, "09:00")];
+  const w = runWrapper(evs);
+  assert.equal(w.rc, 0, w.out);
+  const LEAK = [/verify pickups/i, /Storeco Mart pickup/i, /stamps/i, /Storeco Store/i, /Storeco Engraving/i, /Islandia/i, /Resort X/i, /refund cutoff/i];
+  for (const f of ["kids-week.json", "cal-live.json"]) {
+    const s = readFileSync(join(w.priv, f), "utf8");
+    for (const re of LEAK) assert.doesNotMatch(s, re, f + " clean of " + re);
+  }
+  const cl = JSON.parse(readFileSync(join(w.priv, "cal-live.json"), "utf8"));
+  assert.doesNotMatch(JSON.stringify([cl.nextLeave || {}, cl.boardStrip || {}]), /verify pickups|Target|Islandia|Resort X/i, "nextLeave / boardStrip clean");
+  const all = readFileSync(join(w.priv, "kids-week.json"), "utf8") + JSON.stringify(cl);
+  for (const re of [/Pick up Ainsley from soccer/, /Hayes school pickup/, /Japan trip info meeting/, /Hayes field trip/]) assert.match(all, re, "kid row stays: " + re);
+});
+
+test("CALFILTER1 r2 9:54 PM cal-months: the pickup-confirm errand drops from the month board; kid pickups stay", async () => {
+  const T = ["Call to verify pickups — Storeco Store + Storeco Engraving", "Pick up Ainsley from soccer", "Hayes school pickup", "Kids bus pickup"];
+  const got = runMonths(T)(join(root, "scripts/cal-months.py"));
+  for (const w of ["verify pickups", "Storeco Store", "Storeco Engraving"]) assert.ok(!got.includes(w), "errand off cal-months: " + w + " in " + got);
+  const MF = F;
+  for (const s of ["Islandia: last full day to book Resort X (if choosing it)", "Resort X refund cutoff — only if booking it for Feb"]) assert.equal(MF.classifyTitle(s), "travel", "month backstop drops: " + s);
+  for (const w of ["Pick up Ainsley from soccer", "Hayes school pickup", "Kids bus pickup"]) assert.ok(got.includes(w), "kept on cal-months: " + w + " in " + got);
 });

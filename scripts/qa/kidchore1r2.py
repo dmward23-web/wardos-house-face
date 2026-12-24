@@ -156,7 +156,7 @@ def run_all():
                         assert not info["legacyJar"] and not info["legacyMount"] and not info["legacyDayTap"], f"{kid}-{vp_name} legacy nodes"
                         assert "daily must" not in info["bodyLower"] and "weekly must" not in info["bodyLower"], f"{kid}-{vp_name} legacy text"
                         assert info["dayCount"] == 7, f"{kid}-{vp_name} strip days"
-                        assert info["blocks"] == ["Evening", "Morning", "This week"], f"{kid}-{vp_name} block order: {info['blocks']}"
+                        assert info["blocks"] == ["Morning", "Evening", "This week"], f"{kid}-{vp_name} block order: {info['blocks']}"
                         assert info["missedCount"] == (3 if kid == "ainsley" else 4), f"{kid}-{vp_name} missed grey count: {info['missedCount']}"
                         assert info["minBtnH"] >= min_tap - 1, f"{kid}-{vp_name} tap target {info['minBtnH']} < {min_tap}"
                         assert info["minDayH"] >= min_tap - 1, f"{kid}-{vp_name} strip tap {info['minDayH']} < {min_tap}"

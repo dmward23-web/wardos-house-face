@@ -38,7 +38,8 @@ for (const k of ["noon", "night"]) {
        noon the boy shows the timed 3:00 PM row; the case under test (Dad never repeats or shows the all-day row) is unchanged */
     if (k === "noon") assert.ok(r.boyHasRow || r.boyTimed, "boy tile shows the all-day row or (IL-001) the timed row that wins (precondition)");
     else assert.equal(r.boyHasRow, true, "boy tile shows the all-day row (precondition)");
-    assert.equal(r.dadRepeats, false, "Dad tile repeats the boy tile");
+    /* DADSWIM1 (Dan photo, Tue Dec 22 2026): a timed row is Dad's own next drive and may match the boy tile; an all-day row may not */
+    if (!r.boyTimed) assert.equal(r.dadRepeats, false, "Dad tile repeats the boy tile");
     assert.equal(r.dadHasRow, false, "Dad tile shows the same all-day row");
     assert.equal(r.dadEmpty, false, "Dad tile left empty");
   });

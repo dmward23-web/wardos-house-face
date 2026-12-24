@@ -28,6 +28,7 @@ const FACE_LAW = globalThis.HouseFaceLaw;
 import { spawnSync } from "node:child_process";
 import { ctMidnight } from "./ct-midnight.mjs"; /* DATA1 P1-5 · one all-day clock for both feeds */
 import { isSpecialTitle, mayLead, SPECIALS_PIN_UNTIL_MIN } from "./specials-law.mjs"; /* SPECIALSLAW1 · one specials law, shared with cal-from-events.mjs */
+import { errandPrivate, kidPickupWords, STORE_NAME } from "./wall-terms.mjs";
 import { privPath, assertPrivateOut, namesRe, privateNames, externalEvents, therapyDrop, EXT_ROLES, apptMark } from "./private-dir.mjs"; /* PRIVFEED1 · EXTFILTER1 */
 createRequire(import.meta.url)("../house-event-display.js"); /* KID-FEED-SAFETY · same allowlist as the glass */
 const DISPLAY = globalThis.HouseEventDisplay;
@@ -295,6 +296,23 @@ function kidRideTarget(summary) {
   const places = KID_PLACE_WORDS.concat(String(SchoolNames.alt() || "").split("|").filter(Boolean));
   return places.some((w) => new RegExp("\\b(?:at|from|to)\\s+(?:the\\s+)?" + esc(w) + "\\b", "i").test(t));
 }
+/* CALFILTER1 · IL-160: a store-prefixed errand pickup is a Dan errand, not a kid ride, even though it is not led by "Pick up" / "Drop". */
+const STORE_PICKUP_WORD = /\bpick\s*-?\s*ups?\b/i;
+const STORE_ERRAND_WORD = /\b(?:grocer(?:y|ies)|orders?|pharmacy|rx|prescriptions?|drive[\s-]*up|curbside|store|delivery|prints?|ornaments?|engrav(?:er|ers|ing)|gifts?|presents?|dry[\s-]*clean(?:ing|ers?)?|packages?|parcels?|ups|fedex|usps|target|walmart|costco|sam'?s club|best buy|micro center|home depot|lowe'?s|menards|kohl'?s|macy'?s|nordstrom|old navy|dollar (?:general|tree)|aldi|trader joe'?s|whole foods|hobby lobby|michaels|gamestop|apple store|ulta|sephora|petco|petsmart|office depot|staples|fedex office|ups store|post office)\b/i;
+function storePrefixedErrandPickup(summary) {
+  const t = String(summary || "");
+  if (errandPrivate(t)) return true;   /* CALFILTER1 r3 · Dan errand / run naming a store, "pickup" or not */
+  if (/^\s*(?:Pick\s*up|Drop)\b/i.test(t)) return false;
+  const m = STORE_PICKUP_WORD.exec(t);
+  if (!m || !/[A-Za-z0-9]/.test(t.slice(0, m.index))) return false;
+  if (kidPickupWords(t)) return false;
+  if (kidRideTarget("Pick up " + t)) return false;
+  /* a pickup titled as Dan's own is a Dan errand by default, unless a kid / school / activity word or the shared
+     kid-ride rule above says it is a kid ride */
+  if (DAN_LED_PICKUP.test(t)) return true;
+  return STORE_ERRAND_WORD.test(t) || STORE_NAME.test(t);
+}
+const DAN_LED_PICKUP = /^\s*(?:Dan|Dad)\b/i;
 function eventProbe(ev, summary) {
   var probe = {};
   if (ev && typeof ev === "object") {
@@ -336,6 +354,7 @@ function classify(ev) {
     if (!kidRideTarget(summary)) return null;
     return { kind: "leave", summary, busy: !isFree(ev), ride: true };
   }
+  if (storePrefixedErrandPickup(summary)) return null;   /* CALFILTER1 · IL-160: a store-prefixed errand pickup never reaches kids-week.json */
   /* KIDRIDE1: "<co-parent>: <Kid> — … pickup/drop-off" (Free, their week) = awareness on the kid's
      glass only — never a Dad leave-by row or a sport card. */
   /* AWAY1 (Oct 11): co-parent events never reach the House Face. */
@@ -1221,5 +1240,5 @@ function main() {
 }
 
 /* DATA1 · importable for tests; runs only as a script */
-export { svcDeep, svcSource, SVC_STATS, noDollarDeep, stripDollars, kidSafeMission, kidSafeLine, MISSION_HINT_FIX, classify, kidRideTarget, buildBoardItems, buildDanWeek, buildDanToday, buildKidUpcoming, buildKidToday, hottestFor, detailFor, custodyFromItems, kidsSafeWhat, danWhat, pickStripQueue, pinnedSpecials, stillRelevant, specialsDayChip, buildKidSchool, isTodaysSpecial };
+export { svcDeep, svcSource, SVC_STATS, noDollarDeep, stripDollars, kidSafeMission, kidSafeLine, MISSION_HINT_FIX, classify, kidRideTarget, storePrefixedErrandPickup, buildBoardItems, buildDanWeek, buildDanToday, buildKidUpcoming, buildKidToday, hottestFor, detailFor, custodyFromItems, kidsSafeWhat, danWhat, pickStripQueue, pinnedSpecials, stillRelevant, specialsDayChip, buildKidSchool, isTodaysSpecial };
 if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) main();

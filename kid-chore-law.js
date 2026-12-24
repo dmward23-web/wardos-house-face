@@ -855,6 +855,69 @@
     return false;
   }
 
+  /* DAYLABEL1 (Dan, Tue Dec 22 2026) · six slots swap their DISPLAY text by the day's school and activity. Ids, slots, stars and
+     RAW_LISTS never change. Order per slot: [school + activity, school only, activity only, neither]. */
+  var DAY_LABELS = Object.freeze({
+    "kc-ain-am3": ["Backpack + swim bag ready by door", "Backpack + water bottle ready by door",
+      "Swim bag + water bottle ready by door", "Fill water bottle + tidy bedroom surfaces"],
+    "kc-ain-pm1": ["Bags to garage cubby + hang wet swim gear", "Backpack to garage cubby + unpack lunchbox",
+      "Hang wet swim gear + towel to laundry", "Shoes to garage cubby + lay out tomorrow's clothes"],
+    "kc-hay-am4": ["Fill water bottle + pack snacks in backpack", "Fill water bottle + pack snacks in backpack",
+      "Fill water bottle + tidy desk/nightstand", "Fill water bottle + tidy desk/nightstand"],
+    "kc-hay-pm2": ["Backpack + basketball/sports bag to garage cubby", "Backpack + shoes to garage cubby",
+      "Basketball/sports bag + shoes to garage cubby", "Shoes to garage cubby + 10-min living room pickup"],
+    "kc-har-am4": ["Fill water bottle + pack snacks in backpack", "Fill water bottle + pack snacks in backpack",
+      "Fill water bottle + put away morning toys/books", "Fill water bottle + put away morning toys/books"],
+    "kc-har-pm1": ["Backpack + soccer gear and shoes by door", "Backpack + shoes to garage cubby",
+      "Soccer gear + shoes to garage cubby", "Shoes to garage cubby + put away living room toys"]
+  });
+  var ACTIVITY_RE = Object.freeze({
+    ainsley: /\bswim\b/i,
+    hayes: /\b(basketball|sports?|practice|game|baseball|soccer|futsal)\b/i,
+    harris: /\b(soccer|futsal)\b/i
+  });
+
+  function choreLabelForDay(kid, item, daySched) {
+    if (!item) return "";
+    var v = Object.prototype.hasOwnProperty.call(DAY_LABELS, item.id) ? DAY_LABELS[item.id] : null;
+    if (!v || !daySched || String(item.id).indexOf("kc-" + KID_PREFIX[kid] + "-") !== 0) return item.label;
+    return v[(daySched.hasSchool ? 0 : 2) + (daySched.hasActivity ? 0 : 1)];
+  }
+
+  /* Is this calendar line this kid's? own = it came from the kid's own kids-week rows. */
+  function eventIsKids(kid, text, tag, own) {
+    if (/\bcancel|\bno\s+(swim|practice|game|soccer|futsal|basketball|baseball)\b/i.test(text)) return false;
+    var named = KIDS.filter(function (k) { return new RegExp("\\b(" + k + "|" + KID_PREFIX[k] + ")\\b", "i").test(text); });
+    if (named.indexOf(kid) >= 0) return true;
+    if (/\bkids\b/i.test(text) || (kid !== "ainsley" && /\bboys\b/i.test(text))) return true;
+    if (tag === KID_PREFIX[kid]) return true;
+    return !!own && !named.length;
+  }
+
+  /* The day's (hasSchool, hasActivity). No feed for the date: Monday to Friday is school, Saturday and Sunday are not, no activity. */
+  function choreDaySched(kid, dateIso, calMonths, calLive, kidsWeek) {
+    var dow = dayOfWeekIso(dateIso);
+    var hasSchool = dow >= 1 && dow <= 5 && !isNoSchoolDay(dateIso, calMonths, calLive);
+    var re = ACTIVITY_RE[kid];
+    var hit = false;
+    function see(text, tag, own) {
+      text = String(text || "");
+      if (!hit && re && re.test(text) && eventIsKids(kid, text, tag, own)) hit = true;
+    }
+    function onDate(iso) {
+      var ms = Date.parse(iso || "");
+      return isFinite(ms) && ctParts(ms).date === dateIso;
+    }
+    var day = calMonths && calMonths.days && calMonths.days[dateIso];
+    (day && Array.isArray(day.items) ? day.items : []).forEach(function (it) { if (it) see(it.l, it.c, false); });
+    ((calLive && calLive.upcomingLeaves) || []).forEach(function (ev) { if (ev && onDate(ev.start)) see(ev.summary, "", false); });
+    var wk = kidsWeek && kidsWeek.kids && kidsWeek.kids[kid];
+    if (wk) ["today", "upcoming", "sports", "school", "week", "appointments"].forEach(function (k) {
+      (Array.isArray(wk[k]) ? wk[k] : []).forEach(function (r) { if (r && onDate(r.startIso)) see(r.what, "", true); });
+    });
+    return { hasSchool: hasSchool, hasActivity: hit };
+  }
+
   function morningEndMin(kid, dateIso, calMonths, calLive) {
     var day = calMonths && calMonths.days && calMonths.days[dateIso];
     if (day && day.schoolLeaveMin) {
@@ -1268,6 +1331,8 @@
     activeWeekAt: activeWeekAt,
     weekForDate: weekForDate,
     isNoSchoolDay: isNoSchoolDay,
+    choreLabelForDay: choreLabelForDay,
+    choreDaySched: choreDaySched,
     morningEndMin: morningEndMin,
     revealForWeek: revealForWeek,
     isLateGameNight: isLateGameNight,

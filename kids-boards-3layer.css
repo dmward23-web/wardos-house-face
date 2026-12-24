@@ -1,7 +1,7 @@
 /* WardOS Kids Boards · 3-Layer 1080p Visual Kit (Round 1B-2 r3 · Enhanced Pass 2)
    Prism · Graphics · 2026-12-21
    Laws honored:
-   - CAMO RETIRED: clean cinematic glass + WardOS mark required
+   - CAMO RETIRED: clean cinematic glass, NO-LOGO LOCK: no board mark
    - Locked kid legend: Ainsley #8a6394 · Hayes #3f8b71 · Harris #42679a · Shared wheat #c4b49a
    - Wall tile floor: >=64px tap targets, >=16px text, 0 ellipsis, 0 overflow, 1920x1080 fit
    - No coin-like shiny gold ovals: glowing crystalline stars + sculpted filling glass jars */
@@ -243,12 +243,6 @@ body.kb3-board::after {
   font-size: 16px;
   font-weight: 600;
   color: var(--kb3-text-soft);
-}
-
-.kb3-wardos-mark {
-  height: 30px;
-  width: auto;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6));
 }
 
 /* Main 3-Column Wall Grid — align-items: start so Layer 1 scenic hero zones breathe below cards! */

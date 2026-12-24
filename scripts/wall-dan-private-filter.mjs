@@ -17,6 +17,11 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+import { kidRideTarget, storePrefixedErrandPickup } from "./calendar-refresh.mjs";   /* CALFILTER1 r3 · the one shared kid-ride rule */
+import { namesRe } from "./private-dir.mjs";
+import { wallTerms, termHit, errandPrivate, kidPickupWords, STORE_NAME } from "./wall-terms.mjs";
+const SchoolNames = createRequire(import.meta.url)("../school-names.js");
 
 const KID_LED = /^\s*(?:SKIP\s*[—–:-]?\s*)?(?:Ainsley|Hayes|Harris|Kids|Boys|Ward Kids)\b/i;
 const CUSTODY = /^\s*Kids with Dan\b/i;
@@ -34,12 +39,16 @@ const TRAVEL_HARD = [
 ];
 /* travel: stay / trip markers, only when the title is not a kid's own row */
 const TRAVEL_SOFT = [
-  /^\s*(?:Dad|Dan)\s*(?::|\u00b7|\+|-|\u2014|\u2013)?\s*(?:[^\u00b7]*\s)?(?:Nashville|Belize|Avon Lake|Port St\.? Lucie|Cleveland|Old Hickory)\b/i,
+  /^\s*(?:Dad|Dan)\s*(?::|\u00b7|\+|-|\u2014|\u2013)?\s*(?:[^\u00b7]*\s)?(?:Nashville|Avon Lake|Port St\.? Lucie|Cleveland|Old Hickory)\b/i,
   /^\s*(?:Dad|Dan)\b.*\b(?:trip|travel|vacation|cruise)\b/i,
   /^\s*Dad:\s/i,                                         // SHAREDLAW2 "Dad: <trip>"
   /\bdrive\b.*(?:\u2192|->)\s*(?:Nashville|OP|Old Hickory)\b/i,
   /\b(?:lands|departs) @/i,
+  /* CALFILTER1 r3 · Dan's lodging and trip-cutoff rows without a Dan / Dad lead. Kid-led rows and any title naming a kid, school,
+     class or a field trip are never matched (DAN_LODGING_KEEP below). Private place names live in the private terms file. */
+  /\b(?:hotels?|motels?|lodging|airbnb|vrbo|resorts?|marriott|hilton|hampton inn|hyatt|courtyard|holiday inn)\b|\b(?:refund(?:able)?|reservation|booking|cancellation|rate)[\s.\-\u2010-\u2015]*(?:cut[\s.\-\u2010-\u2015]*off|deadline)\b|\bfree[\s\-\u2010-\u2015]+cancell?ation\b|\bcancel(?:l?ation)? by\b|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?[\s\-\u2010-\u2015]*trips?\b/i,
 ];
+const DAN_LODGING_KEEP = /\b(?:Ainsley|Hayes|Harris|Kids?|Boys|school|class|field[\s-]*trip)\b/i;
 /* Dan-private medical */
 const MEDICAL = [
   /\bramirez\b/i,
@@ -54,12 +63,18 @@ const MEDICAL = [
 export function classifyTitle(t) {
   const s = String(t == null ? "" : t);
   if (!s.trim() || CUSTODY.test(s)) return null;
+  if (errandPrivate(s)) return "errand";      /* CALFILTER1 r3 · --events, --feeds, --check and the gate share this */
+  if (termHit("travel", s) && !DAN_LODGING_KEEP.test(s)) return "travel";   /* private place / lodging names */
+  if (termHit("drop", s)) return "private";   /* the private list beats everything but custody */
   if (isPackReminder(s)) {   // kids' pack reminder: never dropped, only its flight wording is scrubbed
     return MEDICAL.some((r) => r.test(s)) ? "medical" : null;
   }
   if (TRAVEL_HARD.some((r) => r.test(s))) return KID_LED.test(s) && !/\u2708|\bWN\s?\d/u.test(s) ? null : "travel";
   if (MEDICAL.some((r) => r.test(s))) return "medical";
-  if (!KID_LED.test(s) && TRAVEL_SOFT.some((r) => r.test(s))) return "travel";
+  if (!KID_LED.test(s) && TRAVEL_SOFT.some((r) => r.test(s))) {
+    if (TRAVEL_SOFT[TRAVEL_SOFT.length - 1].test(s) && DAN_LODGING_KEEP.test(s) && !TRAVEL_SOFT.slice(0, -1).some((r) => r.test(s))) return null;
+    return "travel";
+  }
   return null;
 }
 /* source event: title decides; a Dan-owned title whose LOCATION is the doctor's office is medical too */
@@ -69,6 +84,137 @@ export function classifyEvent(ev) {
   if (c) return c;
   if (/^\s*Dan\b/.test(t) && !KID_WORD.test(t) && /\bramirez\b/i.test(String((ev && ev.location) || ""))) return "medical";
   return null;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * CALFILTER1 r3 · DEFAULT-DENY for the wall (Dan approved, Dec 23 2026). Every source row comes off Dan's primary calendar, so a
+ * row is Dan's unless its TITLE ties it to a kid, school, custody, the family or the house. An unattributed row is dropped.
+ * Atlas may mark one wall-safe: the whole token "#wall" in the event description (any case), or
+ * extendedProperties.private.wall = "1". The mark never renders, and never beats travel / medical / money / legal / partner /
+ * surprise rows. Descriptions are read for the mark only, never for attribution (a Dan errand's notes often name a kid).
+ * ------------------------------------------------------------------------------------------------------------------- */
+const TAG = /(?<![\p{L}\p{N}_#-])#wall(?![\p{L}\p{N}_-])/iu;
+const TAG_ALL = /\s*(?<![\p{L}\p{N}_#-])#wall(?![\p{L}\p{N}_-])/giu;
+export function hasWallTag(ev) {
+  if (!ev || typeof ev !== "object") return false;
+  const x = ev.extendedProperties && ev.extendedProperties.private;
+  if (x && String(x.wall) === "1") return true;
+  return ["summary", "title", "description"].some((k) => typeof ev[k] === "string" && TAG.test(ev[k].replace(/<[^>]*>/g, " ")));
+}
+export function stripWallTag(s) { return typeof s === "string" && TAG.test(s) ? s.replace(TAG_ALL, "").replace(/\s{2,}/g, " ").trim() : s; }
+
+const HOUSE_AWAY = /^\s*Atlas:\s*House away\b/i;
+const DAN_LED = /^\s*(?:\u2708\uFE0F?\s*)?(?:SKIP\s*[\u2014\u2013:-]?\s*)?(?:Dan|Dad)\b/iu;
+const KID_NAMED = /\b(?:Ainsley|Hayes|Harris|Kids?|Kiddos?|Boys)\b/i;
+const THE_KID = /\bthe\s+(?:Ainsley|Hayes|Harris)\b/gi;   /* a business named like a kid */
+const SCHOOL_WORDS = /\b(?:school|field[\s-]*trip|classroom|(?:\d{1,2}(?:st|nd|rd|th)|first|second)[\s-]+grade)\b/i;
+const RIDE_WORD = /\b(?:pick\s*-?\s*up|drop(?:\s*-?\s*off)?|carpool)\b/i;
+const MONEY_WORDS = /\$|\b(?:venmo|zelle|paypal|invoice|payments?|pay|bills?|billing|mortgage|loan|tax(?:es)?|bank|statement|auto[\s-]*pay|budget|paycheck|payroll|refunds?|401k|insurance|tuition)\b/i;
+const LEGAL_WORDS = /\b(?:lawyer|attorney|court(?:house)?|mediat\w*|custody (?:case|hearing)|guardian ad litem|divorce)\b/i;
+const SECRET_WORDS = /\b(?:surprise|secret|gifts?|presents?|santa|stockings?)\b/i;   /* the tag never un-hides a surprise */
+const SHOP_WORDS = /\b(?:gifts?|presents?|surprise|secret|stockings?|santa|wrap(?:ping)?|buy|order(?:s|ed)?|shop(?:ping)?|return|engrav\w*|flowers|jewelry|ring)\b/i;
+/* family rows that belong on the wall without a kid's name; named family traditions come from the private keep list */
+const KIDS_OPEN = /\b(?:kids|boys)\s+open\s+(?:all\s+)?(?:(?:the|their)\s+)?(?:presents|gifts)\b/i;
+const FAMILY = /\b(?:birthday|family|grandma|grandpa|house day|trick[\s-]*or[\s-]*treat)\b/i;
+const HOUSEHOLD = /\b(?:house|home)[\s-]*(?:clean(?:ing|ers?)?|projects?)\b|\bleaf[\s-]*removal\b|\blawn(?:starter)?\b|\bmow(?:ing)?\b|\btrash\b|\brecycling\b|\bplumb(?:er|ers|ing)\b|\belectricians?\b|\bhvac\b|\broof(?:er|ers|ing)\b|\bpest[\s-]*control\b|\bcontractors?\b|\bhandy(?:man|men)\b|\bappliance[\s-]*repair\b|\byard[\s-]*work\b|\blandscap\w*/i;
+const CONTRACTOR_MARK = /#contractor\b|\[contractor\]/i;
+function schoolNamed(t) {
+  if (SCHOOL_WORDS.test(t)) return true;
+  const alt = String(SchoolNames.alt() || "");
+  return !!alt && new RegExp("\\b(?:" + alt + ")\\b", "i").test(t);
+}
+
+const SHADOW_ALLOW = new Set(["custody", "house-away-flag", "kid-pack", "kid-led", "kid", "school", "kid-ride", "family"]);
+export function wallDecision(ev) {
+  const t = stripWallTag(String((ev && (ev.summary || ev.title)) || "")).trim();
+  const yes = (why) => ({ allow: true, why }), no = (why) => ({ allow: false, why });
+  if (!t) return no("blank");
+  if (CUSTODY.test(t)) return yes("custody");
+  if (HOUSE_AWAY.test(t)) return yes("house-away-flag");
+  const hard = classifyEvent({ summary: t, location: ev.location });
+  if (hard) return no(hard);
+  const strict = wallTerms().strict;
+  if (isPackReminder(t)) return yes("kid-pack");
+  if (KID_LED.test(t)) return yes("kid-led");
+  const kid = KID_NAMED.test(t.replace(THE_KID, " "));
+  if (!strict && hasWallTag(ev) && !(MONEY_WORDS.test(t) || LEGAL_WORDS.test(t) || SECRET_WORDS.test(t) || namesRe("partner").test(t))) return yes("tag");   /* a vetoed mark is ignored: the normal rules decide */
+  if (LEGAL_WORDS.test(t)) return no("legal");
+  if (MONEY_WORDS.test(t) && !kid) return no("money");
+  if (!kid && namesRe("partner").test(t)) return no("partner");
+  const danLed = DAN_LED.test(t);
+  if (!danLed && KIDS_OPEN.test(t)) return yes("family");
+  if (!danLed && termHit("keep", t)) return yes("tradition");
+  if (SHOP_WORDS.test(t)) return no("shopping-or-surprise");
+  const tied = kid ? "kid" : schoolNamed(t) ? "school" : RIDE_WORD.test(t) && (kidRideTarget(t) || (kidPickupWords(t) && !STORE_NAME.test(t))) ? "kid-ride" : "";
+  if (tied) return yes(tied);
+  if (danLed) return /^\s*(?:Dan|Dad)(?:['\u2019]s)? birthday\b/i.test(t) ? yes("family") : no("dan-row");
+  if (FAMILY.test(t)) return yes("family");
+  if (strict) return no("strict");
+  if (HOUSEHOLD.test(t) || CONTRACTOR_MARK.test(t + "\n" + String(ev.description || ""))) return yes("household");
+  return no("unattributed");
+}
+
+/* CALFILTER1 r3 · publish gate scan of the STAGED feeds: private terms, the wall mark, and every title this run denied */
+const norm = (s) => String(s).replace(/<[^>]*>/g, " ").toLowerCase().replace(/\+/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function strings(v, p = "", out = []) {
+  if (typeof v === "string") { if (!/^\s*https?:\/\/\S*\s*$/i.test(v)) out.push([p, v]); }
+  else if (Array.isArray(v)) v.forEach((x, i) => strings(x, p + "[" + i + "]", out));
+  else if (v && typeof v === "object") Object.keys(v).forEach((k) => strings(v[k], p + "." + k, out));
+  return out;
+}
+/* counts plus the JSON paths that hit (never the text). A denied title under 12 characters is not scanned for: short words
+   ("Home", "Dad") are also board chrome, and a false hit would hold the wall on last-good for good. */
+export function gateScan(feed, denied = [], allowed = []) {
+  const n = { known: 0, tag: 0, denied: 0, at: [] };
+  const ok = allowed.map(norm);
+  const bad = [...new Set(denied.map(norm))].filter((d) => d.length >= 12 && !ok.some((a) => a.includes(d)));
+  for (const [p, raw] of strings(feed)) {
+    const s = norm(raw);
+    let hit = false;
+    const bare = raw.replace(/<[^>]*>/g, " ").replace(/^\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?\s*(?:\u00b7|-)?\s*/i, "");
+    if (termHit("drop", s) || (termHit("travel", s) && !DAN_LODGING_KEEP.test(bare)) || errandPrivate(bare) || storePrefixedErrandPickup(bare)) { n.known++; hit = true; }
+    if (TAG.test(raw)) { n.tag++; hit = true; }
+    if (bad.some((d) => s.includes(d))) { n.denied++; hit = true; }
+    if (hit) n.at.push(p);
+  }
+  return n;
+}
+
+/* CALFILTER1 r3 · PER-ROW DROP: a staged row that hits the scan is removed (logged by path), the rest publishes. A strip or
+   next-leave hit is emptied to the law's own "Clear" state; a hit in a detail / note / loose string blanks that string. */
+const SIDE_TEXT = new Set(["detailHtml", "hint", "note"]);
+export function pruneHits(feed, denied = [], allowed = []) {
+  const at = [];
+  const hit = (s) => { const n = gateScan(s, denied, allowed); return n.known + n.tag + n.denied > 0; };
+  const rowHit = (o) => isRow(o) && (rowLeak(o) !== null) || isRow(o) && Object.keys(o).some((k) => !SIDE_TEXT.has(k) && typeof o[k] === "string" && hit(o[k]));
+  const walk = (v, key, p) => {
+    if (typeof v === "string") { if (hit(v)) { at.push(p); return ""; } return v; }
+    if (Array.isArray(v)) {
+      const out = [];
+      v.forEach((x, i) => {
+        if ((typeof x === "string" && hit(x)) || (x && typeof x === "object" && rowHit(x))) { at.push(p + "[" + i + "]"); return; }
+        out.push(walk(x, key, p + "[" + i + "]"));
+      });
+      return out;
+    }
+    if (!v || typeof v !== "object") return v;
+    if (key === "boardStrip" && rowHit(v)) {
+      at.push(p);
+      const next = Array.isArray(v.queue) ? v.queue.find((x) => x && !rowHit(x)) : null;
+      const r = { ...v };
+      for (const k of ["label", "time", "place", "badge", "startIso", "endIso", "kind", "whenLabel", "summary"]) if (next && next[k] !== undefined) r[k] = next[k]; else delete r[k];
+      if (!next) { r.time = ""; r.place = "Clear"; }
+      r.detailHtml = "";
+      return walk(r, "", p);
+    }
+    const r = {};
+    for (const k of Object.keys(v)) {
+      if (k === "nextLeave" && v[k] && typeof v[k] === "object" && rowHit(v[k])) { at.push(p + "." + k); r[k] = null; continue; }
+      r[k] = walk(v[k], k, p + "." + k);
+    }
+    return r;
+  };
+  return { out: walk(feed, "", ""), at };
 }
 
 /* a kids' pack reminder ("Kids · pack sports + clothes (Thu night, before Fri flight)", kids-week drops the "Kids ·" lead) */
@@ -280,6 +426,33 @@ function writeJson(f, o) { const tmp = f + ".walltravel1.tmp"; fs.writeFileSync(
 
 function main(argv) {
   const mode = argv[0];
+  if (mode === "--judge") {   /* CALFILTER1 r3 · one law for cal-months.py and the month guard: JSON events on stdin, verdicts on stdout */
+    const rows = JSON.parse(fs.readFileSync(0, "utf8"));
+    process.stdout.write(JSON.stringify(rows.map((e) => ({ ...wallDecision(e || {}), tag: hasWallTag(e) }))));
+    return;
+  }
+  if (mode === "--gate") {
+    const dir = argv[1];
+    const lists = argv.slice(2).filter((p) => fs.existsSync(p)).map((p) => readJson(p));
+    const denied = lists.flatMap((l) => l.denied || []), allowed = lists.flatMap((l) => l.allowed || []);
+    let bad = 0;
+    for (const name of ["cal-live.json", "kids-week.json", "cal-months.json"]) {
+      const f = path.join(dir, name);
+      if (!fs.existsSync(f)) continue;
+      const c = cleanFeedObject(readJson(f));
+      const { out, at } = pruneHits(c.out, denied, allowed);
+      if (at.length || c.stats.dropped || c.stats.scrubbed) writeJson(f, out);
+      at.forEach((p) => console.log(`calgate drop ${name} ${p}`));
+      const n = gateScan(out, denied, allowed);
+      console.log(`calgate ${name}: dropped ${at.length}, known ${n.known}, tag ${n.tag}, denied ${n.denied}`);
+      n.at.slice(0, 10).forEach((p) => console.log(`calgate hit ${name} ${p}`));
+      const left = findLeaks(out, "", c.leakTimes);   /* what cannot be pruned keeps last-good */
+      left.slice(0, 10).forEach((l) => console.log(`calgate left ${name}`));
+      bad += n.known + n.tag + n.denied + left.length;
+    }
+    if (bad) process.exit(1);
+    return;
+  }
   if (mode === "--events") {
     const f = argv[1];
     const d = readJson(f);
@@ -287,15 +460,33 @@ function main(argv) {
     const evs = key ? d[key] : d;
     if (!Array.isArray(evs)) { console.error("WALLTRAVEL1 HARD FAIL: dump has no events array"); process.exit(9); }
     const kept = [];
-    const n = { travel: 0, medical: 0, scrubbed: 0 };
+    const n = { travel: 0, medical: 0, errand: 0, private: 0, scrubbed: 0 };
+    let unattributed = 0;
+    const shadow = [];
+    const denied = [], allowed = [];
     for (const e of evs) {
       const c = e && typeof e === "object" ? classifyEvent(e) : null;
-      if (c) { n[c]++; continue; }
+      const title = e && typeof e === "object" ? String(e.summary || e.title || "") : "";
+      if (c) { n[c]++; denied.push(title); continue; }
+      if (e && typeof e === "object") {
+        const d = wallDecision(e);
+        if (!d.allow) { unattributed++; denied.push(title); continue; }
+        for (const k of ["summary", "title"]) if (typeof e[k] === "string") e[k] = stripWallTag(e[k]);
+        allowed.push(stripWallTag(title));
+        if (!SHADOW_ALLOW.has(d.why)) shadow.push({ title, why: d.why });
+      }
       if (e && typeof e === "object") for (const k of ["summary", "title"]) if (typeof e[k] === "string") { const s = scrubPackText(e[k]); if (s !== e[k]) { e[k] = s; n.scrubbed++; } }
       kept.push(e);
     }
     if (key) d[key] = kept;
     writeJson(f, key ? d : kept);
+    const listOut = argv[2] === "--list-out" ? argv[3] : "";
+    if (listOut) writeJson(listOut, { denied, allowed });
+    if (process.env.WARDOS_SHADOW_OUT) {
+      fs.writeFileSync(process.env.WARDOS_SHADOW_OUT, JSON.stringify({ mode: "shadow", wouldDrop: shadow }, null, 1), { mode: 0o600 });
+      console.log(`calfilter shadow allow-list: would also drop ${shadow.length} row(s); output unchanged`);
+    }
+    console.log(`calfilter events: default-deny dropped ${unattributed}, errand ${n.errand}, private-term ${n.private}`);
     console.log(`walltravel1 events: dropped travel ${n.travel}, medical ${n.medical}; pack titles scrubbed ${n.scrubbed}; kept ${kept.length}`);
     return;
   }

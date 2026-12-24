@@ -88,6 +88,13 @@ function admitAll(priv, pull) {
   const words = new Set(evs.flatMap((e) => String(e.summary || "").toLowerCase().split(/[^a-z0-9]+/)).filter(Boolean));
   fs.mkdirSync(priv, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(priv, "kid-title-vocab.txt"), [...words].join("\n") + "\n", { mode: 0o600 });
 }
+/* CALFILTER1 r3 · these rows name no kid; they are marked wall-safe so only the law under test can drop them */
+function wallSafe(pull) {
+  const d = JSON.parse(fs.readFileSync(pull, "utf8"));
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "textlaw-tag-")), "events.json");
+  fs.writeFileSync(out, JSON.stringify({ items: d.items.map((e) => ({ ...e, description: ((e.description || "") + " #wall").trim() })) }));
+  return out;
+}
 test("cal-months.py writes clean labels and keeps withDan", () => {
   /* a throwaway HOME + private dir: an empty privacy-scrub.tsv (the real one stays on the box) and the synthetic names */
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "textlaw-home-"));
@@ -96,7 +103,7 @@ test("cal-months.py writes clean labels and keeps withDan", () => {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "textlaw-")), "cal-months.json");
   const env = { ...process.env, HOME: home, WARDOS_PRIVATE_DIR: path.join(home, "priv") };
   admitAll(env.WARDOS_PRIVATE_DIR, path.join(ROOT, "scripts/qa/fixtures/textlaw.events.json"));
-  execFileSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, path.join(ROOT, "scripts/qa/fixtures/textlaw.events.json")], { stdio: "pipe", env });
+  execFileSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, wallSafe(path.join(ROOT, "scripts/qa/fixtures/textlaw.events.json"))], { stdio: "pipe", env });
   const days = JSON.parse(fs.readFileSync(out, "utf8")).days;
   const labels = Object.values(days).flatMap((d) => d.items.map((i) => i.l));
   for (const l of labels) assert.doesNotMatch(l, /—|→|#[A-Z0-9]{6}|\bWN ?\d|\bmom['’]?s?\b|Partner|Coparent/i, l);
@@ -105,19 +112,23 @@ test("cal-months.py writes clean labels and keeps withDan", () => {
   /* CALMA1 r2 (Alfred F1, Atlas 12/5): a pickup at the other house is a custody hand-off and drops from Month; a boy health row drops whole */
   assert.ok(!labels.some((l) => /pickup/i.test(l)), labels.join(" | "));
   assert.ok(!labels.some((l) => /hayes|dentist/i.test(l)), labels.join(" | "));
-  assert.ok(labels.some((l) => l.startsWith("Dad: Park concert")), labels.join(" | "));
+  /* CALFILTER1 r3 · a Dan row naming the partner never reaches the wall, tagged or not */
+  assert.ok(!labels.some((l) => /Park concert/.test(l)), labels.join(" | "));
   assert.ok(labels.includes("Ainsley practice · field 3 to field 5 · 9:00"), labels.join(" | "));
   const flight = days["2026-11-06"].items.find((i) => i.l.startsWith("Flight to Springfield"));
   assert.equal(flight.c, "flight", "classed on the raw title before the words change");
   /* the hand-off and boy-health rows now drop, so their days carry no rows; any such day left must be empty and not withDan */
   const withDan = Object.fromEntries(Object.entries(days).filter(([, v]) => v.items.length).map(([k, v]) => [k, v.withDan]));
-  assert.deepEqual(withDan, { "2026-11-06": true, "2026-11-07": true, "2026-11-08": true });
-  for (const [k, v] of Object.entries(days)) if (!v.items.length) assert.equal(v.withDan, false, k);
+  for (const [k, v] of Object.entries(withDan)) assert.equal(v, true, k);
+  assert.deepEqual(Object.keys(days).filter((k) => days[k].withDan).sort(), ["2026-11-06", "2026-11-07", "2026-11-08"]);   /* custody flags survive a dropped row */
+  for (const [k, v] of Object.entries(days)) if (!v.items.length && !/^2026-11-0[678]$/.test(k)) assert.equal(v.withDan, false, k);
 });
 
 /* SHAREDLAW2 (Atlas ruling) + PRIVNAME1 · a Dan trip with the partner is written 'Dad: <trip>' with no partner name by the
    writers, so no glass and no committed data carries it; the Dad-only page drops the 'Dad: ' prefix in the browser. */
 import { createRequire } from "node:module";
+process.env.WARDOS_WALL_TERMS = new URL("./wall-terms-synthetic.json", import.meta.url).pathname;   /* CALFILTER1 r3 · made-up terms only */
+
 const AF = createRequire(import.meta.url)(path.join(ROOT, "away-filter.js"));
 test("no private name in any committed file (names live only in the private names file)", () => {
   const law = fs.readFileSync(path.join(ROOT, "scripts/text-law.json"), "utf8");
@@ -169,7 +180,7 @@ test("cal-months.py: external calendar rows filtered", () => {
   ] }));
   const env = { ...process.env, HOME: home, WARDOS_PRIVATE_DIR: path.join(home, "priv") };
   admitAll(env.WARDOS_PRIVATE_DIR, pull);
-  execFileSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, pull], { stdio: "pipe", env });
+  execFileSync("python3", [path.join(ROOT, "scripts/cal-months.py"), out, wallSafe(pull)], { stdio: "pipe", env });
   const days = JSON.parse(fs.readFileSync(out, "utf8")).days;
   const labels = Object.values(days).flatMap((d) => d.items.map((i) => i.l));
   for (const l of labels) assert.doesNotMatch(l, /\bSmith/, l);

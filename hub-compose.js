@@ -122,8 +122,8 @@
     })(row, 0);
     return bag.some(function (x) { return FL.isServices(x) && FL.servicesCut(x) == null; });
   }
-  /* HOTFIX1 (f) (Atlas 4:13 PM Dec 8) · the Dad tile never repeats a row a kid tile already shows (same start, same title once
-     kid names are set aside); it moves on to the next row instead */
+  /* HOTFIX1 (f) (Atlas 4:13 PM Dec 8) · the Dad tile does not repeat an all-day row a kid tile already shows (same start, same
+     title once kid names are set aside); it moves on to the next row instead. Timed rows always count (DADSWIM1). */
   function tileKey(title) { return String(title || "").toLowerCase().replace(/\b(ainsley|hayes|harris|boys|kids)\b/g, "").replace(/[^a-z0-9]+/g, ""); }
   function shownOnKid(skip, ms, title) {
     var k = tileKey(title);
@@ -168,7 +168,10 @@
       if (leaveOnly && !LEAVE[view.title]) return;
       if (!sp || !(sp.end > now)) return;   /* WALLFIX1 #2 · on until it ends, not until it starts */
       var ms = sp.start;
-      if (shownOnKid(skip, ms, view.title)) return;
+      /* DADSWIM1 (Dan photo, Tue Dec 22 2026) · only an all-day row is set aside as a repeat. A timed row is Dad's own next drive:
+         setting today's 4:25 swim aside because Ainsley's tile shows it moved Dad to Wednesday's. */
+      var allDayRow = view.allDay || /all day/i.test(String(view.time || (row && row.when) || ""));
+      if (allDayRow && shownOnKid(skip, ms, view.title)) return;
       /* HOTFIX1 r7 (Atlas 7:18 AM Dec 9, IL-019) · a kid tile skips a today row whose line the Day panel already lists under All day
          ("School specials" painted on Harris's tile at 7:00 AM as well as in the column) and shows that kid's next row instead */
       if (_dayAll.length && sameChicagoDay(ms, now) && _dayAll.indexOf(tileKey(view.title)) >= 0) return;
@@ -438,11 +441,15 @@
       paintRoster();
       paintNext();
     });
-    /* HOTFIX1 r7 (IL-019) · the Day panel paints after the tiles; the tiles repaint when its All day list changes */
+    /* HOTFIX1 r7 (IL-019) · the Day panel paints after the tiles; the tiles repaint when its All day list changes,
+       and always once on the first house:day-painted after cal-live loads so Dad's calNextForDad() fallback never stays empty */
+    var _calPainted = false;
     document.addEventListener("house:day-painted", function (ev) {
       var keys = ((ev && ev.detail && ev.detail.allDay) || []).map(tileKey).filter(Boolean).sort();
-      if (keys.join("|") === _dayAll.join("|")) return;
+      var same = keys.join("|") === _dayAll.join("|");
       _dayAll = keys;
+      if (same && _calPainted) return;
+      _calPainted = true;
       paintRoster();
     });
     document.addEventListener("house:kids-data-missing", function () {

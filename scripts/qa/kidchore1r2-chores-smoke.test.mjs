@@ -211,10 +211,10 @@ test("1. Kid board: removes legacy nodes (never hides), keeps schedule untouched
   assert.equal(sec.querySelectorAll("button.kc-day").length, 7);
   assert.ok(sec.querySelector('[data-kc-money="1"][data-kc-kid="hayes"]'));
   const blocks = sec.querySelectorAll(".kc-block");
-  assert.equal(blocks[0].querySelector(".kc-block-title").textContent, "Evening");
-  assert.equal(blocks[1].querySelector(".kc-block-title").textContent, "Morning");
+  assert.equal(blocks[0].querySelector(".kc-block-title").textContent, "Morning");
+  assert.equal(blocks[1].querySelector(".kc-block-title").textContent, "Evening");
   assert.equal(blocks[2].querySelector(".kc-block-title").textContent, "This week");
-  assert.equal(blocks[1].querySelectorAll('[data-kc="missed"]').length, 4);
+  assert.equal(blocks[0].querySelectorAll('[data-kc="missed"]').length, 4);
   const fullText = env.body.textContent.toLowerCase();
   assert.equal(fullText.includes("daily must"), false);
   assert.equal(fullText.includes("weekly must"), false);
@@ -280,12 +280,12 @@ test("5. Lock writer & kcfz writer fire on hub time (>= revealAt / +10 min) and 
   assert.equal(parsed.earned, 1);
 });
 
-test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=ROUND1B2 and have 0 new $", () => {
+test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=CALFILTER1 and have 0 new $", () => {
   for (const name of ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html", "sheet-chores.html", "sheet-allowance.html"]) {
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
-    assert.ok(html.includes('href="kid-chores.css?v=ROUND1B2"'), name + " missing css");
-    assert.ok(html.includes('src="kid-chore-law.js?v=KIDFIX1"'), name + " missing law");
-    assert.ok(html.includes('src="kid-chores.js?v=KIDFIX1"'), name + " missing chores");
+    assert.ok(html.includes('href="kid-chores.css?v=CALFILTER1"'), name + " missing css");
+    assert.ok(html.includes('src="kid-chore-law.js?v=CALFILTER1"'), name + " missing law");
+    assert.ok(html.includes('src="kid-chores.js?v=CALFILTER1"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
     assert.ok(html.includes('src="house-tapsync.js?v=ROUND1B2"'), name + " missing tapsync token");
   }
@@ -303,7 +303,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
   assert.strictEqual(offEnv.doc.querySelectorAll("button.kc-check").length, 0, "M10 off-week chores");
   assert.ok(!offEnv.doc.getElementById("sec-kc").textContent.includes("$"), "M10 off-week $");
 
-  /* M21 Ainsley stars, M7 own kid attr, M20 strip starts Fri, M15 live first, M11 amMissed at 8:10, M27 no forbidden control, M12 frozen label */
+  /* M21 Ainsley stars, M7 own kid attr, M20 strip starts Fri, M15 morning first, M11 amMissed at 8:10, M27 no forbidden control, M12 frozen label */
   const ainEnv = bootKidPage("ainsley", { hubNowMs: Date.parse("2026-12-08T08:10:00-06:00") });
   const ainSec = ainEnv.doc.getElementById("sec-kc");
   assert.ok(ainSec.querySelector('[data-kc-stars="1"]'), "M21 Ainsley stars");
@@ -311,7 +311,7 @@ test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fr
   const dayLbls = ainSec.querySelectorAll(".kc-day-lbl").map((e) => e.textContent);
   assert.deepStrictEqual(dayLbls, ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"], "M20 strip starts Fri");
   const blkTitles = ainSec.querySelectorAll(".kc-block-title").map((e) => e.textContent);
-  assert.deepStrictEqual(blkTitles, ["Evening", "Morning", "This week"], "M15 live block first");
+  assert.deepStrictEqual(blkTitles, ["Morning", "Evening", "This week"], "M15 morning stays above evening");
   assert.strictEqual(ainSec.querySelectorAll('[data-kc="missed"]').length, 3, "M11 morning missed at 8:10");
   assert.ok(!/sick|approve|manual reveal/i.test(ainSec.textContent), "M27 no forbidden control");
   for (const b of ainSec.querySelectorAll("button")) assert.ok(!/\bsick\b|\bapprove\b/i.test(b.textContent || ""), "M27 button text");

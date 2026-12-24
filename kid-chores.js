@@ -8,6 +8,7 @@
 
   var calMonths = null;
   var calLive = null;
+  var kidsWeek = null;
   var selectedDayIdx = null;
   var selectedDayUser = false;
   var selectedWeekIso = null;
@@ -274,6 +275,11 @@
     return el;
   }
 
+  function daySchedFor(kid, dateIso) {
+    var fresh = L.custodyFresh(calMonths, clockNowMs()).ok;
+    return L.choreDaySched(kid, dateIso, fresh ? calMonths : null, fresh ? calLive : null, fresh ? kidsWeek : null);
+  }
+
   function renderKidBoard(kid) {
     var host = g.document.getElementById("sec-musts");
     if (!host) return;
@@ -403,6 +409,12 @@
     var wkStorageKey = L.weekKey(kid, week.weekStartIso);
     var wkObj = jget(wkStorageKey, {});
 
+    /* DAYLABEL1 · the selected day's school / activity picks the text of six rows; ids and counts are untouched */
+    var daySched = daySchedFor(kid, selDate);
+    function dayItems(items) {
+      return items.map(function (it) { return { id: it.id, label: L.choreLabelForDay(kid, it, daySched), stars: it.stars }; });
+    }
+
     function buildBlock(title, subtitle, items, storageKey, stateObj, isLive, isMissedGroup, isWeekly) {
       var rowsWrap = h("div", { class: "kc-rows" });
       for (var i = 0; i < items.length; i++) {
@@ -459,18 +471,13 @@
       return h("div", { class: cls }, [hdr, rowsWrap]);
     }
 
-    var morningBlock = buildBlock("Morning", "By " + L.format12h(amEnd), cfg.am, dayStorageKey, dayObj, !isEveningLive, amMissed, false);
-    var eveningBlock = buildBlock("Evening", null, cfg.pm, dayStorageKey, dayObj, isEveningLive, selectedDayIdx < todayIdx, false);
+    var morningBlock = buildBlock("Morning", "By " + L.format12h(amEnd), dayItems(cfg.am), dayStorageKey, dayObj, !isEveningLive, amMissed, false);
+    var eveningBlock = buildBlock("Evening", null, dayItems(cfg.pm), dayStorageKey, dayObj, isEveningLive, selectedDayIdx < todayIdx, false);
     var weeklyBlock = buildBlock("This week", "Due Thursday night", cfg.wk, wkStorageKey, wkObj, false, wkMissed, true);
 
-    /* Live block ALWAYS first, other daily block below, then This week (§L2) */
-    if (isEveningLive) {
-      sec.appendChild(eveningBlock);
-      sec.appendChild(morningBlock);
-    } else {
-      sec.appendChild(morningBlock);
-      sec.appendChild(eveningBlock);
-    }
+    /* MORNINGLOCK1 (Dan, Tue Dec 22 2026) · Morning stays above Evening all day; only the live highlight follows the clock */
+    sec.appendChild(morningBlock);
+    sec.appendChild(eveningBlock);
     sec.appendChild(weeklyBlock);
 
     fireKwReady();
@@ -524,11 +531,12 @@
         var todayKey = L.dayKey(kid, L.ctParts(clockNowMs()).date);
         var dayObj = jget(todayKey, {});
         var allItems = L.LISTS[kid].all;
+        var todaySched = daySchedFor(kid, L.ctParts(clockNowMs()).date);
         for (var j = 0; j < allItems.length; j++) {
           var it = allItems[j];
           var done = it.group === "wk" ? wkObj[it.id] === true : dayObj[it.id] === true;
           listEl.appendChild(h("div", { class: "kc-sheet-row" }, [
-            h("span", { text: it.label }),
+            h("span", { text: L.choreLabelForDay(kid, it, todaySched) }),
             h("span", { text: done ? "\u2713" : "" })
           ]));
         }
@@ -620,10 +628,12 @@
     }
     Promise.all([
       g.PrivateFeed.get("cal-months").catch(function () { return null; }),
-      g.PrivateFeed.get("cal-live").catch(function () { return null; })
+      g.PrivateFeed.get("cal-live").catch(function () { return null; }),
+      g.PrivateFeed.get("kids-week").catch(function () { return null; })
     ]).then(function (res) {
       if (res[0] && res[0].data) calMonths = res[0].data;
       if (res[1] && res[1].data) calLive = res[1].data;
+      if (res[2] && res[2].data) kidsWeek = res[2].data;
       scheduleRender();
     });
   }
@@ -635,6 +645,7 @@
       var feed = ev && ev.detail && ev.detail.feed;
       if (!feed || feed === "cal-months") calMonths = null;
       if (!feed || feed === "cal-live") calLive = null;
+      if (!feed || feed === "kids-week") kidsWeek = null;
       scheduleRender();
     });
     g.addEventListener("tapsync:pull", function () { scheduleRender(); });
@@ -646,7 +657,7 @@
     paydays: paydays,
     summary: summary,
     refresh: renderAll,
-    _setFeeds: function (cm, cl) { calMonths = cm || null; calLive = cl || null; }
+    _setFeeds: function (cm, cl, kw) { calMonths = cm || null; calLive = cl || null; kidsWeek = kw || null; }
   };
 
   if (g.document) {

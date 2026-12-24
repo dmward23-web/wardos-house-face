@@ -1,0 +1,23 @@
+{
+ "drop": [
+  "storeco engraving",
+  "keepsake",
+  "stamps",
+  "finish glitter",
+  "glitter cake",
+  "kazoo"
+ ],
+ "keep": [
+  "sample house",
+  "lantern hang",
+  "lantern drive",
+  "santa stockings"
+ ],
+ "keep_pickup": [
+  "qxs"
+ ],
+ "travel": [
+  "islandia",
+  "resort x"
+ ]
+}

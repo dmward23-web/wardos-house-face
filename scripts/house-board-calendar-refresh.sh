@@ -105,6 +105,41 @@ BEFORE_HASH=$(snapshot_protected)
 CALM_SHA() { [[ -f "$PRIV/cal-months.json" ]] && sha256sum "$PRIV/cal-months.json" | cut -c1-16 || echo none; }
 CALM_BEFORE=$(CALM_SHA); MONTHVIEW_OK=0
 
+# CALFILTER1 r3 · STAGED PUBLISH GATE. Any non-zero exit before the swap leaves every last-good feed as it was and writes one
+# receipt (path, reason, counts, sha of the rejected staging) into $PRIV/receipts. Feed content is never copied into it.
+STAGE=""; SCRUBBED=""; MSCR=""; MDROP=""; LISTS=""; PUBLISHED=0; REASON=""; COUNTS=""
+reject() { REASON="$2"; exit "$1"; }
+# shellcheck disable=SC2329  # runs from the EXIT trap
+on_exit() {
+  local rc=$?
+  trap - EXIT
+  if [[ "$rc" != "0" && "$PUBLISHED" != "1" ]]; then
+    local r
+    r="$PRIV/receipts/cal-rejected-$(TZ=America/Chicago date +%Y%m%d-%H%M%S)-$$.json"
+    mkdir -p "$PRIV/receipts" "$PRIV/shadow"; chmod 700 "$PRIV/receipts" "$PRIV/shadow"
+    if python3 -B - "$r" "${REASON:-refresh step failed (rc $rc)}" "$rc" "$STAGE" "$COUNTS" <<'RCPT'
+import hashlib, json, os, sys, datetime as dt
+from zoneinfo import ZoneInfo
+out, reason, rc, stage, counts = sys.argv[1:6]
+sha = {}
+for n in ("cal-live.json", "kids-week.json", "cal-months.json"):
+    p = os.path.join(stage, n) if stage else ""
+    if p and os.path.isfile(p): sha[n] = hashlib.sha256(open(p, "rb").read()).hexdigest()
+fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, "w") as f:
+    json.dump({"at": dt.datetime.now(ZoneInfo("America/Chicago")).isoformat(timespec="seconds"), "path": stage or None,
+               "reason": reason, "rc": int(rc), "counts": [c for c in counts.split("\n") if c], "sha256": sha}, f, indent=1)
+RCPT
+    then echo "CALGATE REJECT: ${REASON:-refresh step failed (rc $rc)} · last-good kept · receipt $r" >&2
+    else echo "CALGATE REJECT: ${REASON:-refresh step failed (rc $rc)} · last-good kept · receipt NOT written" >&2
+    fi
+  fi
+  rm -f -- ${SCRUBBED:+"$SCRUBBED"} ${MSCR:+"$MSCR"} ${MDROP:+"$MDROP"} ${LISTS:+"$LISTS.week" "$LISTS.month"}
+  [[ -z "$STAGE" ]] || rm -rf -- "$STAGE"
+  exit "$rc"
+}
+trap on_exit EXIT; trap 'exit 130' INT TERM HUP
+
 # Optional: keep a local (gitignored) dump copy for receipts — never publish
 if [[ -f "$EVENTS" ]]; then
   mkdir -p "$ROOT/data"
@@ -117,7 +152,9 @@ fi
 if [[ -n "${TMPDIR:-}" && "${TMPDIR%/}" != "/tmp" ]]; then TMPD="${TMPDIR%/}/wardos-cal-tmp"; else TMPD="${HOME}/.cache/wardos-tmp"; fi
 mkdir -p "$TMPD"; chmod 700 "$TMPD"; find "$TMPD" -maxdepth 1 -type f -name 'cal-scrubbed-*.json' -mmin +30 -delete  # TMPTRAP-CAL1 · honor non-/tmp TMPDIR (r2g read-only HOME); never /tmp; sweeps SIGKILL leftovers
 SCRUBBED=$(mktemp "$TMPD/cal-scrubbed-XXXX.json"); chmod 600 "$SCRUBBED"  # TMPTRAP-CAL1 · never /tmp
-trap 'rm -f -- "$SCRUBBED"' EXIT; trap 'exit 130' INT TERM HUP  # TMPTRAP-CAL1 · signals route through EXIT so the temp copy goes on every catchable exit
+# TMPTRAP-CAL1 · the on_exit trap above removes the temp copies on every catchable exit (signals route through EXIT)
+LISTS="$TMPD/cal-lists-$$"
+mkdir -p "$PRIV/receipts" "$PRIV/shadow"; chmod 700 "$PRIV/receipts" "$PRIV/shadow"
 scrub_to() {   # CALMA1 · same scrub for the week dump and the wide month dump
 python3 -B - "$1" "$2" "$ROOT/scripts/text-law.json" <<'PRIV'
 import json, re, sys
@@ -180,7 +217,7 @@ EVENTS="$SCRUBBED"
 
 # WALLTRAVEL1 (Dan 12/10 6:10 PM CT) · Dan's own travel and Dan-private medical never reach the wall or a kids' board:
 # dropped from the scrubbed source dump before either week builder runs; kids' pack titles lose their flight wording.
-node "$ROOT/scripts/wall-dan-private-filter.mjs" --events "$EVENTS" || { echo "HARD FAIL: walltravel1 source filter failed" >&2; exit 4; }
+WARDOS_SHADOW_OUT="$PRIV/shadow/cal-shadow-week.json" node "$ROOT/scripts/wall-dan-private-filter.mjs" --events "$EVENTS" --list-out "$LISTS.week" || { echo "HARD FAIL: walltravel1 source filter failed" >&2; reject 4 "source filter failed"; }
 
 # JESSYNEXT1 · STAGE-THEN-RENAME: both feeds are built in a private 700 stage dir under $TMPD (same filesystem, never served) and checked there.
 # Only when every check below passes are they renamed over the live files. Any fail leaves the last-good feeds in place.
@@ -188,8 +225,6 @@ node "$ROOT/scripts/wall-dan-private-filter.mjs" --events "$EVENTS" || { echo "H
 find "$TMPD" -maxdepth 1 -type d -name 'cal-stage-*' -mmin +30 -exec rm -rf -- {} + 2>/dev/null || true
 STAGE=$(mktemp -d "$TMPD/cal-stage-XXXX"); chmod 700 "$STAGE"
 [[ "$(stat -c %d "$STAGE")" == "$(stat -c %d "$PRIV")" ]] || { echo "HARD FAIL: stage dir not on the private folder's filesystem (rename would not be atomic)" >&2; exit 4; }
-MSCR=""; MDROP=""
-trap 'rm -f -- "$SCRUBBED" ${MSCR:+"$MSCR"} ${MDROP:+"$MDROP"}; rm -rf -- "$STAGE"' EXIT
 cp -p "$PRIV/kids-week.json" "$STAGE/kids-week.json"
 KW="$STAGE/kids-week.json"; CL="$STAGE/cal-live.json"
 
@@ -209,11 +244,11 @@ CAL_STATUS=$(python3 -B -c "import json;print(json.load(open('$CL')).get('status
 
 if [[ "$ASOF" != "$TODAY" || "$CAL_ASOF" != "$TODAY" ]]; then
   echo "HARD FAIL: asOfIso kids=$ASOF cal=$CAL_ASOF != today CT $TODAY" >&2
-  exit 4
+  reject 4 "asOf is not today"
 fi
 if [[ "$CAL_STATUS" != "live" ]]; then
   echo "HARD FAIL: cal-live status=$CAL_STATUS (want live)" >&2
-  exit 4
+  reject 4 "cal-live status is not live"
 fi
 
 python3 -B - <<PY
@@ -263,10 +298,10 @@ VAL
     if ! python3 -B "$ROOT/scripts/cal-months.py" --flag-raw "$MONTHS" "$MDROP"
     then CMREASON="money flag failed"
     elif ! scrub_to "$MONTHS" "$MSCR"; then CMREASON="scrub failed"
-    elif ! CAL_DROP_IDS="$MDROP" python3 -B "$ROOT/scripts/cal-months.py" "$STAGE/cal-months.json" "$MSCR"; then CMREASON="cal-months.py failed"
+    elif ! CAL_DROP_IDS="$MDROP" CAL_LIST_OUT="$LISTS.month" WARDOS_SHADOW_MONTH="$PRIV/shadow/cal-shadow-month.json" python3 -B "$ROOT/scripts/cal-months.py" "$STAGE/cal-months.json" "$MSCR"; then CMREASON="cal-months.py failed"
     else
-      if GUARD=$(python3 -B - "$STAGE/cal-months.json" "$PRIV/cal-months.json" "$TODAY" <<'GRD'
-import json, os, sys, datetime as dt
+      if GUARD=$(python3 -B - "$STAGE/cal-months.json" "$PRIV/cal-months.json" "$TODAY" "$ROOT/scripts/wall-dan-private-filter.mjs" <<'GRD'
+import json, os, subprocess, sys, datetime as dt
 new_p, old_p, today = sys.argv[1], sys.argv[2], dt.date.fromisoformat(sys.argv[3])
 try: new = json.load(open(new_p))
 except Exception: print("new file not JSON"); sys.exit(1)
@@ -278,10 +313,15 @@ od = {}
 if os.path.exists(old_p):
     try: od = (json.load(open(old_p)) or {}).get("days") or {}
     except Exception: od = {}
-lost = [k for k in win if ((od.get(k) or {}).get("items")) and not ((nd.get(k) or {}).get("items"))]
-had = sum(1 for k in win if (od.get(k) or {}).get("items"))
+# CALFILTER1 r3 · last-good rows the wall law no longer allows do not count (a date that only held private rows is not a loss).
 # CALMA1 r2 (Alfred F3, Atlas 12/5): refuse only a big loss, 5+ dates or 20%+ of last-good's populated dates in the window,
 # so a truncated pull still refuses while a real cancel (a trip removed) publishes with a WARN line naming the count.
+labels = sorted({str(it.get("l") or "") for k in win for it in ((od.get(k) or {}).get("items") or [])})
+v = json.loads(subprocess.run(["node", sys.argv[4], "--judge"], input=json.dumps([{"summary": l} for l in labels]), capture_output=True, text=True, check=True).stdout)
+ok = {l for l, d in zip(labels, v) if d["allow"]}
+def held(k): return any(str(it.get("l") or "") in ok for it in ((od.get(k) or {}).get("items") or []))
+lost = [k for k in win if held(k) and not ((nd.get(k) or {}).get("items"))]
+had = sum(1 for k in win if held(k))
 if lost and (len(lost) >= 5 or len(lost) * 5 >= had):
     print(f"{len(lost)} of {had} date(s) in today..today+56 would go empty"); sys.exit(1)
 shown = sum(1 for k in win if (nd.get(k) or {}).get("items"))
@@ -300,7 +340,7 @@ fi
 CALM_AFTER=$(CALM_SHA)
 if [[ "$CALM_AFTER" != "$CALM_BEFORE" && "$MONTHVIEW_OK" != "1" ]]; then
   echo "HARD FAIL: cal-months.json rewritten ($CALM_BEFORE -> $CALM_AFTER) without a monthview1 ok line" >&2
-  exit 6
+  reject 6 "cal-months changed outside the gate"
 fi
 assert_protected_untouched "$BEFORE_HASH"
 
@@ -308,13 +348,29 @@ assert_protected_untouched "$BEFORE_HASH"
 # cal-months is filtered HERE only (never at its source): its builder reads "Kids with Dan" and "Atlas: House away" to set
 # the per-day withDan flags and houseAwayIso, and a day whose only row was a Dan trip keeps its day entry and flag.
 if [[ -z "$CM" && -f "$PRIV/cal-months.json" ]]; then cp -p "$PRIV/cal-months.json" "$STAGE/cal-months.json"; CM_LASTGOOD=1; else CM_LASTGOOD=0; fi
-node "$ROOT/scripts/wall-dan-private-filter.mjs" --feeds "$STAGE" || { echo "HARD FAIL: walltravel1 leak left in a staged feed" >&2; exit 4; }
-if [[ "$CM_LASTGOOD" == "1" ]] && ! cmp -s "$PRIV/cal-months.json" "$STAGE/cal-months.json"; then CM="$STAGE/cal-months.json"; echo "walltravel1: last-good cal-months scrubbed"; fi
+# CALFILTER1 r3 · a row the backstop cannot clean here is left to the last gate below, which drops it; only a feed that still
+# leaks after that keeps last-good.
+COUNTS=$(node "$ROOT/scripts/wall-dan-private-filter.mjs" --feeds "$STAGE") || echo "WARN: walltravel1 left a leak for the gate to drop" >&2
+printf '%s\n' "$COUNTS"
+
+# CALFILTER1 r3 · last gate: a staged row carrying a known private title, the wall mark or a title this run denied is DROPPED
+# (logged) and the rest publishes. Only a feed that cannot be cleaned keeps last-good.
+if ! SCAN=$(node "$ROOT/scripts/wall-dan-private-filter.mjs" --gate "$STAGE" "$LISTS.week" "$LISTS.month"); then
+  COUNTS="$COUNTS"$'\n'"$SCAN"; printf '%s\n' "$SCAN"; reject 4 "leak scan hit in a staged feed"
+fi
+printf '%s\n' "$SCAN"
+if [[ "$CM_LASTGOOD" == "1" ]] && ! cmp -s "$PRIV/cal-months.json" "$STAGE/cal-months.json"; then CM="$STAGE/cal-months.json"; echo "calgate: last-good cal-months scrubbed"; fi
 
 # JESSYNEXT1 · every check passed: publish (same-filesystem renames; kids-week first, cal-live last).
-mv -f -- "$KW" "$PRIV/kids-week.json"
-mv -f -- "$CL" "$PRIV/cal-live.json"
-if [[ -n "$CM" ]]; then chmod 600 "$CM"; mv -f -- "$CM" "$PRIV/cal-months.json"; fi   # CALMA1 · month view last, only after its guard passed
+# CALFILTER1 r3 · each rename is atomic; if one of the three fails, the ones already renamed are put back.
+mkdir "$STAGE/prev"
+for n in kids-week.json cal-live.json cal-months.json; do [[ ! -f "$PRIV/$n" ]] || cp -p -- "$PRIV/$n" "$STAGE/prev/$n"; done
+restore() { local n; for n in kids-week.json cal-live.json cal-months.json; do [[ ! -f "$STAGE/prev/$n" ]] || mv -f -- "$STAGE/prev/$n" "$PRIV/$n" || true; done; }
+{ mv -f -- "$KW" "$PRIV/kids-week.json" \
+  && mv -f -- "$CL" "$PRIV/cal-live.json" \
+  && { [[ -z "$CM" ]] || { chmod 600 "$CM" && mv -f -- "$CM" "$PRIV/cal-months.json"; }; }   # CALMA1 · month view last, only after its guard passed
+} || { restore; reject 4 "publish rename failed, last-good restored"; }
+PUBLISHED=1
 
 [[ "$DEPLOY" == "1" ]] && echo "--deploy/--push ignored (PRIVFEED1): data stays in $PRIV, served by the hub"
 echo "house-board-calendar-refresh: wrote $PRIV/kids-week.json + $PRIV/cal-live.json${CM:+ + $PRIV/cal-months.json} (no git)"

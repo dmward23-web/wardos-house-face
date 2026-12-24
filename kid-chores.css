@@ -390,12 +390,6 @@ body.kb3-board .kb3-emblem {
   flex: 0 0 auto;
 }
 
-body.kb3-board .kb3-wardos-mark {
-  height: 28px;
-  width: auto;
-  flex: 0 0 auto;
-}
-
 body.kb3-board .kc-check-left {
   display: flex;
   align-items: center;
