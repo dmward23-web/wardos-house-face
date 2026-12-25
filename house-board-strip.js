@@ -261,6 +261,9 @@
     var l = (cal && (cal.upcomingLeaves || cal.events)) || [];
     return l.map(withAllDay).filter(function (e) {
       if (!e || SOFT_TITLE.test(String(e.summary || e.title || ""))) return false;
+      /* EMERG1 · Dad's trip planning never paints on shared glass (the Dad sheet, audience "adult", keeps it) */
+      var said = String(e.summary || e.title || "");
+      if ((global.WardosAudience || "shared") !== "adult" && /\b(to book|booking|choosing it|free cancellation|cancel by)\b/i.test(said) && !/\b(ainsley|hayes|harris|boys|kids)\b/i.test(said)) return false;
       if (!lawOk(e)) return false;
       var D = global.HouseEventDisplay;
       if (D && D.isDenied && D.isDenied(e)) return false;
@@ -682,7 +685,7 @@
 
   function rowHtml(ev, isNext) {
     var title = shortPlace(ev);
-    var timeLab = ev.allDay ? "day" : (clockTimeFromIso(ev.start) || "");
+    var timeLab = ev.allDay ? "All day" : (clockTimeFromIso(ev.start) || "");
     var cls = "leaveby-row" + (isNext ? " is-next" : "") + (ev.allDay ? " is-allday" : "");
     return '<li class="' + cls + '">' +
       '<span class="leaveby-row-time">' + esc(timeLab) + "</span>" +
@@ -841,7 +844,7 @@
     var html = '<div class="lb-layout lb-rail" aria-label="Timeline rail"><div class="lb-rail-spine">';
     for (var i = 0; i < items.length; i++) {
       var ev = items[i].ev;
-      var timeLab = ev.allDay ? "day" : (clockTimeFromIso(ev.start) || "");
+      var timeLab = ev.allDay ? "All day" : (clockTimeFromIso(ev.start) || "");
       var title = shortPlace(ev);
       var cls = "lb-rail-item" + (i === 0 ? " is-next" : "") +
         (items[i].when === "tmr" ? " is-tmr" : "");
@@ -882,7 +885,7 @@
         '<div class="lb-who-rows">';
       for (var j = 0; j < list.length; j++) {
         var ev2 = list[j].ev;
-        var t2 = ev2.allDay ? "day" : (clockTimeFromIso(ev2.start) || "");
+        var t2 = ev2.allDay ? "All day" : (clockTimeFromIso(ev2.start) || "");
         var title2 = shortPlace(ev2);
         html += '<div class="lb-who-row' + (j === 0 ? " is-next" : "") + '">' +
           '<span class="lb-who-time">' + esc(t2) + "</span>" +
@@ -905,7 +908,7 @@
       return '<div class="lb-layout lb-peek"><div class="lb-empty">Clear on glass</div></div>';
     }
     var first = items[0].ev;
-    var t0 = first.allDay ? "day" : (clockTimeFromIso(first.start) || "");
+    var t0 = first.allDay ? "All day" : (clockTimeFromIso(first.start) || "");
     var html = '<div class="lb-layout lb-peek" aria-label="Next plus peek">' +
       '<div class="lb-peek-hero">' +
       '<span class="lb-peek-kicker">Next</span>' +
@@ -916,7 +919,7 @@
       html += '<div class="lb-peek-quiet">';
       for (var i = 1; i < items.length; i++) {
         var ev = items[i].ev;
-        var t = ev.allDay ? "day" : (clockTimeFromIso(ev.start) || "");
+        var t = ev.allDay ? "All day" : (clockTimeFromIso(ev.start) || "");
         html += '<div class="lb-peek-row">' +
           '<span class="lb-peek-row-time">' + esc(t) + "</span>" +
           '<span class="lb-peek-row-title">' + esc(shortPlace(ev)) + "</span>" +
@@ -939,7 +942,7 @@
     var ev = items[0].ev;
     var mins = minsUntil(ev);
     var title = shortPlace(ev);
-    var timeLab = ev.allDay ? "day" : (clockTimeFromIso(ev.start) || "");
+    var timeLab = ev.allDay ? "All day" : (clockTimeFromIso(ev.start) || "");
     var windowM = 180;
     var pct = mins == null ? 0 : Math.max(0, Math.min(1, 1 - (mins / windowM)));
     var r = 42;
@@ -975,7 +978,7 @@
     } else {
       for (var i = 0; i < today.length; i++) {
         var ev = today[i];
-        var t = ev.allDay ? "day" : (clockTimeFromIso(ev.start) || "");
+        var t = ev.allDay ? "All day" : (clockTimeFromIso(ev.start) || "");
         html += '<li class="lb-list-row' + (i === 0 && !ev.allDay ? " is-next" : "") + '">' +
           '<span class="lb-list-time">' + esc(t) + "</span>" +
           '<span class="lb-list-title">' + esc(shortPlace(ev)) + "</span>" +
@@ -993,7 +996,7 @@
       var showTmr = capByClock(tmr.items, Math.max(8, tmr.items.length)); /* TMRSORT1 */
       for (var j = 0; j < showTmr.length; j++) {
         var ev2 = showTmr[j];
-        var t2 = ev2.allDay ? "day" : (clockTimeFromIso(ev2.start) || "");
+        var t2 = ev2.allDay ? "All day" : (clockTimeFromIso(ev2.start) || "");
         html += '<li class="lb-list-row">' +
           '<span class="lb-list-time">' + esc(t2) + "</span>" +
           '<span class="lb-list-title">' + esc(shortPlace(ev2)) + "</span>" +
@@ -1188,7 +1191,6 @@
     }
     var tmr = (strip && strip.tomorrow) || { items: [], dow: "" };
     var tLabel = tmr.dow ? ("Tmr " + tmr.dow) : "Tomorrow";
-    html += '<div class="lb-day-tmr"><b data-tmr-label="' + esc(tLabel) + '">' + esc(tLabel) + "</b>";
     var tItems = (tmr.items || []).filter(function (e) { return e.allDay || !isPrep(e); });
     /* HOTFIX1 r7 (Atlas 7:18 AM Dec 9, IL-019) · a daily all-day line that today's All day column already lists ("School specials")
        is not repeated in the Tomorrow chips: the hub says it once */
@@ -1196,9 +1198,9 @@
       if (!e.allDay) return true;
       return !seenAll[String(dayTitle(e) || "").toLowerCase().replace(/\s+/g, " ").trim()];
     });
-    if (!tItems.length) {
-      html += '<span class="lb-day-tchip">Clear</span>';
-    } else {
+    /* EMERG1 · an empty tomorrow draws nothing: a "Clear" placeholder is never an agenda row */
+    if (tItems.length) {
+      html += '<div class="lb-day-tmr"><b data-tmr-label="' + esc(tLabel) + '">' + esc(tLabel) + "</b>";
       /* TIMESCASE1 (IL-018) · hub Tomorrow cap: every Tomorrow row is built in clock order (TMRSORT1) and the hub fit below caps the
          list to the whole rows that fit, so the "+N more" count on the Tomorrow line is every row not shown (no row dropped here
          unseen) and no chip is left cut at the card edge */
@@ -1211,8 +1213,9 @@
         html += '<span class="lb-day-tchip"' + (isKidActivity(e2) && !isNoiseEvent(e2) ? ' data-tmr-kid="1"' : "") + '><strong>' + esc(timeLabel(e2, "Day")) + "</strong>" +   /* TIMESCASE1 (IL-018) */
           esc(dayTitle(e2)) + "</span>";
       }
+      html += "</div>";
     }
-    html += "</div></div>";
+    html += "</div>";
     _todayAllDay = Object.keys(seenAll);
     return html;
   }

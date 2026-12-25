@@ -64,16 +64,10 @@
       return fallback || null;
     };
   }
-  var DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-  function ctDow() {
-    try { return new Date().toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short" }).toUpperCase().slice(0, 3); }
-    catch (e) { return DOW[new Date().getDay()]; }
-  }
-  /* a day card: NOW / TODAY / ALL DAY / today's weekday → Today, anything later → Month */
-  function dayCard(el) {
-    var t = txt(el).toUpperCase();
-    if (/^(NOW|TODAY|ALL DAY|TONIGHT)\b/.test(t) || t.indexOf(ctDow()) === 0) return TODAY;
-    return MONTH;
+  /* EMERG1 · a kid board never opens the Dad board: schedule taps open the month narrowed to that kid, with the way back */
+  function mine() {
+    var m = /kid-(ainsley|hayes|harris)/.exec(String((window.location && window.location.pathname) || ""));
+    return m ? MONTH + "?kid=" + m[1] + "&from=kid-" + m[1] + ".html" : MONTH;
   }
   function monthOut(el) {
     var n = parseInt(txt(el), 10);
@@ -95,10 +89,10 @@
 
     /* Kid boards */
     ["kid-*", ".xp-stage, .xp-row, .xp-glass, .bar-card, .left-chip, .storm-meter", CHORES],
-    ["kid-*", "section.hot-banner, .consume-hero, .consume-punch-card, .consume-label[data-mount-consume-today-label]", TODAY],
-    ["kid-*", ".consume-label:not([data-mount-consume-today-label]), .consume-ahead, .consume-ahead-row, .consume-routine, .day-records .row:not(a)", MONTH],
-    ["kid-*", ".harbor-strip", TODAY],
-    ["kid-*", ".harbor-strip .card", dayCard],
+    ["kid-*", "section.hot-banner, .consume-hero, .consume-punch-card, .consume-label[data-mount-consume-today-label]", mine],
+    ["kid-*", ".consume-label:not([data-mount-consume-today-label]), .consume-ahead, .consume-ahead-row, .consume-routine, .day-records .row:not(a)", mine],
+    ["kid-*", ".harbor-strip", mine],
+    ["kid-*", ".harbor-strip .card", mine],
     ["kid-*", ".sec-light", LIGHTS],
 
     /* Dad Seat */

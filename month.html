@@ -6,7 +6,7 @@
 <link rel="preload" href="prism-face.js?v=WD1R2F" as="script" />
 <link rel="preload" href="assets/icons/home-key-light.svg" as="image" />
 <script src="house-hub.js?v=HUBPAIR1"></script>
-<script src="private-feed.js?v=HOLD1"></script>
+<script src="private-feed.js?v=EMERG1B2"></script>
 <script src="school-names.js?v=SUNHOME1"></script>
 <script src="house-face-law.js?v=KIDFIX1"></script>
 <script src="house-pair.js?v=HUBPAIR1"></script>
@@ -409,7 +409,8 @@
 <link rel="stylesheet" href="wg-glass.css?v=HOTFIX1" />
 <link rel="stylesheet" href="wardos-stage.css?v=CAMREST7" data-wardos-stage-css="1" />
 <script src="house-scene.js?v=ACERFIX1"></script>
-<script src="house-event-display.js?v=HOTFIX1"></script>
+<script src="emerg1-wall.js?v=EMERG1"></script>
+<script src="house-event-display.js?v=EMERG1B2"></script>
 <script src="wardos-stage.js?v=HOTFIX1"></script>
 <link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=ROUND1A">
 </head>
@@ -871,13 +872,18 @@
     });
     return counts;
   }
+  function wallView() { var W = window.WardWall; return W ? W.kidView(location.search) : ""; }
+  /* EMERG1 Part B on CALREPOINT1 r2 · TUTORFIX1 paints Ainsley's tutoring chip as "Tutoring ..." (her name dropped), so the
+     kid-row name test would drop it from her own month. On Ainsley's month that chip stays; other kid months still drop it. */
+  function tutorChip(label) { return /^Tutoring(?:\b|$)/.test(String(label || "")); }
+  function wallDrop(label) { var W = window.WardWall, k = wallView(); if (k === "ainsley" && tutorChip(label)) return false; return !!W && (k ? !W.kidRow(label, k) : W.dadPrivate(label)); }
   function modelDay(iso) {
     var chips = {}, rows = [], counts = repeatCounts();
     var monthDay = DATA && DATA.days && DATA.days[iso];
     ((LIVE && LIVE.upcomingLeaves) || []).forEach(function (ev) {
       if (!eventCovers(ev, iso)) return;
       var label = plainWords(ev.summary, ev);
-      if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label)) return; /* LIVELAW1 · P1FIX B29 · colour / dress-up days are never rows */
+      if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label) || wallDrop(label)) return; /* LIVELAW1 · P1FIX B29 · colour / dress-up days are never rows */
       if (eventSpans(ev)) {
         chips[chipKey(label) || label.toLowerCase()] = label;
       } else if (String(ev.start || "").slice(0, 10) === iso) {
@@ -891,7 +897,7 @@
       (monthDay.items || []).forEach(function (it) {
         var label = plainWords(it.l, it);
         if (onlyTutor && !(it.c === "ain" && tutorRow(it.l))) return;
-        if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label)) return; /* LIVELAW1 · P1FIX B29 */
+        if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label) || wallDrop(label)) return; /* LIVELAW1 · P1FIX B29 */
         var key = chipKey(label);
         if (key && chips[key]) return;
         var min = clockMinutes(label);
@@ -985,7 +991,7 @@
         /* P1FIX B32 · wall cells show at most 3 items at 15 px, then one "+N" line (the day opens Today for the rest) */
         var shown2 = (day2 ? day2.items : []).map(function (it) {
           var label = plainWords(it.l, it);
-          if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label)) return null;
+          if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label) || (wallView() && wallDrop(label))) return null;
           return { c: it.c, l: label };
         }).filter(Boolean);
         shown2.slice(0, 3).forEach(function (it) { html += '<div class="blk ' + esc(it.c) + '">' + esc(it.l) + "</div>"; });
@@ -994,6 +1000,10 @@
       }
     }
     grid.innerHTML = html;
+    if (wallView()) {
+      grid.querySelectorAll('a[href^="sheet-today.html"]').forEach(function (a) { a.removeAttribute("href"); });
+      document.querySelectorAll('header a[href^="sheet-today.html"], a.oval[href^="sheet-today.html"], a.leaveby').forEach(function (a) { a.removeAttribute("href"); a.style.setProperty("display", "none", "important"); });
+    }
     var sp = spans(y, m);
     var ban = document.querySelector("[data-month-banner]"); if (ban) { ban.textContent = ""; ban.hidden = true; } /* NOCUSTODY1 · banner hidden (sp unused) */
     var list = months(), idx = list.findIndex(function (x) { return x.y === y && x.m === m; });
@@ -1058,7 +1068,7 @@
 })();
 </script>
 <script src="house-clock.js?v=LIVEWX2"></script>
-<script src="house-board-strip.js?v=ROUND1A"></script>
+<script src="house-board-strip.js?v=EMERG1"></script>
 <script>
 /* The time lives in the hero clock. Drop the repeated " · 3:00" from the title. */
 (function () {
@@ -1087,7 +1097,7 @@
 <script src="house-glass-bind.js?v=MERGE1C"></script>
 <script src="house-zoom.js"></script>
 <script src="house-hdr-home.js?v=MUTEHIT1"></script>
-<script src="house-links.js?v=HOTFIX1"></script>
+<script src="house-links.js?v=EMERG1"></script>
 <script src="ori/plates/painted/manifest.js?v=WORLD23"></script>
 <script src="ori/ori-scene.js?v=ORIHOME18"></script>
 <script src="house-ori-world.js?v=MERGE1C"></script>
@@ -1184,5 +1194,6 @@ html body .month-grid .day .blk.har:not(.more){background:rgba(66,103,154,.45)!i
 html body .month-grid .day .blk.shr:not(.more),html body .month-grid .day .blk.dan:not(.more){background:rgba(196,180,154,.30)!important;border:1px solid rgba(196,180,154,.7)!important;border-left:5px solid #c4b49a!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html:not(#hf-glass-off) body .panel .legend .leg.shr i,html body .legend .leg.shr i{background:#c4b49a!important;border-color:#c4b49a!important}
 </style>
+<script src="emerg1-back.js?v=EMERG1" defer></script>
 </body>
 </html>

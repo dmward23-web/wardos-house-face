@@ -1,5 +1,5 @@
 /* HOTFIX1 (e) + (f) browser · Atlas wall audit (4:13 PM Dec 8 2026); dedicated reds asked by Atlas 5:49 PM Dec 8.
-   Real browser on the Dec 4 fixture (scripts/qa/hotfix1_ef.py) with one neutral all-day row (Qzday trip, midnight to midnight,
+   Real browser on the Dec 4 fixture (scripts/qa/hotfix1_ef.py) with one neutral all-day row (Qzday outing, midnight to midnight,
    no allDay flag) added to a boy's today list and the Dad list; noon and 21:30.
    Can fail: on base b8a3f00b7 the boy's hero reads 12:00 AM / NOW with a countdown for the all-day row (e), and the hub Dad tile
    repeats the boy's all-day row (f), at both times. */

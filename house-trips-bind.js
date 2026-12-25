@@ -16,7 +16,7 @@
     var out = [], t = todayCT(), days = (months && months.days) || {};
     Object.keys(days).sort().forEach(function (iso) {
       if (iso < t) return;
-      (days[iso].items || []).forEach(function (it) { if (it && it.c === "flight" && it.l) out.push({ iso: iso, l: face(it.l) }); });
+      (days[iso].items || []).forEach(function (it) { if (it && it.c === "flight" && it.l && /\b(ainsley|hayes|harris|boys|kids)\b/i.test(it.l) && !/\b(dan|daniel|dad)\b/i.test(it.l)) /* EMERG1 · Dad's travel never shows: kid-only trips */ out.push({ iso: iso, l: face(it.l) }); });
     });
     return out.slice(0, max || 6);
   }

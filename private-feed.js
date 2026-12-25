@@ -247,20 +247,56 @@
     var t = Date.parse(v); if (!Number.isFinite(t)) return "";
     return ctDay(isEnd ? t - 1000 : t);
   }
+  /* HOLD1 midnight re-cut, restored by EMERG1 Part B (Atlas ruling (b), Dec 24 2026 6:44 AM, reword approved 6:46 AM) · a re-cut
+     keeps the new day's rows only: a row stays when its span covers today. Later days leave the held copy and come back when the
+     hub returns (T7d). */
   function spanCovers(sv, ev, today) {
     var sd = vDay(sv, false); if (!sd) return false;
     var ed = ev ? vDay(ev, true) : ""; if (!ed || ed < sd) ed = sd;
     return sd <= today && today <= ed;
   }
+  /* EMERG1 · a kids-week row with no machine date is dated from its own "when" text against the payload's day:
+     "Thu 24 · 8:00" (weekday + day number), or "Wed · 4:25" (weekday only: nearest day within 3 either side, the only span a bare
+     weekday names without doubt). Anything else ("Today", a bare clock) cannot be dated and leaves, as before. A kept row gets
+     startIso/endIso so the same painters and face laws read it as any dated row. */
+  var DOWS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function dowOf(d) { var p = d.split("-"); return DOWS[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
+  function ctIso(day, hh, mm) {
+    var two = function (n) { return (n < 10 ? "0" : "") + n; }, offs = ["-06:00", "-05:00"], i, t;
+    for (i = 0; i < offs.length; i++) {
+      t = Date.parse(day + "T" + two(hh) + ":" + two(mm) + ":00" + offs[i]);
+      var h = +new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(new Date(t));
+      if (h % 24 === hh) break;
+    }
+    return new Date(t).toISOString();
+  }
+  function dateRow(r, base) {
+    var w = String((r && r.when) || ""), m = w.match(/^\s*(Sun|Mon|Tue|Wed|Thu|Fri|Sat)(?:\s+(\d{1,2}))?(?=\s|·|$)/i);
+    if (!m || !base) return null;
+    var dow = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), day = "", i, d;
+    var lo = m[2] ? -7 : -3, hi = m[2] ? 27 : 3;
+    for (i = lo; i <= hi; i++) { d = dayAdd(base, i); if (dowOf(d) === dow && (!m[2] || +d.slice(8) === +m[2])) { day = d; break; } }
+    if (!day) return null;
+    var out = {}, k; for (k in r) if (Object.prototype.hasOwnProperty.call(r, k)) out[k] = r[k];
+    var c = w.match(/(\d{1,2}):(\d{2})\s*([ap])?/i);
+    if (c && !/all day/i.test(w)) {
+      var h12 = (+c[1]) % 12, pm = c[3] ? /p/i.test(c[3]) : (h12 === 0 || h12 <= 6);
+      out.startIso = ctIso(day, h12 + (pm ? 12 : 0), +c[2]);
+      out.endIso = new Date(Date.parse(out.startIso) + 3600000).toISOString();
+    } else {
+      out.startIso = ctIso(day, 0, 0); out.endIso = ctIso(dayAdd(day, 1), 0, 0); out.allDay = true;
+    }
+    return out;
+  }
   function isRow(r) { return !!(r && typeof r === "object" && !Array.isArray(r) && (r.start || r.startIso)); }
   function rowCovers(r, today) { return spanCovers(r.start || r.startIso, r.end || r.endIso, today); }
   function isSpan(r) { return Array.isArray(r) && r.length === 2 && typeof r[0] === "string" && DAY_KEY.test(r[0]); }
   function preRendered(r) { return !!(r && typeof r === "object" && !Array.isArray(r) && ("when" in r) && !isRow(r)); }
-  function cutDay(x, today, cnt, key) {
+  function cutDay(x, today, cnt, key, base) {
     if (Array.isArray(x)) {
       if (x.some(isRow)) { var kr = x.filter(function (r) { return isRow(r) && rowCovers(r, today); }); cnt.n += kr.length; return kr; }
       if (x.some(isSpan)) { var ks = x.filter(function (r) { return isSpan(r) && spanCovers(r[0], r[1], today); }); cnt.n += ks.length; return ks; }
-      if (x.some(preRendered)) return [];
+      if (x.some(preRendered)) return [];   /* HOLD1: pre-rendered text with no machine date is blanked at the re-cut, never re-dated */
       return x.slice();
     }
     if (x === null || typeof x !== "object") return x;
@@ -271,13 +307,13 @@
     if (!label && isRow(x)) return rowCovers(x, today) ? x : null;    /* nextLeave: kept only if it covers today; counted through its list */
     var ks2 = Object.keys(x), out = {}, i, k;
     if (ks2.length && ks2.every(function (q) { return DAY_KEY.test(q); })) {   /* a day map: only today's entry */
-      if (x[today] !== undefined) { out[today] = x[today]; var it = x[today] && x[today].items; cnt.n += Array.isArray(it) ? it.length : 0; }
+      ks2.forEach(function (q) { if (q.slice(0, 10) === today) { out[q] = x[q]; var it = x[q] && x[q].items; cnt.n += Array.isArray(it) ? it.length : 0; } });
       return out;
     }
     for (i = 0; i < ks2.length; i++) {
       k = ks2[i];
       if (label && typeof x[k] === "string") { out[k] = ""; continue; }    /* pre-rendered next-up / leave-by text */
-      out[k] = cutDay(x[k], today, cnt, k);
+      out[k] = cutDay(x[k], today, cnt, k, base);
     }
     return out;
   }
@@ -285,7 +321,7 @@
     var t = stampMs(m.data) || m.at, today = ctDay(now);
     if (ctDay(t) === today) return { data: m.data, day: "" };
     if (!VIEW_FEEDS[name] || !m.data || typeof m.data !== "object") return null;
-    var cnt = { n: 0 }, v = cutDay(m.data, today, cnt, "");
+    var cnt = { n: 0 }, v = cutDay(m.data, today, cnt, "", ctDay(t));
     if (!cnt.n) return null;
     v.pfHeldFrom = m.data.asOfIso || ""; v.asOfIso = today;
     return { data: v, day: today };

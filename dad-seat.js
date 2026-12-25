@@ -159,13 +159,14 @@
         if (nw && (nt === nw || ns === nw)) return true;
         return Math.abs(H.eventStartMs(e) - st) <= 15 * 60000 && (shareWord(H.dayTitle(e), what) || shareWord(e.summary, what));
       })) return;
-      out.push({ summary: what, start: start, end: new Date(st + 30 * 60000).toISOString(), allDay: false, _hf1: 1 });
+      out.push({ summary: what, start: start, end: new Date(st + 30 * 60000).toISOString(), allDay: false, wardosShow: !!(r && r.wardosShow === true), _hf1: 1 });
     });
     return H.listEvents({ upcomingLeaves: out });
   }
   function paint() {
     var root = document.querySelector("[data-dad-seat]");
     if (!root || !_cal) return;
+    root.classList.remove("ds-wait");
     var now = Date.now(), todayIso = ctIso(now);
     var calAll = H.listEvents(_cal);
     var all = calAll.concat(weekEvents(_kw, calAll, todayIso)).filter(function (e) {
@@ -343,6 +344,7 @@
       return { k: STEPS.length - 1, bug: why(day, 16) };
     };
     days.forEach(function (day) { day.removeAttribute("data-bug"); setPx(day, 0); setStep(day, 0); });
+    days = [].filter.call(days, function (day) { return !day.classList.contains("is-open"); });   /* EMERG1 · an opened day is not squeezed */
     for (var pass = 0; pass < 3; pass++) {
       var grew = false;
       days.forEach(function (day, d) {
@@ -389,7 +391,7 @@
     var root = document.querySelector("[data-dad-seat]");
     if (!root) return;
     var nx = root.querySelector("[data-ds-next]");
-    if (nx) nx.innerHTML = '<div class="ds-kick">Up next</div><div class="ds-big"><span class="ds-time">Today</span></div><div class="ds-what">Reading your calendar</div>';
+    if (nx) nx.innerHTML = '<div class="ds-kick">Up next</div><div class="ds-big"><span class="ds-time">Today</span></div><div class="ds-what">Reading your calendar</div>'; root.classList.add("ds-wait");
     ["[data-ds-line]", "[data-ds-tl]", "[data-ds-week]"].forEach(function (q) { var el = root.querySelector(q); if (el) el.innerHTML = ""; });
     var foot = root.querySelector("[data-ds-foot]");
     if (foot) { foot.textContent = ""; foot.setAttribute("hidden", ""); }
@@ -411,15 +413,32 @@
     fetch("kids-week.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (w) { if (w && !pfGone("kids-week")) { _kw = w; paint(); } }).catch(function () {});
   }
+  /* EMERG1 Part B · a tap on the opened day near its corner pressed the day (pointerdown landed on it) but the click
+     that followed was delivered to the seat (main.ds), so the close never ran: a real mouse or touch tap at the corner
+     left the day open. While a day is open, a click anywhere inside the opened day's box closes it, whatever the
+     click's target. Capture phase, so it runs before the toggle below and stops it from reopening the day. */
+  document.addEventListener("click", function (ev) {
+    var root = document.querySelector("[data-dad-seat]");
+    var open = root && root.querySelector(".ds-day.is-open");
+    if (!open || typeof ev.clientX !== "number") return;
+    var r = open.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+    ev.stopPropagation();
+    _open = {};
+    paint();
+  }, true);
   document.addEventListener("click", function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest("[data-ds-day]");
     if (!b) return;
     var iso = b.getAttribute("data-ds-day");
-    _open[iso] = !_open[iso];
+    var was = !!_open[iso];
+    _open = {}; if (!was) _open[iso] = true;   /* EMERG1 · one opened day at a time */
     paint();
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
   setInterval(tick, 30000);
+  /* EMERG1 · no calendar after 8 s: a compact line, never a huge dead board */
+  setTimeout(function () { var root = document.querySelector("[data-dad-seat]"); if (!root || _cal) return; root.classList.add("ds-wait"); /* r5: keep "Reading your calendar" so HOLD1 nextBoot stays true; the compact look is ds-wait CSS only */ }, 8000);
   setInterval(load, 5 * 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();

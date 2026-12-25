@@ -503,6 +503,9 @@
 
       var oldList = col.querySelector(".chore-list");
       if (oldList && oldList.parentNode) oldList.parentNode.removeChild(oldList);
+      /* EMERG1 · one count per kid: the star line below. The old row tally ("0 of 6") counted rows this sheet replaces */
+      var oldCount = col.querySelector(".col-count");
+      if (oldCount && oldCount.parentNode) oldCount.parentNode.removeChild(oldCount);
       var oldHint = col.querySelector(".tap-hint");
       if (oldHint && oldHint.parentNode) oldHint.parentNode.removeChild(oldHint);
 

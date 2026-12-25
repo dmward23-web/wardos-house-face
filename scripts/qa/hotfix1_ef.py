@@ -1,5 +1,5 @@
 """HOTFIX1 (e) + (f) (Atlas 4:13 PM Dec 8 2026; dedicated reds asked by Atlas 5:49 PM). Real browser on the Dec 4 day0 fixture
-(p1fj) with one neutral all-day row (Qzday trip, midnight to midnight, no allDay flag, as the live feed stamps it) added to a
+(p1fj) with one neutral all-day row (Qzday outing, midnight to midnight, no allDay flag, as the live feed stamps it) added to a
 boy's today list and the Dad list.
 (e) the boy's board hero never reads "12:00 AM" or "NOW" for that row, and shows no countdown for it.
 (f) the hub Dad tile never repeats the row the boy's tile already shows.
@@ -12,7 +12,7 @@ from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer
 
-TAG = "Qzday trip"
+TAG = "Qzday outing"
 BOY, DAD = "hayes", "dan"
 TIMES = [("noon", "2026-12-04T12:00:00-06:00"), ("night", "2026-12-04T21:30:00-06:00")]
 

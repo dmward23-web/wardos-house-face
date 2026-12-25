@@ -20,7 +20,13 @@
   "DADGLANCE1",
   "DAYPKG1",
   "DAYTAP1",
+  "EMERG1",
   "EMERG1A",
+  "EMERG1B",
+  "EMERG1B2",
+  "EMERG1B3",
+  "EMERG1B4",
+  "EMERG1B5",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -94,7 +100,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "PACKLIST1R2",
+  "token": "EMERG1B4",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -130,9 +136,33 @@
     ]
    },
    "dad-seat.js": {
-    "sha": "1e41b63f",
+    "sha": "57c3f047",
     "tags": [
-     "ROUND1A"
+     "EMERG1B2"
+    ]
+   },
+   "emerg1-back.js": {
+    "sha": "f6e4aa1a",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "emerg1-next.js": {
+    "sha": "c9dba766",
+    "tags": [
+     "EMERG1B2"
+    ]
+   },
+   "emerg1-wall.js": {
+    "sha": "4eabd4fc",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "emerg1.css": {
+    "sha": "91331868",
+    "tags": [
+     "EMERG1B2"
     ]
    },
    "hatch2-preview.js": {
@@ -165,9 +195,9 @@
     ]
    },
    "house-board-strip.js": {
-    "sha": "e62df1e2",
+    "sha": "835b8c21",
     "tags": [
-     "ROUND1A"
+     "EMERG1"
     ]
    },
    "house-checkoffs.js": {
@@ -196,9 +226,9 @@
     ]
    },
    "house-event-display.js": {
-    "sha": "87eb85e7",
+    "sha": "b6884a69",
     "tags": [
-     "HOTFIX1"
+     "EMERG1B2"
     ]
    },
    "house-face-law.js": {
@@ -256,9 +286,9 @@
     ]
    },
    "house-links.js": {
-    "sha": "44ef8713",
+    "sha": "b40e1295",
     "tags": [
-     "HOTFIX1"
+     "EMERG1"
     ]
    },
    "house-money-bind.js": {
@@ -383,9 +413,9 @@
     ]
    },
    "house-trips-bind.js": {
-    "sha": "a914ccc2",
+    "sha": "99a2ced7",
     "tags": [
-     "SUNHOME2"
+     "EMERG1"
     ]
    },
    "house-wall-frame.css": {
@@ -413,9 +443,9 @@
     ]
    },
    "hub-compose.js": {
-    "sha": "12fd7a2a",
+    "sha": "57ea780e",
     "tags": [
-     "CALFILTER1"
+     "EMERG1"
     ]
    },
    "hub-key-entry.js": {
@@ -461,9 +491,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "dbc695e2",
+    "sha": "9d16179a",
     "tags": [
-     "PACKLIST1R2"
+     "EMERG1B3"
     ]
    },
    "kid-ioscroll.css": {
@@ -499,13 +529,13 @@
    "kids-pack.css": {
     "sha": "d6ff9698",
     "tags": [
-     "PACKLIST1"
+     "EMERG1B3"
     ]
    },
    "kids-pack.js": {
     "sha": "a550cc52",
     "tags": [
-     "PACKLIST1"
+     "EMERG1B3"
     ]
    },
    "livewx-core.js": {
@@ -643,6 +673,12 @@
      "WORLD23"
     ]
    },
+   "pair-tile.js": {
+    "sha": "d0e8ce40",
+    "tags": [
+     "PAIRTILE1"
+    ]
+   },
    "phone2/leaveby.js": {
     "sha": "63b41757",
     "tags": [
@@ -662,9 +698,9 @@
     ]
    },
    "private-feed.js": {
-    "sha": "bd70cd3d",
+    "sha": "a1b26da0",
     "tags": [
-     "HOLD1"
+     "EMERG1B2"
     ]
    },
    "school-names.js": {
@@ -939,7 +975,7 @@
   }
  },
  "cur": {
-  "token": "PAIRTILE1",
+  "token": "EMERG1B5",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -975,9 +1011,33 @@
     ]
    },
    "dad-seat.js": {
-    "sha": "1e41b63f",
+    "sha": "441bc360",
     "tags": [
-     "ROUND1A"
+     "EMERG1B5"
+    ]
+   },
+   "emerg1-back.js": {
+    "sha": "f6e4aa1a",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "emerg1-next.js": {
+    "sha": "c9dba766",
+    "tags": [
+     "EMERG1B2"
+    ]
+   },
+   "emerg1-wall.js": {
+    "sha": "4eabd4fc",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "emerg1.css": {
+    "sha": "91331868",
+    "tags": [
+     "EMERG1B2"
     ]
    },
    "hatch2-preview.js": {
@@ -1010,9 +1070,9 @@
     ]
    },
    "house-board-strip.js": {
-    "sha": "e62df1e2",
+    "sha": "835b8c21",
     "tags": [
-     "ROUND1A"
+     "EMERG1"
     ]
    },
    "house-checkoffs.js": {
@@ -1041,9 +1101,9 @@
     ]
    },
    "house-event-display.js": {
-    "sha": "87eb85e7",
+    "sha": "b6884a69",
     "tags": [
-     "HOTFIX1"
+     "EMERG1B2"
     ]
    },
    "house-face-law.js": {
@@ -1101,9 +1161,9 @@
     ]
    },
    "house-links.js": {
-    "sha": "44ef8713",
+    "sha": "b40e1295",
     "tags": [
-     "HOTFIX1"
+     "EMERG1"
     ]
    },
    "house-money-bind.js": {
@@ -1228,9 +1288,9 @@
     ]
    },
    "house-trips-bind.js": {
-    "sha": "a914ccc2",
+    "sha": "99a2ced7",
     "tags": [
-     "SUNHOME2"
+     "EMERG1"
     ]
    },
    "house-wall-frame.css": {
@@ -1258,9 +1318,9 @@
     ]
    },
    "hub-compose.js": {
-    "sha": "12fd7a2a",
+    "sha": "57ea780e",
     "tags": [
-     "CALFILTER1"
+     "EMERG1"
     ]
    },
    "hub-key-entry.js": {
@@ -1306,9 +1366,9 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "dbc695e2",
+    "sha": "9d16179a",
     "tags": [
-     "PACKLIST1R2"
+     "EMERG1B3"
     ]
    },
    "kid-ioscroll.css": {
@@ -1344,13 +1404,13 @@
    "kids-pack.css": {
     "sha": "d6ff9698",
     "tags": [
-     "PACKLIST1"
+     "EMERG1B3"
     ]
    },
    "kids-pack.js": {
     "sha": "a550cc52",
     "tags": [
-     "PACKLIST1"
+     "EMERG1B3"
     ]
    },
    "livewx-core.js": {
@@ -1513,9 +1573,9 @@
     ]
    },
    "private-feed.js": {
-    "sha": "bd70cd3d",
+    "sha": "a1b26da0",
     "tags": [
-     "HOLD1"
+     "EMERG1B2"
     ]
    },
    "school-names.js": {

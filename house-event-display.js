@@ -515,7 +515,11 @@
     var kind = kindBlob(ev);
     if (CANCEL.test(text)) return null;
     var leave = isLeave(ev, text);
-    if (/school[_\s-]*pickup|\bpick\s*-?\s*up\b/i.test(text) || /school_pickup/.test(kind)) return "School pickup";
+    /* EMERG1 · a parcel or HOA pickup is not a school run (winter break read "School pickup" over an HOA item pickup) */
+    var notRun = /\b(HOA|item|package|parcel|order|store|delivery)\b/i.test(text) && !/school_/.test(kind);
+    /* EMERG1 · the all-kids holiday handoff is not a school run */
+    if (/^\s*kids\s*·\s*pick\s*-?\s*up\b/i.test(text) && !/\bschool\b/i.test(text) && !/school_/.test(kind)) return "Pickup";
+    if (!notRun && (/school[_\s-]*pickup|\bpick\s*-?\s*up\b/i.test(text) || /school_pickup/.test(kind))) return "School pickup";
     if (/school[_\s-]*drop|\bdrop(?:\s*-?\s*off)?\b/i.test(text) || /school_drop/.test(kind)) return "School drop";
     if (/\bswim\b/i.test(text) || /\bswim\b/i.test(kind)) return leave ? "Leave for swim" : "Swim";
     if (/\bsoccer\b/i.test(text) || /\bsoccer\b/i.test(kind)) return leave ? "Leave for soccer" : "Soccer";
@@ -561,7 +565,10 @@
 
   function plainTitle(ev) {
     var ing = normalizeIngest(firstTitle(ev));
-    return ing.text.replace(/\s+/g, " ").trim();
+    var out = ing.text.replace(/\s+/g, " ").trim();
+    /* EMERG1 Part B (ROUND1A IL-016) · the time cell already shows the clock, so drop an echoed trailing "· 8:28" the way
+       the board strip's dayTitle does (DAYTIME1). A title that is only the clock tail stays as it was. */
+    return out.replace(/\s*·\s*\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?\s*$/i, "") || out;
   }
   /* Nested strings except id and clock fields. An id may carry a token the title does not. */
   function signalBlob(ev) {
@@ -794,7 +801,7 @@
     timeLabel: timeLabel,
     summarize: summarize,
     lockedHide: lockedHide,
-    LABELS: ["School pickup", "School drop", "Leave for swim", "Swim", "Leave for soccer", "Soccer", "Leave for baseball", "Baseball", "Leave for flag", "Flag", "School specials", "No school", "Field trip", "Art club", "Conference", "Picture day", "Homework", "Choir", "Raffle", "Book order", "Donation", "HOA", "Nothing else today", "More on the month calendar", "Appointment", NEUTRAL_APPT],
+    LABELS: ["School pickup", "Pickup", "School drop", "Leave for swim", "Swim", "Leave for soccer", "Soccer", "Leave for baseball", "Baseball", "Leave for flag", "Flag", "School specials", "No school", "Field trip", "Art club", "Conference", "Picture day", "Homework", "Choir", "Raffle", "Book order", "Donation", "HOA", "Nothing else today", "More on the month calendar", "Appointment", NEUTRAL_APPT],
     scrubPayload: scrubPayload,
     scrubKid: scrubKid,
     escapeText: escapeText,

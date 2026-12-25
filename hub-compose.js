@@ -129,6 +129,12 @@
     var k = tileKey(title);
     return !!k && (skip || []).some(function (s) { return s.ms === ms && !!s.key && (s.key === k || k.indexOf(s.key) >= 0 || s.key.indexOf(k) >= 0); });
   }
+  /* EMERG1 (Dan Dec 23 2026) · a row that names a kid and not Dad is that kid's, even on Dad's calendar ("Ainsley swim" was
+     painted as Dad's 4:25 PM Swim). The Dad tile never takes it. */
+  function rowKidOnly(row) {
+    var s = [row && row.summary, row && row.title, row && row.what, row && row.label].filter(Boolean).join(" ");
+    return /\b(ainsley|hayes|harris|boys|kids)\b/i.test(s) && !/\b(dan|daniel|dad)\b/i.test(s);
+  }
   function calNextForDad(skip) {
     var H = global.HouseBoardStrip && HouseBoardStrip._h;
     var cal = H && typeof H.lastCal === "function" ? H.lastCal() : null;
@@ -147,12 +153,21 @@
     }
     return null;
   }
+  function calNextForKid(id, audience) {
+    var H = global.HouseBoardStrip && HouseBoardStrip._h, E = global.Emerg1Next;
+    var cal = H && typeof H.lastCal === "function" ? H.lastCal() : null;
+    if (!cal || !E) return null;
+    var rows = E.kidRows(cal, id, nowMs());
+    for (var i = 0; i < rows.length; i++) { var v = soonest({ upcoming: [rows[i]] }, audience, false, null); if (v) return v; }
+    return null;
+  }
   function soonest(kid, audience, leaveOnly, skip) {
     var best = null;
     var now = nowMs();
     rowsOf(kid).forEach(function (item) {
       var sp = span(item);
       var row = item && item.row ? item.row : item;
+      if (skip && rowKidOnly(row)) return;   /* skip is passed only for the Dad tile */
       var view = viewOf(row, audience);
       if (!view || !view.title) return;
       /* SVCHUB1 (Alfred WALLLOOK1 r4 P0 hotfix) · the strip re-runs the shared-surface services law: a row whose fields carry a
@@ -230,6 +245,8 @@
     /* HOTFIX1 (f) · once the Dad tile sets aside what the kid tiles show, an empty Dad slot reads the house's next timed stop
        from the same calendar the left list paints (already law-cleaned and away-filtered), never a false "Nothing next" */
     if (id === "dan" && !view) view = calNextForDad(_kidShown);
+    /* EMERG1 · a kid tile with nothing, or only the all-day no-school line, shows that kid's real next calendar item */
+    if (id !== "dan" && (!view || /no[ -]?school/i.test(view.title))) view = calNextForKid(id, audience) || view;
     if (id !== "dan" && view && view.title) _kidShown.push({ ms: view.startMs, key: tileKey(view.title) });
     while (anchor.firstChild) anchor.removeChild(anchor.firstChild);
     var name = document.createElement("span");

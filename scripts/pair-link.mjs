@@ -33,4 +33,4 @@ const r = await fetch("http://127.0.0.1:8788/api/pair/mint", { method: "POST", h
 if (!r.ok) { console.error("pair-link: lights proxy did not mint a code (HTTP " + r.status + "). Is it running from the pinned tree?"); process.exit(1); }
 const j = await r.json();
 console.log(house + tail(encodeURIComponent(j.code)));
-console.error("pair-link: send ONLY in Atlas's direct chat to Dan, after his yes. He taps the link, then taps Pair this screen. Works once, expires " + new Date(j.expiresAt).toLocaleTimeString("en-US", { timeZone: "America/Chicago" }) + " CT");
+console.error("pair-link: send ONLY in Atlas's direct chat to Dan, after his yes. press and hold, Copy, then taps Pair this screen. Works once, expires " + new Date(j.expiresAt).toLocaleTimeString("en-US", { timeZone: "America/Chicago" }) + " CT");
