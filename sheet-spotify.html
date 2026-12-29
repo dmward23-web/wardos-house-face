@@ -18,7 +18,7 @@
 <title>Spotify · House</title>
 <!-- SPOTIFY1 · Ori-style living player (Dan 10/3). World = ori/ori-scene.js (original art + code, Ori-INSPIRED mood).
      Controls go board → house box (hub key) → Spotify Web API. No Spotify token ever lives on this page. -->
-<link rel="stylesheet" href="sheet-spotify.css?v=SPOTIFY2" />
+<link rel="stylesheet" href="sheet-spotify.css?v=SPOT1" />
 <link rel="stylesheet" href="night/night-host.css?v=SUNHOME1" />
 <link rel="stylesheet" href="month-theme/month-overlay.css?v=PASS2X1" />
 <style id="p1fix-spw-ring">
@@ -41,7 +41,7 @@ html body.spw-paused .spw-title::before,html body .spw-paused .spw-title::before
 <script src="wardos-stage.js?v=HOTFIX1"></script>
 <link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=ROUND1A">
 </head>
-<body class="spw-boot">
+<body class="spw-entered spw-settled spw-nogl spw-gated">
 <a class="wardos-home" href="sheet-index.html" data-kw-home aria-label="Home"><img src="assets/icons/home-key-light.svg" alt="" width="64" height="64"></a>
 <div id="spw-world" class="spw-world" aria-hidden="true"></div>
 <div class="spw-fallback" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -65,14 +65,14 @@ html body.spw-paused .spw-title::before,html body .spw-paused .spw-title::before
     </div>
 
     <div class="spw-titles spw-in" style="--d:2">
-      <h1 class="spw-title" id="spw-title">Spotify</h1>
+      <h1 class="spw-title" id="spw-title">Loading music…</h1>
       <button type="button" class="spw-artist" id="spw-artist" data-go="artist"></button>
       <button type="button" class="spw-album" id="spw-album" data-go="album"></button>
       <button type="button" class="spw-like" id="spw-like" aria-label="Save to Liked Songs" aria-pressed="false" hidden></button>
       <button type="button" class="spw-qbtn" id="spw-qbtn" aria-label="Up next (queue)" hidden></button>
     </div>
 
-    <div class="spw-live" id="spw-live">
+    <div class="spw-live" id="spw-live" hidden>
       <div class="spw-scrub spw-in" style="--d:3">
         <div class="spw-track"><div class="spw-fill" id="spw-fill"></div><div class="spw-knob" id="spw-knob"></div></div>
         <input type="range" class="spw-seek" id="spw-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
@@ -143,11 +143,9 @@ html body.spw-paused .spw-title::before,html body .spw-paused .spw-title::before
 </div>
 <div class="spw-toast" id="spw-toast" role="status" aria-live="polite"></div>
 
-<script src="ori/plates/painted/manifest.js?v=WORLD23"></script>
-<script src="ori/ori-scene.js?v=SPOTIFY2"></script>
-<script src="house-spotify.js?v=ADULTCUT2B"></script>
-<script src="sheet-spotify.js?v=ADULTCUT2"></script>
-<script src="sheet-spotify-lib.js?v=SPOTIFY2"></script>
+<script src="house-spotify.js?v=SPOT1"></script>
+<script src="sheet-spotify.js?v=SPOT1"></script>
+<script src="sheet-spotify-lib.js?v=SPOT1"></script>
 <script src="night/night-host.js?v=BGONCE1" defer></script>
 <script src="month-theme/season-math.js?v=SUNHOME1" defer></script><script src="month-theme/month-overlay.js?v=SNOWIN1" defer></script>
 <script id="prism-face-js" src="prism-face.js?v=WD1R2F"></script>

@@ -37,8 +37,8 @@
   function req(method, path, body, timeoutMs) {
     var b = base(), k = key();
     /* SPKEY1 · no key needed: the box trusts the House Face origin for Spotify. */
-    if (!b) return Promise.resolve({ ok: false, error: "offline" });
-    if (!k) return Promise.resolve({ ok: false, error: "no_key" }); /* HUBPIN1 · no key, no request (the hub checks the key only) */
+    /* SPOT1 · a screen with no key or no saved hub is unpaired, not an outage (Pages has no sibling hub, so b is "" there) */
+    if (!k || !b) return Promise.resolve({ ok: false, error: "no_key" }); /* HUBPIN1 · no key, no request (the hub checks the key only) */
     var ctl = window.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctl) ctl.abort(); }, timeoutMs || 12000);
     var h = { Accept: "application/json" };

@@ -371,7 +371,7 @@ test("ADULTCUT2B static: no kid surface shows CONNECT for Spotify; the hub tile 
   assert.ok(hs.includes('need_app: "SETUP", need_auth: "SETUP",'), "hub tile pill reads SETUP");
   assert.ok(ss.includes('need_app: "SETUP", need_auth: "SETUP",'), "sheet-spotify pill reads SETUP (the match)");
   for (const f of ["sheet-index.html", "sheet-spotify.html", "sheet-spotify-setup.html"])
-    assert.ok(fs.readFileSync(path.join(ROOT, f), "utf8").includes('src="house-spotify.js?v=ADULTCUT2B"'), f + " re-tokened");
+    assert.ok(fs.readFileSync(path.join(ROOT, f), "utf8").includes('src="house-spotify.js?v=' + (f === "sheet-spotify-setup.html" || f === "sheet-index.html" || f === "sheet-spotify.html" ? "SPOT1" : "ADULTCUT2B") + '"'), f + " re-tokened"); /* SPOT1 · house-spotify.js changed, re-stamped */
 });
 
 /* FACESTRIP1 (Alfred D2 P2 + 10:10 item 3) · in-render write assert on month.html and sheet-load-day.html. The crawl's facestrip

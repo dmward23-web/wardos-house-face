@@ -134,6 +134,10 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{color:#1b1206
 .ds-pair-qr svg{width:220px;height:220px;background:#fff;border-radius:12px;display:block}
 .ds-pair-st{font-size:14px;color:#d8c9a8;margin-top:8px}
 .ds-music .ds-desk-link{margin-left:12px}
+/* SPOT1 · music control first; Desk gate (DESKLINK1) stays, as a quiet outline key so it does not read as a stray button */
+.ds-music .ds-spot{display:inline-flex;align-items:center;justify-content:center;min-height:64px;min-width:200px;box-sizing:border-box;text-decoration:none}
+.ds-music .ds-spot[hidden]{display:none!important}
+html body .panel .ds-music a.ds-pair-btn.ds-desk-link{background:#14110b!important;color:#ffe080!important;border:2px solid rgba(255,200,80,.55)!important;box-shadow:none!important;min-height:64px;line-height:60px;padding-top:0!important;padding-bottom:0!important}
 .ds-sec{background:rgba(14,13,11,.86);border:1px solid rgba(255,200,80,.28);border-radius:22px;padding:18px 20px}
 .ds-hd{font-size:20px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffe080;margin-bottom:10px}
 .ds-hd span{font-size:15px;letter-spacing:.06em;color:rgba(232,220,180,.55);margin-left:10px;text-transform:none}
@@ -578,10 +582,11 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
  </section>
  <!-- SPOTCUT (Alfred, ADULTCUT1) · the one-time Spotify setup lives on its own Dad-only sheet; no kid page links it -->
  <section class="ds-sec ds-music">
- <div class="ds-hd">Spotify setup <span>once, for every screen</span></div>
- <a class="ds-pair-btn" href="sheet-spotify-setup.html" style="display:inline-block;text-decoration:none">Set up or connect Spotify</a>
+ <div class="ds-hd" data-spot-hd>Music</div>
+ <a class="ds-pair-btn ds-spot" href="sheet-spotify.html" data-spot-music>Music</a>
+ <a class="ds-pair-btn ds-spot" href="sheet-spotify-setup.html" data-spot-setup hidden>Set up or connect Spotify</a>
  <!-- DESKLINK1 (0011, Dan 3:31 PM Dec 4: RELINK, don't cut) · the Desk PIN gate hangs off Dad's own seat; no kid-reachable page links it -->
- <a class="ds-pair-btn ds-desk-link" href="sheet-desk-gate.html" data-desk-link style="display:inline-block;text-decoration:none" aria-label="Desk gate, Dad only">Desk gate</a>
+ <a class="ds-pair-btn ds-desk-link" href="sheet-desk-gate.html" data-desk-link style="display:inline-block;text-decoration:none;box-sizing:border-box" aria-label="Desk gate, Dad only">Desk gate</a>
  </section>
  <div class="ds-foot" data-ds-foot></div>
  </main>
@@ -602,6 +607,7 @@ html body .panel a.ds-pair-btn,html body .panel button.ds-pair-btn{min-height:64
 <script src="kids-data.js?v=ROUND1A"></script>
 <script src="livewx-core.js?v=VERBUMP1"></script><script src="house-weather.js?v=R53AR1"></script>
 <script src="house-sensi.js?v=SUNHOME1"></script>
+<script src="house-spotify.js?v=SPOT1"></script><script>/* SPOT1 · setup only when the hub says Spotify needs it */ try { HouseSpotify.onChange(function (S) { var need = S.phase === "need_app" || S.phase === "need_auth", m = document.querySelector("[data-spot-music]"), s = document.querySelector("[data-spot-setup]"), h = document.querySelector("[data-spot-hd]"); if (!m || !s) return; m.hidden = need; s.hidden = !need; if (h) h.textContent = need ? "Spotify setup" : "Music"; m.textContent = S.phase === "playing" ? "Music · Playing" : "Music"; }); HouseSpotify.start({}); } catch (e) {}</script>
 <script>
 (function () {
   function wireOval(sel, degText, label) {

@@ -81,6 +81,7 @@
   "SHEETCLK2",
   "SHEETCLK3",
   "SNOWIN1",
+  "SPOT1",
   "SPOTIFY2",
   "SPOTIFY3",
   "SUNHOME1",
@@ -100,7 +101,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "EMERG1B4",
+  "token": "EMERG1B5",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -136,9 +137,9 @@
     ]
    },
    "dad-seat.js": {
-    "sha": "57c3f047",
+    "sha": "441bc360",
     "tags": [
-     "EMERG1B2"
+     "EMERG1B5"
     ]
    },
    "emerg1-back.js": {
@@ -975,7 +976,7 @@
   }
  },
  "cur": {
-  "token": "EMERG1B5",
+  "token": "SPOT1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1264,15 +1265,15 @@
     ]
    },
    "house-spotify.css": {
-    "sha": "73b707d3",
+    "sha": "f2c252c3",
     "tags": [
-     "SPOTIFY3"
+     "SPOT1"
     ]
    },
    "house-spotify.js": {
-    "sha": "d869ff5c",
+    "sha": "7019a4ae",
     "tags": [
-     "ADULTCUT2B"
+     "SPOT1"
     ]
    },
    "house-tapsync.js": {
@@ -1538,8 +1539,7 @@
    "ori/ori-scene.js": {
     "sha": "70767723",
     "tags": [
-     "ORIHOME18",
-     "SPOTIFY2"
+     "ORIHOME18"
     ]
    },
    "ori/plates/painted/manifest.js": {
@@ -1585,9 +1585,9 @@
     ]
    },
    "sheet-spotify-lib.js": {
-    "sha": "f22f58fa",
+    "sha": "d7745d41",
     "tags": [
-     "SPOTIFY2"
+     "SPOT1"
     ]
    },
    "sheet-spotify-setup.js": {
@@ -1597,15 +1597,15 @@
     ]
    },
    "sheet-spotify.css": {
-    "sha": "d272fb06",
+    "sha": "5318952a",
     "tags": [
-     "SPOTIFY2"
+     "SPOT1"
     ]
    },
    "sheet-spotify.js": {
-    "sha": "6cae4220",
+    "sha": "8a66000a",
     "tags": [
-     "ADULTCUT2"
+     "SPOT1"
     ]
    },
    "tokens-ainsley-midnight1.css": {

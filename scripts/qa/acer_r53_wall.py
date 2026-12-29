@@ -94,9 +94,16 @@ with sync_playwright() as p:
     if not cam_box["tile"]:
         raise SystemExit("no Cameras tile to sheet-google-home.html in the dock")
     t_cam = time.perf_counter()
-    with page.expect_request("**/sheet-google-home.html", timeout=8000):
+    # SPOT1 r53 re-point (Atlas ruling A, Dec 25): Part B emerg1-back.js adds ?from= to the tapped link, so match the
+    # Cameras page by path, with or without a query string, then check the Cameras page actually loaded.
+    def is_cameras(u):
+        from urllib.parse import urlparse
+        return urlparse(u).path.endswith("/sheet-google-home.html")
+    with page.expect_request(lambda req: is_cameras(req.url), timeout=8000):
         page.mouse.click(cam_box["cx"], cam_box["cy"], delay=0)
-    out["cam"] = {"navigated": True, "ms": round((time.perf_counter() - t_cam) * 1000)}
+    cam_ms = round((time.perf_counter() - t_cam) * 1000)  # IL-191: tap-to-request time, taken before the page-load wait
+    page.wait_for_url(lambda u: is_cameras(str(u)), wait_until="domcontentloaded", timeout=8000)
+    out["cam"] = {"navigated": is_cameras(page.url), "ms": cam_ms}
     try:
         page.goto("about:blank", wait_until="commit", timeout=2000)
     except Exception:

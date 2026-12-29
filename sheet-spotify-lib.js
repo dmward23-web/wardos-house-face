@@ -103,7 +103,7 @@
     }
     var hasGroup = rs && rs.some(function (r) { return r.group; });
     var ft = hasGroup ? "Pick a group to play the whole house. Groups and rooms come from Google Home." :
-      'Whole house at once: in the Google Home app make a speaker group (e.g. “Everywhere”). It shows up here as one room.';
+      'For the whole house, make a speaker group in the Google Home app.';
     if ($("spw-room-ft").textContent !== ft) $("spw-room-ft").textContent = ft;
   }
   var dragVol = false;
@@ -133,7 +133,7 @@
     pane = p;
     document.querySelectorAll(".spw-nav [data-pane]").forEach(function (b) { var on = b.getAttribute("data-pane") === p; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     loadPane();
-    if (scroll) $("spw-hub").scrollIntoView({ behavior: "smooth", block: "start" });
+    /* SPOT1 · no scrollIntoView: every panel is already on the one screen (scrolling the fixed stage shoved it aside) */
   }
   function paint(html) { paneBox.innerHTML = html; paneBox.classList.remove("spw-fresh"); void paneBox.offsetWidth; paneBox.classList.add("spw-fresh"); }
   function loadPane() {
@@ -295,7 +295,7 @@
     if (booted || !(S.phase === "playing" || S.phase === "paused" || S.phase === "idle")) return;
     booted = true; loadPane();
     var h = window.SPW_HASH || "";
-    if (/rooms/.test(h)) setTimeout(function () { $("spw-rooms").scrollIntoView({ behavior: "smooth", block: "center" }); }, 1300);
+    /* SPOT1 · #rooms needs no scroll: Home audio is always on screen */
     if (/search/.test(h)) setTimeout(function () { setPane("search", true); }, 1300);
   });
 

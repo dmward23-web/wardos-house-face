@@ -13,6 +13,17 @@
   try { if (hash) history.replaceState(null, "", location.pathname + location.search + (wantSetup ? "#setup" : "")); } catch (e) { /* */ }
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* SPOT1 · the wall PC's touch keyboard shrinks the window height while a text box has focus. The stage must not rescale
+     for that (it turned the player into a tiny layout); the keyboard just covers the bottom. Capture runs before wardos-stage. */
+  var fullW = window.innerWidth, fullH = window.innerHeight;
+  function holdForKeyboard(e) {
+    var a = document.activeElement, typing = !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type !== "range"));
+    if (typing && window.innerWidth === fullW && window.innerHeight < fullH) { e.stopImmediatePropagation(); window.scrollTo(0, 0); return; }
+    fullW = window.innerWidth; fullH = window.innerHeight;
+  }
+  window.addEventListener("resize", holdForKeyboard, true);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", holdForKeyboard, true);
+
   /* ---------- the world ---------- */
   var W = null, col = { acc: "#38d6ff", key: "#1ed760" }, glow = 1, glowT = 1;
   function hex(rgb) { return "#" + rgb.map(function (v) { return ("0" + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2); }).join(""); }
@@ -101,6 +112,7 @@
     var live = ph === "playing" || ph === "paused" || ph === "idle";
     body.classList.toggle("spw-playing", ph === "playing");
     body.classList.toggle("spw-paused", ph !== "playing");
+    body.classList.toggle("spw-idle", ph === "idle"); /* SPOT1 */
     var pill = $("spw-pill");
     pill.textContent = { loading: "…", playing: "LIVE", paused: "PAUSED", idle: "READY", need_app: "SETUP", need_auth: "SETUP", no_key: "PAIR", bad_key: "PAIR", offline: "OFFLINE", error: "CHECK" }[ph] || "…";
     pill.classList.toggle("live", ph === "playing");
@@ -126,10 +138,10 @@
       $("spw-artist").disabled = !(it.artistList && it.artistList[0] && it.artistList[0].id) && !it.showId;
       $("spw-album").disabled = !it.albumId;
     } else if (live) {
-      setText("spw-title", "Nothing playing"); setText("spw-artist", "Start Spotify on any speaker or phone"); setText("spw-album", "or pick a playlist below");
+      setText("spw-title", "Ready to play"); setText("spw-artist", "Tap play, or pick a playlist"); setText("spw-album", "");
     } else if (ph === "need_app" || ph === "need_auth") {
       setText("spw-title", "Spotify"); setText("spw-artist", ""); setText("spw-album", "");
-    } else { setText("spw-title", "Spotify"); setText("spw-artist", ""); setText("spw-album", ""); }
+    } else { setText("spw-title", ph === "loading" || !ph ? "Loading music…" : "Spotify"); setText("spw-artist", ""); setText("spw-album", ""); }
     document.title = (live && it ? it.name + " · " : "") + "Spotify · House";
 
     /* art + album tint + new-track burst */
