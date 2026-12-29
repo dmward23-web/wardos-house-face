@@ -1331,19 +1331,27 @@ test("browser: ?gl=soft live loop returns to the poster within 3 frames and then
     const hook = `(() => {
       const raf = window.requestAnimationFrame.bind(window);
       const origTimeout = window.setTimeout.bind(window);
-      window.__rafN = 0; window.__gap = 0; window.__retryFrames = 0; window.__burstGap = 0; window.__burstLast = 0; window.__inBurst = false; window.__fbRetryShort = 0;
+      const caf = window.cancelAnimationFrame.bind(window);
+      window.__rafN = 0; window.__gap = 0; window.__retryFrames = 0; window.__rafReq = 0; window.__burstGap = 0; window.__burstLast = 0; window.__inBurst = false; window.__burstN = 0; window.__burstLog = []; window.__retryDeferred = 0; window.__fbRetryShort = 0; window.__loopPending = new Set();
       let last = 0;
       window.setTimeout = (fn, ms, ...rest) => {
         const shorten = ms === 60000 && typeof fn === "function" && /fbRetry/.test(Function.prototype.toString.call(fn));
         if (shorten) window.__fbRetryShort++;
         return origTimeout(fn, shorten ? 250 : ms, ...rest);
       };
+      /* CINEFLAKE1 r1b · track wall-loop frames (the loop whose source calls fbWatch) that are requested and not yet delivered or cancelled. */
       window.requestAnimationFrame = (cb) => {
         window.__rafN++;
-        return raf((t) => {
+        window.__rafReq++;
+        const isLoop = typeof cb === "function" && /fbWatch/.test(Function.prototype.toString.call(cb));
+        let id = 0;
+        id = raf((t) => {
+          if (isLoop) window.__loopPending.delete(id);
           const fb = window.__fb;
           const live = !!(fb && fb.tries >= 1 && document.documentElement.getAttribute("data-scene-mode") === "live");
+          const reqBefore = window.__rafReq;
           if (live) {
+            window.__burstN++;
             if (window.__inBurst && window.__burstLast) { const g = t - window.__burstLast; window.__burstGap = Math.max(window.__burstGap, g); (window.__burstGaps || (window.__burstGaps = [])).push(Math.round(g)); }
             window.__inBurst = true;
             window.__burstLast = t;
@@ -1354,8 +1362,20 @@ test("browser: ?gl=soft live loop returns to the poster within 3 frames and then
           cb(t);
           const now = window.__fb;
           if (now && now.tries >= 1 && now.ft && now.ft.length > n) window.__retryFrames++;
+          /* CINEFLAKE1 · stall signal. The scene loop asks for its next frame synchronously, before this callback
+             returns (wall.html loop: RAF=requestAnimationFrame(loop)). If the retry is still live after this callback
+             and no animation frame was requested while it ran, the loop handed its next frame to a timer or other
+             later task: an idle wait, not a slow draw. A slow software draw, or a hang inside the draw, keeps the
+             thread inside this callback and still asks before it returns, so it is not counted here. */
+          const liveAfter = !!(now && now.tries >= 1 && document.documentElement.getAttribute("data-scene-mode") === "live");
+          const asked = window.__rafReq - reqBefore;
+          if (live) window.__burstLog.push({ liveAfter, asked, pushed: !!(now && now.ft && now.ft.length > n) });
+          if (live && liveAfter && asked === 0) window.__retryDeferred++;
         });
+        if (isLoop) window.__loopPending.add(id);
+        return id;
       };
+      window.cancelAnimationFrame = (id) => { window.__loopPending.delete(id); return caf(id); };
     })();`;
     const p = await openPage(chrome.port, origin + "/wall.html?look=classic&gl=soft&now=2026-10-20T20:00:00-05:00", hook);
     pages.push(p);
@@ -1371,14 +1391,22 @@ test("browser: ?gl=soft live loop returns to the poster within 3 frames and then
     const quiet = await p.eval(`new Promise((res) => { const step = () => {
       const fb = window.__fb;
       const mode = document.documentElement.getAttribute("data-scene-mode");
-      if (fb && fb.tries >= 1 && mode === "poster") return res({ n: window.__rafN, gap: window.__gap, why: fb.why, tries: fb.tries });
+      if (fb && fb.tries >= 1 && mode === "poster") return res({ n: window.__rafN, gap: window.__gap, why: fb.why, tries: fb.tries, pending: window.__loopPending ? window.__loopPending.size : -1 });
+      /* CINEFLAKE1 r1b · counted give-up, not timed: a correct retry runs at most 3 watched frames + 2 callbacks (burstN <= 5).
+         Past that without the poster, the retry is a runaway; resolve so it fails on an assertion instead of a CDP timeout. */
+      if (fb && fb.tries >= 1 && (window.__burstN || 0) > 5) return res({ runaway: true, burstN: window.__burstN, mode, n: window.__rafN });
       setTimeout(step, 100);
     }; step(); })`, 90000);
     const frames = await p.eval(`window.__retryFrames`);
     const burstGap = await p.eval(`window.__burstGap`);
     const burstGaps = await p.eval(`window.__burstGaps || []`);
-    console.log("retry why", quiet.why, "frames", frames, "burst", JSON.stringify(burstGaps));
+    const burstN = await p.eval(`window.__burstN || 0`);
+    const burstLog = await p.eval(`window.__burstLog || []`);
+    const deferred = await p.eval(`window.__retryDeferred || 0`);
+    console.log("retry why", quiet.why, "frames", frames, "burst", JSON.stringify(burstGaps), "burstN", burstN, "deferred", deferred, "pending", quiet.pending, "log", JSON.stringify(burstLog));
+    assert.ok(!quiet.runaway, "the retry kept drawing without returning to the poster: " + quiet.burstN + " live retry callbacks, past the 3-frame budget plus 2 (mode " + quiet.mode + ")");
     assert.ok(quiet.why === "3x150ms" || quiet.why === "median>50ms", "retry poster why " + quiet.why);
+    assert.equal(quiet.pending, 0, "a wall-loop animation frame was still requested and undelivered once the retry poster was back (" + quiet.pending + " pending)");
     assert.ok(frames <= 3 && frames >= 1, "the retry used " + frames + " frames (" + quiet.why + ")");
     await p.eval(`new Promise((r) => { window.__gap = 0; setTimeout(r, 800); })`);
     const after = await p.eval(`({ n: window.__rafN, gap: window.__gap, mode: document.documentElement.getAttribute("data-scene-mode") })`);
@@ -1395,15 +1423,29 @@ test("browser: ?gl=soft live loop returns to the poster within 3 frames and then
       setTimeout(step, 100);
     }; step(); })`, 20000);
     const baseGap = baseGaps.length ? Math.max(...baseGaps) : 0;
-    /* __burstGap is only the live retry frames, not the idle minute. Those draws
-       stay within 2500 ms. After the poster returns, no gap may exceed 500 ms.
+    /* CINEFLAKE1 · __burstGap is wall time between animation callbacks while the retry is live.
+       On this software-GL runner the frame that carries the retry past the governor's 1500 ms
+       median window is one slow draw, and under box load that one draw takes 2500-7200 ms
+       before the governor posters. The retry still used 1-3 watched frames and stayed quiet,
+       so the 2500 ms wall-clock cap failed correct behaviour. Two load-independent checks
+       replace it, and both stall guards stay:
+       - runaway: every live retry callback is the arming frame, a watched frame, or the one
+         callback whose ft push was shifted out of the 1500 ms window, so burstN <= frames + 2.
+         A retry that keeps drawing past its budget adds callbacks and fails.
+       - stall: every live retry callback that leaves the retry live must ask for the next
+         frame before it returns (deferred == 0). A loop that waits on a timer between frames
+         fails however short or long the wait is. A hang inside a draw cannot be told apart
+         from a slow draw by any page-side signal, because both hold the thread in the callback.
+       The gaps are still logged. After the poster returns, no gap may exceed 500 ms.
        The pass-1 wall never posters, so that 500 ms cap fails there. */
     assert.ok((await p.eval(`window.__fbRetryShort`)) >= 1, "the fbRetry hook never shortened the 60 s timer");
-    assert.ok(burstGap > 0 && burstGap <= 2500, "retry burst gap " + burstGap);
+    assert.ok(burstGap > 0, "the retry burst was not seen " + burstGap);
+    assert.ok(burstN <= frames + 2, "the live retry ran " + burstN + " animation callbacks for " + frames + " watched frames (" + quiet.why + ")");
+    assert.equal(deferred, 0, "the retry stayed live after " + deferred + " animation callback(s) that did not ask for the next frame before returning (idle wait between frames) " + JSON.stringify(burstLog));
     assert.ok(after.gap <= 500, "gap after the poster returned " + after.gap);
     assert.ok(baseGap > 500, "base wall inter-frame gap " + baseGap + " did not fail the 500 ms cap");
     fs.mkdirSync(ART, { recursive: true });
-    fs.writeFileSync(path.join(ART, "gl-soft-retry.json"), JSON.stringify({ first, quiet, frames, burstGap, after, baseGap, baseGaps }, null, 2));
+    fs.writeFileSync(path.join(ART, "gl-soft-retry.json"), JSON.stringify({ first, quiet, frames, burstGap, burstN, deferred, burstLog, after, baseGap, baseGaps }, null, 2));
   } finally {
     for (const p of pages) { try { p.close(); } catch (e) { /* already closed */ } }
     if (chrome) { try { chrome.proc.kill("SIGKILL"); } catch (e) { /* already gone */ } }
