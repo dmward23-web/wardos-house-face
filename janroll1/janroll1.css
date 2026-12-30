@@ -1,0 +1,86 @@
+/* JANROLL1 · January 2027 rollover layers. Everything here is scoped under html[data-janroll="jan"], which the engine
+   sets only when the feature flag is on AND the Chicago clock is inside the January window. Transform/opacity only. */
+html[data-janroll="jan"] { background-color: #0b1220; }
+
+.jr-scene { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; contain: strict;
+  opacity: 0; transition: opacity var(--jr-fade, 1200ms) ease-in-out; background: #0b1220; }
+.jr-scene.jr-on { opacity: 1; }
+.jr-scene.jr-kid { z-index: 1; }
+.jr-layer { position: absolute; left: -2%; top: -2%; width: 104%; height: 104%; pointer-events: none;
+  background-repeat: no-repeat; background-position: center center; background-size: cover;
+  will-change: transform, opacity; transform: translate3d(0, 0, 0); backface-visibility: hidden;
+  opacity: 0; transition: opacity var(--jr-fade, 1200ms) ease-in-out; }
+.jr-layer.jr-vis { opacity: 1; }
+.jr-light { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity;
+  transition: opacity var(--jr-phase-fade, 1500ms) ease-in-out; background-size: cover; background-position: center; }
+.jr-light.jr-vis { opacity: 1; }
+/* neutral stand-in light grades (temporary until Prism light layers arrive) */
+.jr-light[data-phase="dawn"]  { background: linear-gradient(180deg, rgba(120,110,150,.22), rgba(200,160,130,.10)); }
+.jr-light[data-phase="day"]   { background: linear-gradient(180deg, rgba(190,210,235,.10), rgba(255,255,255,0)); }
+.jr-light[data-phase="dusk"]  { background: linear-gradient(180deg, rgba(150,90,90,.18), rgba(60,40,70,.22)); }
+.jr-light[data-phase="night"] { background: linear-gradient(180deg, rgba(6,10,26,.42), rgba(4,6,16,.55)); }
+
+/* chore progress: the kid's progress layer is revealed left-to-right by fraction done (clip via scaleX on a wrapper) */
+.jr-chore { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 50%; will-change: transform;
+  transition: transform 800ms ease-out; transform: scaleX(var(--jr-chore, 0)); }
+
+/* kid header art band */
+html[data-janroll="jan"] .kb3-header { position: relative; isolation: isolate; }
+.jr-hdr { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0;
+  background-size: cover; background-position: center; opacity: 0; transition: opacity var(--jr-fade, 1200ms) ease-in-out; }
+.jr-hdr.jr-on { opacity: 1; }
+html[data-janroll="jan"] .kb3-header > :not(.jr-hdr) { position: relative; z-index: 1; }
+.jr-hdr.jr-standin-ainsley { background: linear-gradient(90deg, rgba(138,99,148,.55), rgba(138,99,148,.18) 60%, rgba(196,180,154,.18)); }
+.jr-hdr.jr-standin-hayes   { background: linear-gradient(90deg, rgba(63,139,113,.55), rgba(63,139,113,.18) 60%, rgba(196,180,154,.18)); }
+.jr-hdr.jr-standin-harris  { background: linear-gradient(90deg, rgba(66,103,154,.55), rgba(66,103,154,.18) 60%, rgba(196,180,154,.18)); }
+
+/* welcome-home attract mode */
+.jr-attract { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #0b1220; cursor: pointer;
+  opacity: 0; transition: opacity var(--jr-attract-fade, 900ms) ease-in-out; }
+.jr-attract.jr-on { opacity: 1; }
+.jr-attract .jr-scene { position: absolute; z-index: 0; opacity: 1; }
+.jr-attract-copy { position: absolute; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none;
+  font-family: -apple-system, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #f4f1ea;
+  text-shadow: 0 2px 24px rgba(0,0,0,.65); }
+.jr-attract-line { font-size: 132px; font-weight: 600; letter-spacing: 1px; line-height: 1.05; opacity: 0;
+  transform: translate3d(0, 18px, 0); transition: opacity 900ms ease-out, transform 900ms ease-out; will-change: opacity, transform; }
+.jr-attract-names { margin-top: 34px; display: flex; justify-content: center; gap: 56px; }
+.jr-attract-name { font-size: 64px; font-weight: 500; padding: 6px 28px 12px; border-bottom: 8px solid var(--jr-c, #c4b49a);
+  opacity: 0; transform: translate3d(0, 18px, 0); transition: opacity 900ms ease-out, transform 900ms ease-out; will-change: opacity, transform; }
+.jr-attract-sub { margin-top: 40px; font-size: 40px; font-weight: 400; letter-spacing: 4px; color: #c4b49a; opacity: 0;
+  transition: opacity 900ms ease-out; }
+.jr-attract-hint { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; font-size: 24px; color: rgba(244,241,234,.7);
+  opacity: 0; transition: opacity 900ms ease-out; pointer-events: none; }
+.jr-revealed { opacity: 1 !important; transform: translate3d(0, 0, 0) !important; }
+
+html[data-janroll-reduced="1"] .jr-layer { transform: none !important; }
+html[data-janroll-reduced="1"] .jr-scene, html[data-janroll-reduced="1"] .jr-layer, html[data-janroll-reduced="1"] .jr-light,
+html[data-janroll-reduced="1"] .jr-hdr, html[data-janroll-reduced="1"] .jr-attract { transition-duration: 1ms !important; }
+
+/* JANROLL1 r2 · opaque per-phase bg base (crossfaded) and positioned sprites */
+.jr-bg { position: absolute; inset: 0; pointer-events: none; background-repeat: no-repeat; background-position: center center;
+  background-size: cover; opacity: 0; transition: opacity var(--jr-phase-fade, 1500ms) ease-in-out; }
+.jr-bg.jr-vis { opacity: 1; }
+.jr-bg-cv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; pointer-events: none; display: block; }
+.jr-layer.jr-flat { display: none; }
+.jr-sprite { position: absolute; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity var(--jr-fade, 1200ms) ease-in-out, visibility 0s linear var(--jr-fade, 1200ms); }
+.jr-sprite.jr-vis { opacity: 1; visibility: visible; transition: opacity var(--jr-fade, 1200ms) ease-in-out, visibility 0s; }
+.jr-sprite-art { position: absolute; inset: 0; background-repeat: no-repeat; background-position: center bottom; background-size: contain;
+  will-change: transform; transform: translate3d(0, 0, 0); }
+html[data-janroll-reduced="1"] .jr-bg, html[data-janroll-reduced="1"] .jr-sprite { transition-duration: 1ms !important; }
+html[data-janroll-reduced="1"] .jr-sprite { transition-delay: 0s !important; }
+html[data-janroll-reduced="1"] .jr-sprite-art { transform: none !important; }
+
+/* JANROLL1 chore-text contrast: the January art puts bright snow (far/mid layers) behind the chore cards.
+   The wall layout (>=1000px) makes #sec-musts transparent and gives #sec-kc > .kc-block the kb3 glass
+   (rgba(16,20,30,.48) at its lightest), which leaves white chore text under 4.5:1 on the brightest pixels.
+   January only, kid boards only: a darker glass of the same colour (alpha .72) -> min >= 4.5:1 on every phase/week. */
+html[data-janroll="jan"] body.kb3-board #sec-kc > .kc-block {
+  background: linear-gradient(158deg, rgba(16, 20, 30, 0.72) 0%, rgba(9, 12, 20, 0.80) 100%) !important;
+}
+
+/* JANROLL1 r2 phone welcome: fit "Welcome home" and names at 390 and 430. min() keeps the 1920 sizes and padding. */
+.jr-attract-line { font-size: min(132px, 8vw); }
+.jr-attract-names { gap: min(56px, 3vw); }
+.jr-attract-name { font-size: min(64px, 5vw); }
+.jr-attract-sub { font-size: min(40px, 5.5vw); }
