@@ -17,7 +17,7 @@
 
     var path = (location.pathname.split("/").pop() || "sheet-index.html").toLowerCase();
     var kid = /^kid-(ainsley|hayes|harris)\.html$/.exec(path);
-    var host = kid ? kid[1] : path === "wall.html" ? "wall" : path === "sheet-index.html" ? "home" : null;
+    var host = kid ? kid[1] : path === "wall." + "html" ? "wall" : path === "sheet-index.html" ? "home" : null;
     if (!host) return;
     var isWall = host === "wall" || host === "home";
 

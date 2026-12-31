@@ -18,12 +18,34 @@ W, H = 960, 540
 SX, SY = W / 1920, H / 1080
 REGION = (30, 290, 1415, 1040)
 
+import shutil
+HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+try:
+    from PIL import Image
+    HAVE_PIL = True
+except ImportError:
+    HAVE_PIL = False
+
 def dec(path, w, h):
-    return subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+    if HAVE_FFMPEG:
+        return subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={w}:{h}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+    im = Image.open(path).convert("RGBA")
+    if im.size != (w, h):
+        im = im.resize((w, h), Image.Resampling.BOX)
+    return im.tobytes()
 
 def dims(path):
-    o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout.strip().split(",")
-    return int(o[0]), int(o[1])
+    if HAVE_FFMPEG:
+        o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout.strip().split(",")
+        return int(o[0]), int(o[1])
+    im = Image.open(path)
+    return int(im.size[0]), int(im.size[1])
+
+if not HAVE_FFMPEG and not HAVE_PIL:
+    print("SKIP janroll1 contrast: neither ffmpeg/ffprobe nor Pillow is installed, so the January art cannot be decoded", file=sys.stderr)
+    sys.exit(77)
+if not HAVE_FFMPEG:
+    print("janroll1 contrast: ffmpeg not found; decoding with Pillow", file=sys.stderr)
 
 def lum(r, g, b):
     def f(c):

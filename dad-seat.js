@@ -403,13 +403,14 @@
     /* HOLD1 E1 · kids-week alone dropping (held across midnight, no dated rows) keeps today's held cal-live rows */
     if (dt.why !== "revoked" && dt.feed === "kids-week" && _cal && !pfGone("cal-live")) { _kw = null; paint(); return; }
     _cal = null; _kw = null;
+    clearNeverCue();
     blankSeat();
   });
   window.addEventListener("privatefeed:view", function (ev) { var dt = (ev && ev.detail) || {}; if (dt.feed === "cal-live" || dt.feed === "kids-week") { _cal = null; _kw = null; load(); } });
   /* HOLD1 B4 · the as-of cue takes the right end of the wall foot row; the foot steps its type again in what is left */
   window.addEventListener("privatefeed:asof", function () { var r = document.querySelector("[data-dad-seat]"); if (r) fitWeek(r); });
   function load() {
-    H.loadCal(function (err, cal) { if (!err && cal && !pfGone("cal-live")) { _cal = cal; paint(); } });
+    H.loadCal(function (err, cal) { if (!err && cal && !pfGone("cal-live")) { _cal = cal; clearNeverCue(); paint(); } });
     fetch("kids-week.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (w) { if (w && !pfGone("kids-week")) { _kw = w; paint(); } }).catch(function () {});
   }
@@ -438,7 +439,44 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
   setInterval(tick, 30000);
   /* EMERG1 · no calendar after 8 s: a compact line, never a huge dead board */
-  setTimeout(function () { var root = document.querySelector("[data-dad-seat]"); if (!root || _cal) return; root.classList.add("ds-wait"); /* r5: keep "Reading your calendar" so HOLD1 nextBoot stays true; the compact look is ds-wait CSS only */ }, 8000);
+  /* SMALLFIX1 · EMERG1B r5 Alfred DA follow-up: a Dad seat whose calendar never arrives gets an as-of cue outside
+     [data-ds-next]. The next-boot text stays "Reading your calendar" (HOLD1 nextBoot). No stamp exists, so the cue
+     uses the shared no-stamp wording "Hub offline". */
+  /* HOLD1 wins (ruling, 10:56 PM CT Dec 30 2026): a hub outage fails closed with a blank screen, so this cue never
+     shows while the hub is down or unreachable. The hub counts as reachable only when a calendar feed answered live
+     (cal-live, kids-week or cal-months status "live") and nothing is dropped or revoked. Hub down, a 5xx/530, a
+     timeout, or no hub all leave those feeds offline or held, so the cue stays away. */
+  function hubReachable() {
+    var P = window.PrivateFeed, de = document.documentElement;
+    try {
+      if (!P || typeof P.state !== "function") return false;
+      if (de.hasAttribute("data-pf-dropped") || de.hasAttribute("data-pf-revoked")) return false;
+      if (pfGone("cal-live") || pfGone("kids-week")) return false;
+      var f = P.state().feeds || {}, names = ["cal-live", "kids-week", "cal-months"];
+      for (var i = 0; i < names.length; i++) if (f[names[i]] && f[names[i]].status === "live") return true;
+      return false;
+    } catch (e) { return false; }
+  }
+  function neverArrivedCue() {
+    var root = document.querySelector("[data-dad-seat]");
+    if (!root || _cal) return;
+    if (!hubReachable()) { clearNeverCue(); return; }
+    if (root.querySelector("[data-pf-asof]:not([hidden])")) return;   /* the shared cue already says it */
+    var cue = root.querySelector("[data-ds-asof-never]");
+    if (!cue) {
+      cue = document.createElement("p");
+      cue.setAttribute("data-ds-asof-never", "");
+      cue.style.cssText = "display:block;margin:0;padding:0;font-size:16px;line-height:1.3;font-weight:600;letter-spacing:.02em";
+      var foot = root.querySelector("[data-ds-foot]");
+      if (foot && foot.parentNode === root) root.insertBefore(cue, foot.nextSibling);
+      else root.appendChild(cue);
+    }
+    cue.textContent = "Hub offline";
+    cue.hidden = false;
+  }
+  function clearNeverCue() { var c = document.querySelector("[data-dad-seat] [data-ds-asof-never]"); if (c && c.parentNode) c.parentNode.removeChild(c); }
+  setTimeout(function () { var root = document.querySelector("[data-dad-seat]"); if (!root || _cal) return; root.classList.add("ds-wait"); neverArrivedCue(); /* r5: keep "Reading your calendar" so HOLD1 nextBoot stays true; the compact look is ds-wait CSS only */ }, 8000);
+  setInterval(function () { var root = document.querySelector("[data-dad-seat]"); if (!root) return; if (_cal || !hubReachable()) { clearNeverCue(); return; } if (root.classList.contains("ds-wait")) neverArrivedCue(); }, 2000);
   setInterval(load, 5 * 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();

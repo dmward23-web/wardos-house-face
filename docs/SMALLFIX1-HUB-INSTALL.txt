@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# SMALLFIX1 hub-side INSTALL. Atlas only, after Alfred PASSes this package. Wright runs none of it.
+# Source: a copy of /workspace/wardos-pulserepoint/r2 (HOOKFIX1 r1, Alfred PASS with conditions, Dec 30 2026 10:12 AM CT),
+# with one change: routine-cell.ts flushes a buffered partial line in a finally block.
+# This procedure stages the changed routine-cell.ts beside r2 as /workspace/wardos-pulserepoint/r2s. It changes no routine.
+# r1, r2 and the frozen hookfix1r1-6b47c9bc package are left unchanged.
+# One command per line; any failed check STOPs the procedure. Run these lines in one bash shell.
+D=(/workspace/wardos-packages/smallfix1r2-????????)
+if [ "${#D[@]}" -ne 1 ]; then echo "STOP: expected exactly one frozen smallfix1r2 dir"; exit 1; fi
+P=$(/usr/bin/realpath -e -- "${D[0]}") || { echo "STOP: no frozen smallfix1r2 dir"; exit 1; }
+/usr/bin/test "$(/usr/bin/sha256sum -- "$P/SUMS" | /usr/bin/cut -c1-8)" = "${P##*-}" || { echo "STOP: P does not match its SUMS"; exit 1; }
+(builtin cd "$P" && /usr/bin/sha256sum -c --strict --quiet SUMS) || { echo "STOP: a package file does not match SUMS"; exit 1; }
+/usr/bin/test "$(/usr/bin/sha256sum -- /workspace/wardos-pulserepoint/backup/STEP0a-0c-saved-20261224-0630.txt | /usr/bin/cut -c1-64)" = d708bdb9349189d8087f1694b35023b799a3054cde2a91edc9a588b333679618 || { echo "STOP: the saved STEP 0a/0c text is missing or changed"; exit 1; }
+if [ -e /workspace/wardos-pulserepoint/r2s ]; then echo "STOP: /workspace/wardos-pulserepoint/r2s already exists"; exit 1; fi
+/usr/bin/mkdir -- /workspace/wardos-pulserepoint/r2s || { echo "STOP: cannot create r2s"; exit 1; }
+for n in routine-cell.ts judge.py cell-box.py wall-probe.js hub-status.sh acer-pulse.sh; do /usr/bin/cp -- "$P/hub-side/$n" "/workspace/wardos-pulserepoint/r2s/$n" || { echo "STOP: copy failed"; exit 1; }; done
+for n in routine-cell.ts judge.py cell-box.py wall-probe.js hub-status.sh acer-pulse.sh; do /usr/bin/cmp -- "$P/hub-side/$n" "/workspace/wardos-pulserepoint/r2s/$n" || { echo "STOP: staged r2s differs from the package"; exit 1; }; done
+# Routine change, Atlas only, after Alfred's PASS:
+# Run /workspace/wardos-pulserepoint/r2s/routine-cell.ts once as one TS cell in the real runtime, then change the calendar refresh routine to r2s.
+# Expect "PULSEREPOINT RESULT hub rc 0" and, between 5 and 7 AM CT, "PULSEREPOINT RESULT pulse rc 0"; outside that window pulse rc is skipped.
+# STOP RULE (IL-196): if verification fails, Atlas restores STEP 0a and STEP 0c from the saved text
+# /workspace/wardos-pulserepoint/backup/STEP0a-0c-saved-20261224-0630.txt, pasted back in place of STEP 0a and 0c.
+# Do not roll back to /workspace/wardos-pulserepoint/r1/routine-cell.ts: r1 fails the type check with eight TS2591 errors.
+# If any part is later committed and pushed, Atlas stops by running git revert --no-edit on that commit, then restores STEP 0a and 0c from the saved text.
+# No git history rewrite or reset is needed. Wright runs none of it.

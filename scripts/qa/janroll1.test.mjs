@@ -251,8 +251,11 @@ test("delivered art: all 108 manifest slots are ready and every referenced file 
   assert.equal(files.size, 69);
 });
 
-test("chore-text contrast over every kid phase bg and week is >= 4.5:1 (composited, non-browser)", () => {
+test("chore-text contrast over every kid phase bg and week is >= 4.5:1 (composited, non-browser)", (t) => {
   const r = spawnSync("python3", [path.join(ROOT, "scripts/qa/janroll1_contrast.py")], { encoding: "utf8", timeout: 600000 });
+  /* SMALLFIX1: CI has no ffmpeg. The script decodes with Pillow instead; only when neither decoder exists does it exit 77,
+     and then this test is SKIPPED with that reason, never passed. */
+  if (r.status === 77) { t.skip("janroll1 contrast not run: " + String(r.stderr || "").trim().slice(-300)); return; }
   let j = null; try { j = JSON.parse(r.stdout); } catch (e) { /* */ }
   assert.equal(r.status, 0, "contrast rc " + r.status + " " + (j ? JSON.stringify({ worst: j.worst_min, fails: j.fails }) : r.stderr.slice(-800)));
   assert.equal(j.cases, 60);

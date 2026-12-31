@@ -5,6 +5,49 @@ from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1]
+
+# IL-199 (Alfred): the bank text can clear after the non-empty wait returns. Require it to stay
+# non-empty for about 1 s across repeated reads. If it clears, record whether a DOM mutation or a
+# network refresh did it.
+BANK_STABLE_JS = """async () => {
+  const read = () => { const b = document.querySelector('.kb-bank'); return b ? (b.textContent || '').trim() : ''; };
+  const log = [];
+  const obs = new MutationObserver((ms) => {
+    for (const m of ms) {
+      const t = m.target;
+      const el = t && t.nodeType === 1 ? t : (t && t.parentElement);
+      log.push({ kind: 'dom', type: m.type, cls: el ? String(el.className || el.nodeName).slice(0, 60) : '' });
+    }
+  });
+  obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  const net = [];
+  const origFetch = window.fetch;
+  if (typeof origFetch === 'function') window.fetch = function () { try { net.push(String(arguments[0] || '').split('?')[0].slice(-80)); } catch (e) {} return origFetch.apply(this, arguments); };
+  const seen = performance.getEntriesByType('resource').length;
+  const t0 = performance.now();
+  let cleared = null;
+  const samples = [];
+  while (performance.now() - t0 < 1000) {
+    const txt = read();
+    samples.push(txt ? 1 : 0);
+    if (!txt && cleared === null) {
+      const later = net.slice(-6);
+      cleared = { atMs: Math.round(performance.now() - t0), dom: log.slice(-6), network: later.slice(-6) };
+    }
+    await new Promise(r => setTimeout(r, 100));
+  }
+  obs.disconnect();
+  if (typeof origFetch === 'function') window.fetch = origFetch;
+  return { text: read(), cleared: cleared, samples: samples.length, emptySamples: samples.filter(x => !x).length };
+}"""
+
+def require_bank_stable(pg, who):
+    pg.wait_for_function("() => { const bank = document.querySelector('.kb-bank'); return !!bank && (bank.textContent || '').trim() !== ''; }", timeout=5000)
+    st = pg.evaluate(BANK_STABLE_JS)
+    if st.get("cleared") or not (st.get("text") or "").strip():
+        raise AssertionError("IL-199 %s bank text did not stay non-empty for 1 s: %s" % (who, json.dumps(st)))
+    return st
+
 TOKEN = "kc3-qa-token-1234567890"
 
 def ctl(payload):
@@ -61,6 +104,7 @@ def run_all():
             pgA.wait_for_selector('#sec-kc[data-kc-custody="known"]', timeout=12000)
             pgA.evaluate("() => HouseTapSync.pull().then(() => { KidChores.refresh(); KidBank.refresh(); return HouseTapSync.push(); })")
             pgA.wait_for_selector(".kb-bank", timeout=5000)
+            require_bank_stable(pgA, "A")
             infoA = pgA.evaluate("""() => {
                 const bank = document.querySelector('.kb-bank');
                 const sec = document.getElementById('sec-kc');
@@ -85,6 +129,7 @@ def run_all():
             pgB.wait_for_selector('#sec-kc[data-kc-custody="known"]', timeout=12000)
             pgB.evaluate("() => HouseTapSync.pull().then(() => { KidChores.refresh(); KidBank.refresh(); })")
             pgB.wait_for_selector(".kb-bank", timeout=5000)
+            require_bank_stable(pgB, "B")
             txtB = pgB.evaluate("() => document.querySelector('.kb-bank')?.textContent || ''")
             assert "Bank of Dad" in txtB and "$" not in txtB, f"B phone kid bank wrong (EMERG1A: no $; the figure is checked on the Dad sheet): {txtB}"
 

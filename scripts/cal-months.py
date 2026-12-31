@@ -202,6 +202,9 @@ const out = body.map((row) => {
   const moneyF = titles.concat([fold(raw.location || '')]);
   if (MONEY.test(moneyF.join(' \n ')) || moneyF.some((f) => HFL.moneyFree(f) !== f)) return '';   /* money rows drop whole, never a stripped "Pay rent" */
   /* TUTORFIX1 · the page law reads "tutoring" as an appointment, so this one title skips that read; the locked health and custody words still apply */
+  /* SMALLFIX1 · TUTORFEED1 r2 follow-up (Alfred DA): drop a tutoring row whose title or notes say cancelled / canceled,
+     even when the calendar leaves the event confirmed. */
+  if (TUTOR && /\bcancel+ed\b/i.test(all)) return '';
   if (TUTOR && typeof HED.lockedHide === 'function' && !HED.lockedHide(ev, 'shared') && !HFL.isCustody(s)) return s.replace(/\s{2,}/g, ' ').trim();
   const r = HED.summarize(ev, 'shared'), r0 = HED.summarize(Object.assign({}, ev, { summary: rawTitle, title: rawTitle, what: rawTitle }), 'shared');
   if (!r || typeof r.title !== 'string' || !r.title.trim() || !r0) return '';

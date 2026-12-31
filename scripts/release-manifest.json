@@ -27,8 +27,6 @@
   "EMERG1B3",
   "EMERG1B4",
   "EMERG1B5",
-  "EMERG1M1R3",
-  "EMERG1M1R4",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -83,6 +81,7 @@
   "SHEETCLK1",
   "SHEETCLK2",
   "SHEETCLK3",
+  "SMALLFIX1",
   "SNOWIN1",
   "SPOT1",
   "SPOTIFY2",
@@ -104,7 +103,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "EMERG1M1R3",
+  "token": "JANROLL1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -996,7 +995,7 @@
   }
  },
  "cur": {
-  "token": "EMERG1M1R4",
+  "token": "SMALLFIX1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1018,10 +1017,9 @@
     ]
    },
    "away-filter.js": {
-    "sha": "f32cb203",
+    "sha": "5a704dea",
     "tags": [
-     "AWAYLAW1",
-     "SUNHOME1"
+     "SMALLFIX1"
     ]
    },
    "calendar-world.js": {
@@ -1032,9 +1030,9 @@
     ]
    },
    "dad-seat.js": {
-    "sha": "441bc360",
+    "sha": "8c51c8e3",
     "tags": [
-     "EMERG1B5"
+     "SMALLFIX1"
     ]
    },
    "emerg1-back.js": {
@@ -1375,9 +1373,9 @@
     ]
    },
    "janroll1/janroll1.js": {
-    "sha": "297958a4",
+    "sha": "4b9ff1c3",
     "tags": [
-     "EMERG1M1R4"
+     "SMALLFIX1"
     ]
    },
    "jar-engine.js": {

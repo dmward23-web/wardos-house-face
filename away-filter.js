@@ -217,8 +217,18 @@
     if (DAD_ACT.test(t)) return true;
     return /\bschool\b/i.test(t) && /\b(?:Dad|Dan)\b/.test(t);
   }
+  /* SMALLFIX1 · Dan's ruling, 10:02 AM CT Dec 30 2026: Ainsley's tutoring shows on the wall EVERY Thursday, including
+     Jan 14 and Jan 28 (her mom's weeks). The away rule skips ONLY her tutoring rows; every other away-week filter stays. */
+  var TUTOR_KEEP = /^(?:Ainsley(?:\s*[\u00b7\u2014\u2013:-]\s*)?(?:[A-Z][a-z]+\s+)?(?:math\s+)?tutoring|Tutoring)(?:\s*\u00b7\s*\d{1,2}:\d{2})?$/;
+  function ainsleyTutoring(o) {
+    if (!o || typeof o !== "object") return false;
+    if (o.c != null && o.c !== "ain") return false;
+    var labels = [o.l, o.summary, o.title, o.what].filter(function (v) { return typeof v === "string" && v.trim(); });
+    return labels.length > 0 && labels.every(function (v) { return TUTOR_KEEP.test(v.trim()); });
+  }
   function keepItem(o, nowMs, opts) {
     if (!MONTHS || !isKidItem(o)) return true;
+    if (ainsleyTutoring(o)) return true;
     var w = whenOf(o, nowMs || now());
     if (!w) return true;
     var dad = opts && opts.dadOnly != null ? !!opts.dadOnly : isDanView();

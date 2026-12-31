@@ -13,7 +13,7 @@
 <script src="house-sound.js?v=MERGE1C"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192-hf1.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1" id="hf-viewport" />
-<script src="away-filter.js?v=SUNHOME1" data-away-install></script>
+<script src="away-filter.js?v=SMALLFIX1" data-away-install></script>
 <script>/* Phones get the agenda. The wall keeps 1080. */(function(){try{var w=Math.min(screen.width,screen.height);if(w&&w<=600){var v=document.getElementById("hf-viewport");if(v)v.setAttribute("content","width=device-width, initial-scale=1, viewport-fit=cover");}}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="apple-touch-icon-hf1.png" />
@@ -897,7 +897,8 @@
   function sameOccurrenceTime(a, b) {
     if (!a || !b) return true; /* one feed has no time for this event */
     if (a.min === b.min) return true;
-    if (!a.exact || !b.exact) return a.min % 720 === b.min % 720;
+    /* IL-197: an exact am/pm or ISO start on either side must be on both sides; otherwise "8:00" could merge with "8:00 AM" and with "8:00 PM" */
+    if (!a.exact || !b.exact) return !a.exact && !b.exact && a.min % 720 === b.min % 720;
     return false;
   }
   function modelDay(iso) {
