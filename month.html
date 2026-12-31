@@ -877,6 +877,29 @@
      kid-row name test would drop it from her own month. On Ainsley's month that chip stays; other kid months still drop it. */
   function tutorChip(label) { return /^Tutoring(?:\b|$)/.test(String(label || "")); }
   function wallDrop(label) { var W = window.WardWall, k = wallView(); if (k === "ainsley" && tutorChip(label)) return false; return !!W && (k ? !W.kidRow(label, k) : W.dadPrivate(label)); }
+  /* EMERG1 M1 r2 · the start time used to tell wall occurrences apart. Display labels often drop the clock, so read the source. */
+  var OCC_CLOCK = /(\d{1,2}):(\d{2})(?:\s*(a\.?m\.?|p\.?m\.?|[ap](?![a-z])))?/i;
+  function occurrenceTime(raw, src) {
+    var iso = src && !src.allDay ? isoMinutes(src.start || src.startIso || "") : null;
+    var texts = [String(raw || "")];
+    if (src && !src.allDay) texts.push(String(src.time || src.when || ""));
+    for (var i = 0; i < texts.length; i++) {
+      var m = OCC_CLOCK.exec(texts[i]);
+      if (!m) continue;
+      var h = +m[1], mi = +m[2], ap = (m[3] || "").toLowerCase().charAt(0);
+      if (ap && h >= 1 && h <= 12) return { min: ((h % 12) + (ap === "p" ? 12 : 0)) * 60 + mi, exact: true };
+      if (h === 0 || h >= 13) return { min: h * 60 + mi, exact: true };
+      if (iso != null) return { min: sortMin(m[1] + ":" + m[2], iso), exact: true };
+      return { min: sortMin(m[1] + ":" + m[2], null), exact: false };
+    }
+    return iso == null ? null : { min: iso, exact: true };
+  }
+  function sameOccurrenceTime(a, b) {
+    if (!a || !b) return true; /* one feed has no time for this event */
+    if (a.min === b.min) return true;
+    if (!a.exact || !b.exact) return a.min % 720 === b.min % 720;
+    return false;
+  }
   function modelDay(iso) {
     var chips = {}, rows = [], counts = repeatCounts();
     var monthDay = DATA && DATA.days && DATA.days[iso];
@@ -888,7 +911,7 @@
         chips[chipKey(label) || label.toLowerCase()] = label;
       } else if (String(ev.start || "").slice(0, 10) === iso) {
         var timed = /\d{1,2}:\d{2}/.test(label);
-        rows.push({ c: colorOf(label), l: label, min: timed ? sortMin(label, isoMinutes(ev.start)) : null });
+        rows.push({ c: colorOf(label), l: label, min: timed ? sortMin(label, isoMinutes(ev.start)) : null, at: occurrenceTime(ev.summary, ev) });
       }
     });
     var inLive = !!(LIVE && LIVE.windowStart && iso >= LIVE.windowStart && iso <= (LIVE.windowEnd || LIVE.windowStart));
@@ -906,7 +929,7 @@
           if (!chips[repeatKey]) chips[repeatKey] = label;
           return;
         }
-        rows.push({ c: it.c || colorOf(label), l: label, min: sortMin(label, min) });
+        rows.push({ c: it.c || colorOf(label), l: label, min: sortMin(label, min), at: occurrenceTime(it.l, it) });
       });
     }
     rows.sort(function (a, b) {
@@ -989,11 +1012,22 @@
         html += '<a class="day' + (isToday2 ? " today" : "") + (wkPast ? " wf-past" : "") + '" data-away-day="' + k2 + '" href="sheet-today.html' + (isToday2 ? "" : "?d=" + k2) + '">' + '<div class="day-top"><span class="dom">' + dn + "</span>" + (isToday2 ? '<span class="day-tag">today</span>' : "") + "</div>";
         html += '<div class="blocks">';
         /* P1FIX B32 · wall cells show at most 3 items at 15 px, then one "+N" line (the day opens Today for the rest) */
-        var shown2 = (day2 ? day2.items : []).map(function (it) {
-          var label = plainWords(it.l, it);
-          if (!label || (window.HouseFaceLaw && HouseFaceLaw.isDressDay(label)) || ownerRow(label) || (wallView() && wallDrop(label))) return null;
-          return { c: it.c, l: label };
-        }).filter(Boolean);
+        /* EMERG1 M1 · the wall cell is built from the same merged day as the phone list (cal-months + cal-live), deduped */
+        var merged = modelDay(k2), seen = {};
+        var shown2 = merged.chips.map(function (l) { return { c: colorOf(l), l: l }; }).concat(merged.rows).filter(function (it) {
+          var rawLabel = String(it.l), at = it.at || occurrenceTime(rawLabel, null);
+          var sig = rawLabel.toLowerCase().replace(new RegExp(OCC_CLOCK.source, "ig"), "").replace(/[^a-z0-9]+/g, "");
+          if (!sig) sig = rawLabel.toLowerCase().replace(/[^a-z0-9]+/g, "");
+          var key = sig ? "n:" + sig : "r:" + rawLabel;
+          var prior = seen[key] || (seen[key] = []);
+          var same = prior.find(function (p) { return p.at && at && sameOccurrenceTime(p.at, at); });
+          if (!same) same = prior.find(function (p) { return sameOccurrenceTime(p.at, at); });
+          if (same) { if (!same.at && at) same.at = at; return false; }
+          prior.push({ at: at }); return true;
+        });
+        /* EMERG1 M1 · Dec 5 ruling: Ainsley's weekly tutoring stays painted on the wall Month, so when the merged day puts it below the first line it moves up to the first line, where the base wall cell paints it */
+        var tIdx = shown2.findIndex(function (it) { return tutorChip(it.l); });
+        if (tIdx > 0) shown2.unshift(shown2.splice(tIdx, 1)[0]);
         shown2.slice(0, 3).forEach(function (it) { html += '<div class="blk ' + esc(it.c) + '">' + esc(it.l) + "</div>"; });
         if (shown2.length > 3) html += '<div class="blk more">+' + (shown2.length - 3) + " more</div>";
         html += "</div></a>";

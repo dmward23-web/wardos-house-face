@@ -33,11 +33,11 @@ test("K1: the month page opened from a kid board keeps only that kid's rows and 
   assert.match(m, /emerg1-wall\.js\?v=/);
 });
 
-test("month at 1920 with no kid is built from cal-months only, exactly as on the base; the kid filter acts only with ?kid=", () => {
+test("month at 1920 with no kid is built from the merged day (EMERG1 M1); the kid filter still acts through modelDay", () => {
   const m = rd("month.html");
-  assert.match(m, /var shown2 = \(day2 \? day2\.items : \[\]\)\.map/);
-  assert.match(m, /ownerRow\(label\) \|\| \(wallView\(\) && wallDrop\(label\)\)\) return null;/);
-  assert.doesNotMatch(m, /var merged = modelDay/);
+  assert.match(m, /var merged = modelDay\(k2\), seen = \{\};/);
+  assert.doesNotMatch(m, /var shown2 = \(day2 \? day2\.items : \[\]\)\.map/);
+  assert.match(m, /ownerRow\(label\) \|\| wallDrop\(label\)\) return;/);
   assert.equal(W.kidView(""), "");
   assert.equal(W.kidView("?from=sheet-index.html"), "");
 });

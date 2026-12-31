@@ -8,8 +8,15 @@ from pw_chrome import launch_kw
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-SHOTS = Path(os.environ.get("JANROLL1_SHOTS", "/workspace/wright-scratch2/janroll1-shots"))
-SHOTS.mkdir(parents=True, exist_ok=True)
+# M1 r4: never a fixed shared dir. The install guard keeps everything but the run dir read-only, and the old
+# default /workspace/wright-scratch2/janroll1-shots failed there (Errno 30). JANROLL1_SHOTS still wins when set;
+# otherwise a fresh dir under TMPDIR (the guard sets TMPDIR to RUN/tmp), else the system temp dir.
+import tempfile
+if os.environ.get("JANROLL1_SHOTS"):
+    SHOTS = Path(os.environ["JANROLL1_SHOTS"])
+    SHOTS.mkdir(parents=True, exist_ok=True)
+else:
+    SHOTS = Path(tempfile.mkdtemp(prefix="janroll1-shots-", dir=os.environ.get("TMPDIR") or None))
 PERF_S = float(os.environ.get("JANROLL1_PERF_S", "30"))
 
 class H(SimpleHTTPRequestHandler):
@@ -338,12 +345,28 @@ def main():
                        sceneOpacity: sc ? +getComputedStyle(sc).opacity : null, heldInline, bgPainted: !!(bg && !bg.hasAttribute('data-jr-standin') && (getComputedStyle(bg).backgroundImage.includes('url(') || (bg.querySelector('canvas.jr-bg-cv') && getComputedStyle(bg.querySelector('canvas.jr-bg-cv')).display !== 'none'))),
                        mode: document.documentElement.getAttribute('data-scene-mode'), videoPaused: (document.getElementById('bg') || {}).paused }; }"""
             bd = {}
+            # M1 r4: Dec 31 23:59 prep decodes 12 bitmaps + composites 9 canvas steps across rAF (~3.3 s+ under load),
+            # so a fixed 3000 ms wait raced prep completion. Wait on rAF for night === 'ready' (bounded at 20 s) and read
+            # prepState on that exact frame so IL-195 (setting preparedBeforeMidnight in queuePhase, before the 1 s tick) stays tested.
+            WAIT_NIGHT_PREP = """() => new Promise((resolve) => {
+              const deadline = performance.now() + 20000;
+              const check = () => {
+                const p = window.JanRoll1 && JanRoll1.prepState ? JanRoll1.prepState() : null;
+                if ((p && p.night === 'ready') || performance.now() >= deadline) return resolve(p);
+                requestAnimationFrame(check);
+              };
+              requestAnimationFrame(check);
+            })"""
             for label, iso, wait in [("dec31_2359", "2026-12-31T23:59:00-06:00", 3000), ("jan03", "2027-01-03T12:00:00-06:00", 5000)]:
                 ctx, pg, errs = new_page(br)
-                pg.goto(url(base, "wall.html", iso), wait_until="load"); pg.wait_for_timeout(wait)
-                bd[label] = pg.evaluate(BD)
+                pg.goto(url(base, "wall.html", iso), wait_until="load")
                 if label == "dec31_2359":
-                    bd[label]["prep"] = pg.evaluate("() => window.JanRoll1 && JanRoll1.prepState ? JanRoll1.prepState() : null")
+                    prep_now = pg.evaluate(WAIT_NIGHT_PREP)
+                    bd[label] = pg.evaluate(BD)
+                    bd[label]["prep"] = prep_now
+                else:
+                    pg.wait_for_timeout(wait)
+                    bd[label] = pg.evaluate(BD)
                 ctx.close()
             # Feb 1: hold the backdrop in January first, then move the engine clock to Feb 1 00:00 CT and check it returns
             ctx, pg, errs = new_page(br)

@@ -583,6 +583,8 @@
         if (prep.phaseDone[p] === "failed") return;
         prep.canvases[p] = cv;
         prep.phaseDone[p] = "ready";
+        /* IL-195: record the pre-midnight night prep when the phase becomes ready, not only on the next 1 s tick */
+        if (p === "night" && nowMs() < T0) prep.preparedBeforeMidnight = true;
       });
     }
     function runPrep() {

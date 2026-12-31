@@ -5,6 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -19,11 +20,13 @@ const KIDS = ["kid-ainsley.html", "kid-hayes.html", "kid-harris.html"];
 let R = null;
 function run() {
   if (R) return R;
-  const r = spawnSync(PY, [path.join(ROOT, "scripts/qa/janroll1_render.py")], { encoding: "utf8", timeout: 600000, cwd: ROOT });
+  // M1 r4: shots go to a fresh dir under TMPDIR (RUN/tmp under the install guard), never the fixed shared janroll1-shots dir.
+  const shots = process.env.JANROLL1_SHOTS || fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "janroll1-shots-"));
+  const r = spawnSync(PY, [path.join(ROOT, "scripts/qa/janroll1_render.py")], { encoding: "utf8", timeout: 600000, cwd: ROOT, env: { ...process.env, JANROLL1_SHOTS: shots } });
   assert.equal(r.status, 0, (r.stderr || "").slice(-1500));
   R = JSON.parse(r.stdout.trim().split("\n").pop());
-  fs.mkdirSync("/workspace/wright-scratch2/janroll1-shots", { recursive: true });
-  fs.writeFileSync("/workspace/wright-scratch2/janroll1-shots/janroll1-render.json", JSON.stringify(R, null, 1));
+  fs.mkdirSync(shots, { recursive: true });
+  fs.writeFileSync(path.join(shots, "janroll1-render.json"), JSON.stringify(R, null, 1));
   console.log("JANROLL1 perf", JSON.stringify(R.perf));
   return R;
 }

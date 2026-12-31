@@ -27,6 +27,8 @@
   "EMERG1B3",
   "EMERG1B4",
   "EMERG1B5",
+  "EMERG1M1R3",
+  "EMERG1M1R4",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -102,7 +104,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "SPOT1",
+  "token": "EMERG1M1R3",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -466,6 +468,24 @@
     "sha": "19b41eaf",
     "tags": [
      "GRAPHICS2"
+    ]
+   },
+   "janroll1/janroll1-config.js": {
+    "sha": "ceaae7a6",
+    "tags": [
+     "JANROLL1"
+    ]
+   },
+   "janroll1/janroll1.css": {
+    "sha": "9545e05c",
+    "tags": [
+     "JANROLL1R2"
+    ]
+   },
+   "janroll1/janroll1.js": {
+    "sha": "acb06c42",
+    "tags": [
+     "JANROLL1"
     ]
    },
    "jar-engine.js": {
@@ -976,7 +996,7 @@
   }
  },
  "cur": {
-  "token": "JANROLL1",
+  "token": "EMERG1M1R4",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1355,9 +1375,9 @@
     ]
    },
    "janroll1/janroll1.js": {
-    "sha": "acb06c42",
+    "sha": "297958a4",
     "tags": [
-     "JANROLL1"
+     "EMERG1M1R4"
     ]
    },
    "jar-engine.js": {

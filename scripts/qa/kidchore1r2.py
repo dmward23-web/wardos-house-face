@@ -47,9 +47,28 @@ def open_ctx(browser, base_url, viewport, dpr=1, paired=True, clock_ms=None, clo
     return ctx
 
 def wait_kc(pg, timeout=12000, custody="known"):
+    """Wait until the chores section is present and visible.
+    The old 12 s Playwright wait could expire after the locator had already
+    resolved visible, on a loaded box, on both the live base and M1.
+    Poll the condition itself, at most 60 times, 500 ms apart (about 30 s)."""
     sel = f'#sec-kc[data-kc-custody="{custody}"]' if custody else "#sec-kc"
-    pg.wait_for_selector(sel, timeout=timeout)
-    pg.wait_for_timeout(150)
+    limit = 60
+    last = "not checked"
+    for _ in range(limit):
+        try:
+            last = pg.evaluate("""(sel) => {
+              const el = document.querySelector(sel);
+              if (!el) return "missing";
+              const vis = !!(el.getClientRects().length) && getComputedStyle(el).visibility !== "hidden";
+              return vis ? "visible" : "hidden";
+            }""", sel)
+        except Exception as e:
+            last = "evaluate failed: " + str(e).splitlines()[0]
+        if last == "visible":
+            pg.wait_for_timeout(150)
+            return
+        pg.wait_for_timeout(500)
+    raise AssertionError(f"{sel} not ready after {limit} checks ({last})")
 
 def sync_pull(pg, custody="known"):
     try:
