@@ -6,6 +6,7 @@
    Home is 96 stage px (72.5 CSS px at 0.7556). ?diag=1 is a local overlay only. */
 if (typeof document !== "undefined" && typeof document.write === "function" && document.readyState === "loading") {
   if (!window.HouseAudit) document.write('<script src="house-audit.js?v=AUDIT1"><\/script>');
+  if (!document.querySelector('script[src*="emerg2-phone.js"]')) document.write('<script src="emerg2-phone.js?v=EMERG2"><\/script>'); /* EMERG2 phone layout */
   /* IDLEONCE1 source: house-links may have queued house-home.js in the same document.write batch; honour its flag. */
   if (!window.__wardosHomeQueued && !document.querySelector('script[src*="house-home.js"]')) { window.__wardosHomeQueued = 1; document.write('<script src="house-home.js?v=R58HOME"><\/script>'); }
 }
@@ -198,8 +199,23 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     if (!any || bad) return null;
     return dead ? "not all" : rest;
   }
+  var wmRules = [];
+  /* EMERG2: on a phone the viewport media rules must see the real phone viewport again. */
+  function wallMediaRestore() {
+    for (var i = 0; i < wmRules.length; i++) { try { wmRules[i].media.mediaText = wmRules[i].__wmOrig; } catch (e) {} }
+    document.documentElement.removeAttribute("data-wallmedia");
+  }
+  function wallMediaRewall() {
+    for (var i = 0; i < wmRules.length; i++) {
+      var rr = wmRules[i], parts = rr.__wmOrig.split(","), out = [];
+      for (var j = 0; j < parts.length; j++) { var t = wmQuery(parts[j]); out.push(t === null ? parts[j].trim() : t); }
+      try { rr.media.mediaText = out.join(", "); } catch (e) {}
+    }
+  }
+  function wasPhone() { return document.documentElement.getAttribute("data-emerg2-phone") === "1"; }
   function wallMedia() {
     var de = document.documentElement;
+    if (phoneMode()) return;
     if (de.getAttribute("data-wardos-stage") !== "1" || (global.innerWidth || 0) >= 1920) return;
     de.setAttribute("data-wallmedia", "1");
     var walk = function (rules) {
@@ -209,7 +225,7 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
           if (!r.__wm) {
             var parts = r.media.mediaText.split(","), out = [], hit = false;
             for (var j = 0; j < parts.length; j++) { var t = wmQuery(parts[j]); if (t === null) out.push(parts[j].trim()); else { out.push(t); hit = true; } }
-            if (hit) { try { r.media.mediaText = out.join(", "); } catch (e) {} }
+            if (hit) { try { r.__wmOrig = r.media.mediaText; r.media.mediaText = out.join(", "); wmRules.push(r); } catch (e) {} }
             r.__wm = 1;
           }
           walk(r.cssRules);
@@ -240,8 +256,134 @@ if (typeof document !== "undefined" && typeof document.write === "function" && d
     m.setAttribute("content", c.replace(/[\s,]*$/, "") + ", minimum-scale=1");
   }
 
+  /* EMERG2: phone portrait (<= 500 CSS px wide). No 1920 stage scaling; emerg2-phone.css reflows the board.
+     prism-face.js, wardos-deck.js and house-home.js pin wall positions with inline !important, which beats any
+     stylesheet rule, so phone mode lifts those pins (saving each element's style attribute once) and puts them
+     back when the viewport leaves phone mode. */
+  function phoneMode() {
+    var w = global.innerWidth || 0, h = global.innerHeight || 0;
+    return w > 0 && w <= 500 && h > w;
+  }
+  var PIN_PROPS = ["position", "left", "top", "right", "bottom", "width", "min-width", "max-width", "height", "min-height", "max-height", "transform", "margin", "inset"];
+  var savedPins = [];
+  var pinObserver = null;
+  var lifting = false;
+  function isHome(el) { return el.classList && (el.classList.contains("wardos-home") || el.classList.contains("kw-home") || el.classList.contains("hub-home")); }
+  function liftPins() {
+    if (lifting) return;
+    lifting = true;
+    try {
+      var all = document.querySelectorAll("[style]");
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        if (isHome(el) || el.id === "acer-cover") continue;
+        var st = el.style, hit = false, k;
+        for (k = 0; k < PIN_PROPS.length; k++) {
+          var p = PIN_PROPS[k];
+          if (st.getPropertyPriority(p) !== "important") continue;
+          var v = st.getPropertyValue(p);
+          if ((p === "left" || p === "width" || p === "min-width" || p === "right") && /^-?\d+(\.\d+)?px$/.test(v) && (p === "left" || p === "right" ? Math.abs(parseFloat(v)) > 0 : parseFloat(v) > 300)) { hit = true; break; }
+          if (p === "position" && (v === "absolute" || v === "fixed") && /px/.test(st.getPropertyValue("left")) && parseFloat(st.getPropertyValue("left")) > 300) { hit = true; break; }
+        }
+        if (!hit) continue;
+        if (el.getAttribute("data-emerg2-pin") !== "1") {
+          savedPins.push([el, el.getAttribute("style")]);
+          el.setAttribute("data-emerg2-pin", "1");
+        }
+        for (k = 0; k < PIN_PROPS.length; k++) st.removeProperty(PIN_PROPS[k]);
+      }
+      phoneHome(true);
+    } finally { lifting = false; }
+  }
+  function restorePins() {
+    for (var i = 0; i < savedPins.length; i++) {
+      var el = savedPins[i][0];
+      el.removeAttribute("data-emerg2-pin");
+      if (savedPins[i][1] === null) el.removeAttribute("style"); else el.setAttribute("style", savedPins[i][1]);
+    }
+    savedPins = [];
+    phoneHome(false);
+  }
+  var PHONE_HOME = { left: "12px", top: "12px", width: "48px", height: "48px", "min-width": "48px", "min-height": "48px", "max-width": "48px", "max-height": "48px", "border-radius": "12px" };
+  var WALL_HOME = { left: "48px", top: "48px", width: "96px", height: "96px", "min-width": "96px", "min-height": "96px", "max-width": "96px", "max-height": "96px" };
+  function phoneHome(on) {
+    var all = document.querySelectorAll("a.wardos-home, a.kw-home, a.hub-home, button.kw-home");
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i];
+      if (on) {
+        if (b.getAttribute("data-emerg2-home") !== "1") { savedPins.push([b, b.getAttribute("style"), "home"]); b.setAttribute("data-emerg2-home", "1"); }
+        Object.keys(PHONE_HOME).forEach(function (k) { if (b.style.getPropertyValue(k) !== PHONE_HOME[k]) b.style.setProperty(k, PHONE_HOME[k], "important"); });
+        var im = b.querySelector("img");
+        if (im) { im.style.setProperty("width", "30px", "important"); im.style.setProperty("height", "30px", "important"); }
+      } else if (b.getAttribute("data-emerg2-home") === "1") {
+        b.removeAttribute("data-emerg2-home");
+        var im2 = b.querySelector("img");
+        if (im2) { im2.style.removeProperty("width"); im2.style.removeProperty("height"); }
+      }
+    }
+  }
+  function watchPins(on) {
+    if (on && !pinObserver && typeof MutationObserver === "function") {
+      pinObserver = new MutationObserver(function () { if (phoneMode()) liftPins(); });
+      pinObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
+    } else if (!on && pinObserver) { pinObserver.disconnect(); pinObserver = null; }
+  }
+  function placePhone() {
+    var de = document.documentElement;
+    pinViewport();
+    var node = ensureStage();
+    node.style.position = "";
+    node.style.left = "";
+    node.style.top = "";
+    node.style.width = "";
+    node.style.height = "";
+    /* scale(1): kid pages treat a stage without scale( as not staged and hold the veil until the 4 s fail-open. */
+    node.style.transform = "scale(1)";
+    node.style.transformOrigin = "";
+    /* a desktop-to-phone resize leaves place()'s inline overflow:hidden; phone mode scrolls vertically. */
+    [[de, "html"], [document.body, "body"]].forEach(function (pair) {
+      var el = pair[0];
+      if (el.getAttribute("data-emerg2-ov") === null) el.setAttribute("data-emerg2-ov", el.style.getPropertyValue("overflow") + "|" + el.style.getPropertyPriority("overflow"));
+      el.style.setProperty("overflow-x", "hidden", "important");
+      el.style.setProperty("overflow-y", "auto", "important");
+    });
+    de.setAttribute("data-wardos-stage", "1");
+    de.setAttribute("data-emerg2-phone", "1");
+    wallMediaRestore();
+    if (!document.getElementById("emerg2-phone-css")) {
+      var pl = document.createElement("link");
+      pl.id = "emerg2-phone-css"; pl.rel = "stylesheet"; pl.href = "emerg2-phone.css?v=EMERG2R2B";
+      document.head.appendChild(pl);
+    }
+    de.style.setProperty("--wardos-s", "1");
+    ensureHome(node);
+    liftPins();
+    /* No style observer here: wardos-deck.js re-pins from its own style observer, and two observers
+       rewriting the same style attribute never settle. The deck and prism-face skip their wall pins
+       while data-emerg2-phone=1; these timers lift anything written before phone mode started. */
+    /* KIDCHORE1 r2 waits for wardos-stage liftType to raise #sec-kc .kc-stars to 20px.
+       Phone mode returns before the wall place() path, so run the same lift here and again
+       after late kid rows are built. The phone CSS floor stays 16px; liftType only raises text under 20px. */
+    liftType();
+    [300, 800, 1600, 3000].forEach(function (t) { setTimeout(function () { if (phoneMode()) liftPins(); if (phoneMode()) liftType(); }, t); });
+    return { s: 1, left: 0, top: 0, box: viewport(), phone: true };
+  }
   function place() {
     if (!document.body) return null;
+    if (phoneMode()) return placePhone();
+    if (wasPhone()) {
+      watchPins(false); restorePins(); wallMediaRewall();
+      [document.documentElement, document.body].forEach(function (el) {
+        var saved = el.getAttribute("data-emerg2-ov");
+        if (saved === null) return;
+        el.removeAttribute("data-emerg2-ov");
+        el.style.removeProperty("overflow-x");
+        el.style.removeProperty("overflow-y");
+        var bits = saved.split("|");
+        if (bits[0]) el.style.setProperty("overflow", bits[0], bits[1] || ""); else el.style.removeProperty("overflow");
+      });
+    }
+    document.documentElement.removeAttribute("data-emerg2-phone");
     if (!wanted()) {
       document.documentElement.removeAttribute("data-wardos-stage");
       ensureHome(document.body);

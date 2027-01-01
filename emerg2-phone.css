@@ -1,0 +1,296 @@
+/* EMERG2 · phone layout. Every rule is scoped to html[data-emerg2-phone="1"], set by wardos-stage.js only when
+   the CSS viewport is <= 500px wide and portrait. Above 500px nothing here applies, so the 1920x1080 wall is untouched.
+   Selectors repeat the attribute so they outrank the wall's multi-id rules; inline !important pins written by
+   prism-face.js, wardos-deck.js and house-home.js are lifted by wardos-stage.js while phone mode is on. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) { width: auto !important; max-width: 100vw !important; min-width: 0 !important; height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; -webkit-text-size-adjust: 100%; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body { width: auto !important; max-width: 100vw !important; min-width: 0 !important; height: auto !important; min-height: 100vh !important; overflow-x: hidden !important; overflow-y: visible !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage {
+  position: relative !important; left: 0 !important; top: 0 !important; right: auto !important;
+  width: 100% !important; max-width: 100vw !important; min-width: 0 !important; height: auto !important; min-height: 100vh !important;
+  transform: none !important; overflow: visible !important;
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; box-sizing: border-box !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body > canvas#acer-cover,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body > #km-coat,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body > video#wd1-bg { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage * { max-width: 100% !important; box-sizing: border-box; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage img,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage svg { max-width: 100%; }
+
+/* home button: normal phone size, still >= 44px (inline pins lifted by JS) */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-home { left: 12px !important; top: 12px !important; width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; max-width: 48px !important; max-height: 48px !important; border-radius: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-home img { width: 30px !important; height: 30px !important; }
+
+/* ======================= HOME (sheet-index.html) ======================= */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d)[data-wall-page="sheet-index"] .wardos-stage { padding: 12px !important; gap: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > .hdr-brand,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > #house-wx,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > #index-sensi-chip,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > .hdr-date-time,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > .live-clock-host {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: auto !important; max-width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 44px !important;
+  margin: 0 !important; align-self: stretch !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage > .panel {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  display: flex !important; flex-direction: column !important; gap: 12px !important;
+  padding: 0 !important; margin: 0 !important; overflow: visible !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d)[data-wall-page="sheet-index"] .panel > header.hdr { display: none !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d)[data-wall-page="sheet-index"] .panel > * {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  margin: 0 !important; overflow: visible !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-upper .leaveby { min-height: 0 !important; height: auto !important; width: 100% !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-upper .leaveby-body { padding: 12px 14px !important; height: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .grid-wrap > .tile-grid { display: flex !important; flex-direction: column !important; gap: 10px !important; position: static !important; width: 100% !important; height: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .tile-grid > .tile { position: static !important; inset: auto !important; transform: none !important; width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 64px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel > .hub-launch { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-launch > a { width: auto !important; min-height: 56px !important; height: auto !important; position: static !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) #hub-spotify-tile { min-height: 96px !important; display: grid !important; grid-template-columns: 64px minmax(0, 1fr) !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) #hub-spotify-tile .sp-ctrls { flex-wrap: wrap !important; }
+
+/* ======================= KID BOARDS ======================= */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .wardos-stage { padding: 0 0 28px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .wardos-stage > .panel.cmd-kid {
+  position: relative !important; inset: auto !important; transform: none !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  display: flex !important; flex-direction: column !important; gap: 12px !important;
+  padding: 68px 12px 12px !important; overflow: visible !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid > header.kb3-header {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: auto !important; max-width: 100% !important; height: auto !important; min-height: 56px !important; margin: 0 !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .body,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-musts,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-kc,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-jar,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-days {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  margin: 0 !important; overflow: visible !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid > .body { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-musts { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-kc { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-kc > *,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .kc-money {
+  position: static !important; inset: auto !important; transform: none !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+  grid-column: auto !important; grid-row: auto !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .kc-strip { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 4px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .kc-day { width: auto !important; min-width: 0 !important; min-height: 44px !important; padding: 4px 0 !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .kc-block { display: flex !important; flex-direction: column !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid #sec-days { display: flex !important; flex-direction: column !important; gap: 8px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel.cmd-kid .consume-ahead { grid-template-columns: minmax(0, 1fr) !important; width: 100% !important; }
+/* jars stay visible: the jar host is kept in flow under the board, never display:none */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-stage { position: static !important; inset: auto !important; width: 100% !important; height: auto !important; display: flex !important; flex-direction: column !important; align-items: center !important; pointer-events: none; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-stage > .kw-week,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] canvas.kw-canvas { display: none !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-jar-host { position: relative !important; inset: auto !important; display: block !important; visibility: visible !important; margin: 8px auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-hud { position: static !important; width: 100% !important; height: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-mute { position: fixed !important; right: 12px !important; left: auto !important; top: 12px !important; width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; pointer-events: auto; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid-world] .kw-clock,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .live-clock-host { position: static !important; inset: auto !important; left: auto !important; align-self: flex-end !important; margin: 8px 12px 0 0 !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; }
+
+/* ======================= DAN (sheet-dan.html) ======================= */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .wardos-stage { padding: 72px 12px 28px !important; gap: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .wardos-stage > .panel { padding: 12px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] main.ds { display: flex !important; flex-direction: column !important; gap: 12px !important; width: 100% !important; height: auto !important; position: static !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] main.ds > * { position: static !important; inset: auto !important; width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; grid-column: auto !important; grid-row: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .ds-grid { display: flex !important; flex-direction: column !important; gap: 8px !important; height: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .ds-grid > .ds-day { width: 100% !important; height: auto !important; min-height: 56px !important; flex: none !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .kids-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .kids-row > a { min-height: 48px !important; width: auto !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .ds-music { flex-wrap: wrap !important; gap: 8px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[data-kid="dan"] .live-clock-host { position: fixed !important; right: 12px !important; top: 12px !important; left: auto !important; }
+
+/* ======================= SPOTIFY (sheet-spotify.html) ======================= */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body[class*="spw-"] .wardos-stage { padding: 72px 12px 28px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw.spw { width: 100% !important; max-width: 100% !important; height: auto !important; min-height: 0 !important; position: static !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw .spw-top,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw .spw-stage,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw #spw-gate { width: 100% !important; max-width: 100% !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw .spw-back,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) main#spw button { min-height: 44px !important; min-width: 44px !important; }
+
+/* ---- 16px text floor on phone ---- */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .kb3-kid-sub,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .kc-money-split,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .kb-bal,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .kc-money span,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .jar-flow .step,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wd,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .tag,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .consume-ahead-empty,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .consume-hero-meta,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .consume-punch-sub,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .consume-punch-chip,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .sec-title,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) button.kw-path,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) a.spw-back,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .spw-brand-name,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .spw-pill,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .spw-gate-sub { font-size: 16px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) button.consume-day { min-width: 44px !important; }
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .consume-hero-name { overflow: visible !important; white-space: normal !important; }
+
+/* EMERG2 r1b · kid boards hide .panel (1px, clip, opacity 0) until the wall media
+   (min-width:1400px) and (min-height:700px) reveals it. Phone mode restores real viewport media,
+   so the phone stylesheet reveals the panel itself and lays it out as a column. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .wardos-stage > .panel.cmd-kid {
+  position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; height: auto !important; min-height: 0 !important; max-width: 100% !important; max-height: none !important;
+  opacity: 1 !important; clip: auto !important; clip-path: none !important; overflow: visible !important; pointer-events: auto !important;
+  display: flex !important; flex-direction: column !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .body {
+  display: flex !important; flex-direction: column !important; height: auto !important; overflow: visible !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-musts,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-jar,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-days {
+  overflow: visible !important; height: auto !important; max-height: none !important;
+}
+
+/* Home deck: wardos-deck.css pins the hub blocks with absolute wall coordinates and up to 3 ids.
+   The repeated :not(#emerg2-*) keeps this sheet ahead of those rules on phone only. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .panel.panel > *,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage #wardos-pair-banner,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage #hub-spotify-tile,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage nav.hub-launch {
+  position: relative !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important;
+  width: 100% !important; max-width: 100% !important; height: auto !important; transform: none !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .panel.panel {
+  height: auto !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 12px !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .grid-wrap,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage nav.tile-grid {
+  position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage nav.hub-launch {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage nav.hub-launch > a {
+  position: relative !important; width: auto !important; left: auto !important; min-height: 56px !important;
+}
+
+/* 16px floor for the remaining small phone text */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body span,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body small,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .spw-gate-sub,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .spw-pill {
+  font-size: max(16px, 1em) !important;
+}
+
+/* Home kid tiles keep the deck's 438px wall width; fit them to the phone column. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .grid-wrap nav.tile-grid a.tile.tile,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .grid-wrap nav.tile-grid a.tile {
+  width: 100% !important; max-width: 100% !important; min-width: 0 !important; left: auto !important; right: auto !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body .wardos-stage .grid-wrap nav.tile-grid a.tile * {
+  max-width: 100% !important;
+}
+/* Spotify and any remaining div text under 16px */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body div,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body p,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body a,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body button {
+  font-size: max(16px, 1em) !important;
+}
+
+/* EMERG2 r1c · kid boards on phone keep the kid card look that applies outside the wall media query:
+   light cards rgba(255,252,247,.9) with dark ink #1a1814 (kid-world.css). Only the panel shell, which the
+   wall paints dark, gets that dark surface back. Kid colours are not changed. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .wardos-stage > .panel.cmd-kid {
+  background: rgba(12, 14, 18, 0.92) !important; background-image: none !important;
+}
+
+/* EMERG2 r1d · kid phone cards: light card, dark ink, as kid-world.css paints them outside the wall media. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .sec,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-musts,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-jar,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid #sec-days,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bank-card {
+  background-color: rgba(255, 252, 247, 0.94) !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .sec .what,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .quest .what,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .chore,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .chore .what,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .sec-title,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bank-title,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bank-blurb,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .jar-state {
+  color: #1a1814 !important; -webkit-text-fill-color: #1a1814 !important; opacity: 1 !important;
+}
+
+/* EMERG2 r1e · the kid chore rows, day labels and Bank of Dad labels are white (wall ink) while the phone
+   cards are light, and chore labels sat at opacity .55. On phone they take the dark card ink #1a1814 at full opacity.
+   Kid colours (#8a6394, #3f8b71, #42679a) are not changed. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-lbl,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-day-lbl,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block-title,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block-sub,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kb-bal,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bod-jar,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bod-jar span,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .e1-head {
+  color: #1a1814 !important; -webkit-text-fill-color: #1a1814 !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-lbl,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block-sub,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block-title,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-row,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-day {
+  opacity: 1 !important;
+}
+
+/* EMERG2 r1f · phone kid chore rows, day chips, Bank of Dad jars and chore blocks kept the wall's
+   translucent dark glass, so the cards read gray and the fixed background art (Ainsley waveform)
+   showed through the EVENING rows. Phone mode paints them opaque light cream under the dark ink.
+   Kid colours are not changed. Vinyl Studio is not changed. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block--live,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block--other,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-block--weekly {
+  background: #fffdf8 !important;
+  background-image: none !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-row,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .kc-day,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) body.kw-on .panel.cmd-kid .bod-jar {
+  background: #fffdf8 !important;
+  background-image: none !important;
+  filter: none !important;
+}
+
+/* EMERG2 r1g · #km-coat is the fixed December coat canvas (month overlay). On the phone it sits inside the stage, so its waveform and glow paint over the Ainsley EVENING rows. Phone mode keeps
+   the coat behind the stage. Wall widths never set data-emerg2-phone, so 1920 is unchanged. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) #km-coat {
+  z-index: -1 !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .wardos-stage {
+  z-index: 1 !important;
+}
+
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .panel > .hub-upper {
+  grid-template-rows: none !important; grid-auto-rows: auto !important; height: auto !important; max-height: none !important; overflow: visible !important;
+}
+/* EMERG2 r2 · HOLD1 T1/T5 on the 390 phone hub: the deck pins the schedule list to 440 px.
+   On the phone column the list kept that height, so rows painted past it onto the as-of cue
+   that sits right after the list (cue overlaps text). Let the list grow with its rows so the cue stays below them. */
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-upper .leaveby,
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-upper .leaveby .leaveby-body {
+  height: auto !important; max-height: none !important; overflow: visible !important;
+}
+html[data-emerg2-phone="1"]:not(#emerg2-a):not(#emerg2-b):not(#emerg2-c):not(#emerg2-d) .hub-upper .leaveby [data-live="leaveby-layouts"] {
+  flex: none !important; height: auto !important; max-height: none !important; min-height: min-content !important; overflow: visible !important;
+}

@@ -27,6 +27,11 @@
   "EMERG1B3",
   "EMERG1B4",
   "EMERG1B5",
+  "EMERG1M1R3",
+  "EMERG1M1R4",
+  "EMERG2R3",
+  "EMERG2R4",
+  "EMERG2R5",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -103,7 +108,7 @@
   "hold1"
  ],
  "prev": {
-  "token": "JANROLL1",
+  "token": "SMALLFIX1",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -125,10 +130,9 @@
     ]
    },
    "away-filter.js": {
-    "sha": "f32cb203",
+    "sha": "5a704dea",
     "tags": [
-     "AWAYLAW1",
-     "SUNHOME1"
+     "SMALLFIX1"
     ]
    },
    "calendar-world.js": {
@@ -139,9 +143,9 @@
     ]
    },
    "dad-seat.js": {
-    "sha": "441bc360",
+    "sha": "8c51c8e3",
     "tags": [
-     "EMERG1B5"
+     "SMALLFIX1"
     ]
    },
    "emerg1-back.js": {
@@ -241,7 +245,7 @@
     ]
    },
    "house-fresh.js": {
-    "sha": "e36e6828",
+    "sha": "7727197f",
     "tags": [
      "HOTFIX1"
     ]
@@ -482,9 +486,9 @@
     ]
    },
    "janroll1/janroll1.js": {
-    "sha": "acb06c42",
+    "sha": "4b9ff1c3",
     "tags": [
-     "JANROLL1"
+     "SMALLFIX1"
     ]
    },
    "jar-engine.js": {
@@ -512,7 +516,7 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "9d16179a",
+    "sha": "3087f4f9",
     "tags": [
      "EMERG1B3"
     ]
@@ -995,7 +999,7 @@
   }
  },
  "cur": {
-  "token": "SMALLFIX1",
+  "token": "EMERG2R5",
   "retoken": [],
   "assets": {
    "ains-jar-state.js": {
@@ -1132,7 +1136,7 @@
     ]
    },
    "house-fresh.js": {
-    "sha": "e36e6828",
+    "sha": "7727197f",
     "tags": [
      "HOTFIX1"
     ]
@@ -1403,7 +1407,7 @@
     ]
    },
    "kid-chores.js": {
-    "sha": "9d16179a",
+    "sha": "3087f4f9",
     "tags": [
      "EMERG1B3"
     ]
@@ -1603,15 +1607,15 @@
     ]
    },
    "prism-face.js": {
-    "sha": "6e10c0f3",
+    "sha": "dcb932fd",
     "tags": [
-     "WD1R2F"
+     "EMERG2R5"
     ]
    },
    "private-feed.js": {
-    "sha": "a1b26da0",
+    "sha": "a9d6dc08",
     "tags": [
-     "EMERG1B2"
+     "EMERG2R5"
     ]
    },
    "school-names.js": {
@@ -1817,9 +1821,9 @@
     ]
    },
    "wardos-deck.js": {
-    "sha": "f38541e7",
+    "sha": "07fe3f92",
     "tags": [
-     "SNOWIN1"
+     "EMERG2R5"
     ]
    },
    "wardos-scene.css": {
@@ -1841,9 +1845,9 @@
     ]
    },
    "wardos-stage.js": {
-    "sha": "1aa2b90d",
+    "sha": "890755de",
     "tags": [
-     "HOTFIX1"
+     "EMERG2R5"
     ]
    },
    "wardos-video.js": {
