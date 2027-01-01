@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const sha = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, f))).digest("hex");
 const DIR = "art/cinema/xmas-2026/";
@@ -23,7 +25,7 @@ test("sheet-index loads the deck css after every other stylesheet and the deck j
   assert.ok(css > 0, "deck css linked");
   const later = html.slice(css).match(/<link[^>]+rel="stylesheet"/g) || [];
   assert.equal(later.length, 0, "no stylesheet after the deck css");
-  const js = html.indexOf('src="wardos-deck.js?v=SNOWIN1"'); /* SNOWIN1 · token-only expectation refresh: wardos-deck.js re-tokened SNOWIN1 */ /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
+  const js = html.indexOf('src="wardos-deck.js?v=' + RELEASE_STAMP + '"'); /* SNOWIN1 · token-only expectation refresh: wardos-deck.js re-tokened SNOWIN1 */ /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   assert.ok(js > 0 && js < html.indexOf("</head>"), "deck js in head");
 });
 

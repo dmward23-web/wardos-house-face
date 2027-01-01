@@ -9,6 +9,8 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const L = require(path.join(ROOT, "kid-chore-law.js"));
 const CHORES_SRC = fs.readFileSync(path.join(ROOT, "kid-chores.js"), "utf8");
 
@@ -285,7 +287,7 @@ test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=CALFILT
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
     assert.ok(html.includes('href="kid-chores.css?v=CALFILTER1"'), name + " missing css");
     assert.ok(html.includes('src="kid-chore-law.js?v=CALFILTER1"'), name + " missing law");
-    assert.ok(html.includes('src="kid-chores.js?v=EMERG1B3"'), name + " missing chores");
+    assert.ok(html.includes('src="kid-chores.js?v=' + RELEASE_STAMP + '"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
     assert.ok(html.includes('src="house-tapsync.js?v=ROUND1B2"'), name + " missing tapsync token");
   }

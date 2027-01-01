@@ -15,6 +15,8 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const FX = JSON.parse(rd("scripts/qa/fixtures/hayesjar1c-week.json"));
 const D2 = FX.data, W2 = FX.week, K = FX.clock;
@@ -452,9 +454,9 @@ test("DAYPKG1 v2e (Alfred 6): the kid stamp is not tappable and fades about 2 we
 test("DAYPKG1 v2e (Alfred 6): cache token BUMP. Kid boards load house-nomoney.js and house-links.js at ?v=DAYPKG1; every page loading house-links.js gets DAYPKG1", () => {
   for (const kid of KIDS) {
     const h = rd("kid-" + kid + ".html");
-    assert.match(h, /house-nomoney\.js\?v=ROUND1B2"/); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #11 */ assert.match(h, /house-links\.js\?v=EMERG1"/);
+    assert.match(h, /house-nomoney\.js\?v=ROUND1B2"/); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a l.211 · Alfred ruling #11 */ assert.match(h, new RegExp("house-links\\.js\\?v=" + RELEASE_STAMP + "\""));
   }
-  for (const f of ["sheet-allowance.html", "sheet-chores.html"]) assert.match(rd(f), /house-links\.js\?v=EMERG1"/, f); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): house-links.js re-tokened HOTFIX1, was DAYPKG1 */
+  for (const f of ["sheet-allowance.html", "sheet-chores.html"]) assert.match(rd(f), new RegExp("house-links\\.js\\?v=" + RELEASE_STAMP + "\""), f); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): house-links.js re-tokened HOTFIX1, was DAYPKG1 */
 });
 
 test("DAYPKG1 v2e (Alfred 6): v2d items still hold (house-saves '$' strip, exact-key cleanup, (\\.html)?$ guards, Ainsley no counts are tested in daypkg1v2d.test.mjs); every kid guard regex accepts the extensionless path", () => {

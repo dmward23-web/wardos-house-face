@@ -9,6 +9,8 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const DIR = "art/cinema/xmas-2026/", MP4 = "xmas-hero-loop-1920x1080-25s-wall-snowin1.mp4"; /* SNOWIN1 · the hub loop is the clean room plate */
 const Pins = createRequire(import.meta.url)(path.join(ROOT, DIR, "pins.js"));
@@ -20,8 +22,8 @@ test("the hub loads wardos-video.js once, in head, after the deck (r2c: one scen
   /* r2c (Alfred WALLDECK1 r2b F4, Atlas path ruling): VIDFAST1 merged into WALLDECK1. The deck mounts #wd1-bg first (its
      DOMContentLoaded listener is registered first), so wardos-video.js, which bails on an existing #wd1-bg, never mounts a
      second loop. The browser gate (walldeck1_gate.py G13) proves exactly one #wd1-bg on the page. */
-  assert.equal((html.match(/src="wardos-deck\.js\?v=SNOWIN1"/g) || []).length, 1, "one deck script tag"); /* HOLD1 · token-only expectation refresh (IL-043): wardos-deck.js re-tokened HOLD1 */
-  assert.ok(html.indexOf('src="wardos-deck.js?v=SNOWIN1"') < html.indexOf('src="wardos-video.js?v=SNOWIN1"'), "deck before video"); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
+  assert.equal((html.match(new RegExp('src="wardos-deck\\.js\\?v=' + RELEASE_STAMP + '"', 'g')) || []).length, 1, 'one deck script tag'); /* HOLD1 token-only expectation refresh (IL-043): wardos-deck.js re-tokened HOLD1 */
+  assert.ok(html.indexOf('src="wardos-deck.js?v=' + RELEASE_STAMP + '"') < html.indexOf('src="wardos-video.js?v=SNOWIN1"'), "deck before video"); /* HOLD1 · token-only expectation refresh (Atlas 12:16 PM Dec 9, IL-043): wardos-deck.js re-tokened HOLD1 */
   for (const f of ["wardos-deck.js", "wardos-video.js"]) assert.ok(/getElementById\("wd1-bg"\)\) return;/.test(read(f)), f + " bails on an existing scene");
 });
 

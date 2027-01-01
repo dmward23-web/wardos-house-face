@@ -478,8 +478,18 @@
     sec.appendChild(eveningBlock);
     sec.appendChild(weeklyBlock);
 
+    restoreBank();
     reliftStage();
     fireKwReady();
+  }
+
+  /* IL-199 · clearEl(#sec-kc) drops .kb-bank. kid-bank.js puts it back from a MutationObserver
+     on a later task, so a redraw leaves the kid bank empty for a moment. Put it back in this
+     same turn, before the redraw returns. Off-week has no money node, so it stays without a bank. */
+  function restoreBank() {
+    var sec = g.document.getElementById("sec-kc");
+    if (!sec || sec.querySelector(".kc-offweek") || sec.querySelector(".kb-bank")) return;
+    try { if (g.KidBank && typeof g.KidBank.refresh === "function") g.KidBank.refresh(); } catch (e) { /* bank script absent */ }
   }
 
   function fireKwReady() {

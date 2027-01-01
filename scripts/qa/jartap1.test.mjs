@@ -10,6 +10,8 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const GEOM = JSON.parse(rd("scripts/qa/jartap1-geom.json"));
 const ov = (a, j) => !(a[2] <= j[0] || a[0] >= j[2] || a[3] <= j[1] || a[1] >= j[3]);
@@ -94,6 +96,6 @@ test("kid pages load the JARTAP1 bytes (cache tokens)", () => {
   for (const k of ["harris", "hayes", "ainsley"]) {
     const h = rd("kid-" + k + ".html");
     for (const f of ["jar-engine.js", "kid-world.js", "kid-world.css", "house-fresh.js", "house-nomoney.js"])
-      assert.match(h, new RegExp(f.replace(".", "\\.") + (f === "kid-world.css" ? "\\?v=HOLD1" /* token-only refresh: HOLD1 bumped kid-world.css (was SUNHOME4) */ : f === "kid-world.js" ? "\\?v=TILECUE1" : f === "jar-engine.js" ? "\\?v=ORI1" : f === "house-nomoney.js" ? "\\?v=DAYPKG1" : f === "house-fresh.js" ? "\\?v=HOTFIX1" : "\\?v=JARTAP1")), k + " " + f); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): house-fresh.js re-tokened HOTFIX1, was JARTAP1D2 */ /* SUNHOME2 re-bumped kid-world.css; SUNHOME1 kid-world.js; WORLD23 kid-world.js again (wall-900x864 art token), TILECUE1 r3 token-only refresh (kid-world.js re-tokened); ORI1 jar-engine; DAYPKG1 house-nomoney.js */
+      assert.match(h, new RegExp(f.replace(".", "\\.") + (f === "kid-world.css" ? "\\?v=HOLD1" /* token-only refresh: HOLD1 bumped kid-world.css (was SUNHOME4) */ : f === "kid-world.js" ? "\\?v=" + RELEASE_STAMP : f === "jar-engine.js" ? "\\?v=ORI1" : f === "house-nomoney.js" ? "\\?v=DAYPKG1" : f === "house-fresh.js" ? "\\?v=" + RELEASE_STAMP : "\\?v=JARTAP1")), k + " " + f); /* HOTFIX1 r5 · token-only expectation refresh (Alfred r4 gate #1): house-fresh.js re-tokened HOTFIX1, was JARTAP1D2 */ /* SUNHOME2 re-bumped kid-world.css; SUNHOME1 kid-world.js; WORLD23 kid-world.js again (wall-900x864 art token), TILECUE1 r3 token-only refresh (kid-world.js re-tokened); ORI1 jar-engine; DAYPKG1 house-nomoney.js */
   }
 });

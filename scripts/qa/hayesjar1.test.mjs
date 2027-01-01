@@ -17,6 +17,8 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const FX = JSON.parse(rd("scripts/qa/fixtures/hayesjar1-board.json"));
 const DATA = FX.data, W = FX.week, C = FX.clock;
@@ -446,7 +448,7 @@ test("1C 0 '$': no dollar sign in any key or value after every 1C path above, no
 });
 
 test("1D cache tokens: kids-data.js and house-checkoffs.js at ?v=HAYESJAR1D on every page that loads them; kid-world.js stays ?v=HAYESJAR1", () => {
-  const want = { "kids-data": "TILECUE1", "house-checkoffs": "CHECKDONE1", "kid-world": "TILECUE1" }; /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */ /* WORLD23 re-bumped kid-world.js (wall-900x864 art token); CHECKDONE1 re-bumped house-checkoffs.js; DAYPKG1 remains the stale token in H1-CB */
+  const want = { "kids-data": "TILECUE1", "house-checkoffs": "CHECKDONE1", "kid-world": RELEASE_STAMP }; /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */ /* WORLD23 re-bumped kid-world.js (wall-900x864 art token); CHECKDONE1 re-bumped house-checkoffs.js; DAYPKG1 remains the stale token in H1-CB */
   const n = { "kids-data": 0, "house-checkoffs": 0, "kid-world": 0 };
   for (const p of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
     for (const m of rd(p).matchAll(/(kids-data|house-checkoffs|kid-world)\.js\?v=([A-Za-z0-9_-]+)/g)) { n[m[1]]++; assert.equal(m[2], want[m[1]], p + " " + m[1]); }

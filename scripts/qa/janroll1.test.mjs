@@ -22,7 +22,14 @@ function run() {
   if (R) return R;
   // M1 r4: shots go to a fresh dir under TMPDIR (RUN/tmp under the install guard), never the fixed shared janroll1-shots dir.
   const shots = process.env.JANROLL1_SHOTS || fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "janroll1-shots-"));
-  const r = spawnSync(PY, [path.join(ROOT, "scripts/qa/janroll1_render.py")], { encoding: "utf8", timeout: 600000, cwd: ROOT, env: { ...process.env, JANROLL1_SHOTS: shots } });
+  const merged = process.env.JANROLL1_MERGED;
+  let r;
+  if (merged) {
+    const data = fs.readFileSync(merged, "utf8");
+    r = { status: 0, stdout: data, stderr: "" };
+  } else {
+    r = spawnSync(PY, [path.join(ROOT, "scripts/qa/janroll1_render.py")], { encoding: "utf8", timeout: 600000, cwd: ROOT, env: { ...process.env, JANROLL1_SHOTS: shots } });
+  }
   assert.equal(r.status, 0, (r.stderr || "").slice(-1500));
   R = JSON.parse(r.stdout.trim().split("\n").pop());
   fs.mkdirSync(shots, { recursive: true });

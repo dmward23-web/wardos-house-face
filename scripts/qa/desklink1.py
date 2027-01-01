@@ -51,6 +51,14 @@ def main():
                     except Exception: rec["loadLate"] = True
                     pg.wait_for_timeout(2500)
                     rec.update(pg.evaluate(MEASURE))
+                    # EMERG2 r2: at 430x932 the phone stack puts the Desk gate below the fold
+                    # (Dec 4 clock, y about 2064, document 2477). Nothing covers it. Scroll it into
+                    # view the way a person would, then measure and tap again.
+                    if rec.get("found") and not rec.get("inView"):
+                        pg.evaluate("""() => { const a = document.querySelector('a[href="sheet-desk-gate.html"]'); if (a) a.scrollIntoView({ block: 'center' }); }""")
+                        pg.wait_for_timeout(300)
+                        rec["scrolled"] = True
+                        rec.update(pg.evaluate(MEASURE))
                     if rec.get("found"):
                         x, y, rw, rh = rec["rect"]
                         with pg.expect_navigation(timeout=30000, wait_until="domcontentloaded"):

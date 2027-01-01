@@ -10,6 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 test("TEMPHOME1: sealed before reading anything", () => { assertSealed(); });
 const STALE = [
   ["month-theme/month-overlay.js", "SILLFLAT1"], ["month-theme/month-overlay.js", "SUNCLOCK1"], ["month-theme/month-overlay.css", "SUNHOME2"], /* NOSPOOK1 + CINELEAF1 (Nov 23) · off-season Halloween engine hidden, cinema November leaves suppressed */
@@ -153,14 +155,15 @@ test("H1-CB · FACESTRIP1 · house-face-law.js carries FACESTRIP1 on the month, 
   for (const [f, src] of [["month.html", "house-face-law.js"], ["sheet-load-day.html", "house-face-law.js"], ["sheet-index.html", "house-face-law.js"], ["livinghouse/index.html", "../house-face-law.js"]])
     assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), new RegExp('src="' + src.replace(/[.]/g, "\\.") + '\\?v=KIDFIX1"'), src + " in " + f); /* KIDFIX1 · token-only refresh, was ROUND1B1; ROUND1A r1 · token-only refresh (IL-061 changed house-face-law.js), was HOTFIX1; HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });
-/* ROUND1A r1 · KIDFOLD (IL-040) changed prism-face.css, so its references carry ?v=ROUND1A; prism-face.js keeps ?v=WD1R2F.
+/* EMERG2 r5 · release EMERG2R5 re-tags prism-face.js (was EMERG2R3). EMERG2 r2 · prism-face.js changed, so its references carry the release stamp ?v=EMERG2R3 (was WD1R2F). Same per-package expectation refresh as the NEWER map above. The check still requires that exact tag on every prism-face.js reference and still fails a bare reference.
+   ROUND1A r1 · KIDFOLD (IL-040) changed prism-face.css, so its references carry ?v=ROUND1A; prism-face.js kept ?v=WD1R2F until EMERG2.
    WALLDECK1 r2f (Atlas Dec 6 8:12, finding) · prism-face.css/js changed in WALLDECK1 r2e with no ?v token, so a wall holding the
    old copy could pair new house-nest.js with old prism-face. Every page that loads either asset loads it with ?v=WD1R2F, never bare. */
 test("H1-CB · WALLDECK1 r2f · every prism-face.css/js reference carries ?v=WD1R2F", () => {
   const bare = [], tok = [];
   for (const f of pages(ROOT)) {
     const s = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f);
-    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === (/\.css$/.test(m[1]) ? "?v=ROUND1A" : "?v=WD1R2F") ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
+    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === (/\.css$/.test(m[1]) ? "?v=ROUND1A" : "?v=" + RELEASE_STAMP) ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
   }
   assert.deepEqual(bare, []);
   assert.ok(tok.length >= 30, "prism-face references found: " + tok.length);

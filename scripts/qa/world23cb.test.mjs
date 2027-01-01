@@ -10,6 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const RELEASE_STAMP = JSON.parse(fs.readFileSync(path.join(ROOT, "version.json"), "utf8")).token;
 const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const GROVE = ["sky", "soft", "rays", "far", "mid", "ground", "fore"];
@@ -55,7 +57,7 @@ test("WORLD23 · every page loads the token holders at WORLD23", () => {
     const s = fs.readFileSync(f, "utf8"), d = path.dirname(f);
     for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([A-Za-z0-9_./-]+\.(?:js|css))(?:\?v=([A-Za-z0-9_.-]+))?["']/g)) {
       const a = path.relative(ROOT, path.resolve(d, m[1]));
-      if (a in want) { n[a]++; assert.equal(m[2], a === "kid-world.js" ? "TILECUE1" : "WORLD23", path.relative(ROOT, f) + " " + a); } /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
+      if (a in want) { n[a]++; assert.equal(m[2], a === "kid-world.js" ? RELEASE_STAMP : "WORLD23", path.relative(ROOT, f) + " " + a); } /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
     }
   }
   for (const k of Object.keys(want)) assert.ok(n[k] >= want[k], k + " loads " + n[k]);
