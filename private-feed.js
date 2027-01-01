@@ -326,29 +326,6 @@
     v.pfHeldFrom = m.data.asOfIso || ""; v.asOfIso = today;
     return { data: v, day: today };
   }
-  /* AWAYFIX · a live kids-week stamped on an earlier CT day, with no row covering today, is dropped as aged.
-     While the kids are away that empty day is the away state, not a load failure. Keep the re-cut copy
-     (yesterday's rows already removed) with its real payload timestamp intact — NEVER restamp it to now.
-     Only the live 200 path uses this; hold() on outage, midnight ageRule(), revoke, and in-flight drop all fail closed. */
-  function awayStill(d, now) {
-    var hw = d && d.homeWeek;
-    if (!hw || hw.with !== "away") return false;
-    if (!hw.endIso) return true;
-    var end = Date.parse(hw.endIso);
-    return !Number.isFinite(end) || now < end;
-  }
-  function awayEmptyView(name, m, now) {
-    if (name !== "kids-week" || !m || !m.data || typeof m.data !== "object") return null;
-    if (!awayStill(m.data, now)) return null;
-    var t = stampMs(m.data) || m.at, today = ctDay(now);
-    if (ctDay(t) === today) return null;
-    var cnt = { n: 0 }, v = cutDay(m.data, today, cnt, "", ctDay(t));
-    if (cnt.n || !v || typeof v !== "object") return null;
-    v.pfHeldFrom = m.data.asOfIso || "";
-    v.asOfIso = today;
-    var end = m.data.homeWeek && m.data.homeWeek.endIso ? Date.parse(m.data.homeWeek.endIso) : NaN;
-    return { data: v, day: today, awayEmpty: true, awayEnd: Number.isFinite(end) ? end : 0 };
-  }
   function dropFeed(name, why) {
     delete memLast[name];
     ep[name] = (ep[name] || 0) + 1;   /* a load already in flight for this feed stores nothing */
@@ -372,7 +349,6 @@
         /* HOLD1 E2 (Atlas law 8ac1030a) · a LIVE copy gets the same midnight re-cut as a held one */
         var f = state.feeds[n], m = memLast[n]; if (!f || (f.status !== "held" && f.status !== "live")) continue;
         var hv = heldView(n, m, now);
-        if (!hv && f.status === "live" && m.awayEmpty && m.viewDay === ctDay(now) && (!m.awayEnd || now < m.awayEnd)) continue;
         if (!hv) dropFeed(n, "aged");
         else if (hv.day && m.viewDay !== hv.day) { m.viewDay = hv.day; fireView(n); }   /* midnight: yesterday's rows leave on this tick */
       }
@@ -407,19 +383,7 @@
         })
         .then(function (d) {
           var at = Date.now();
-          /* IL-198 · a stale pre-epoch request finishing AFTER a newer request already answered live in the current epoch must
-             never clobber the live feed back to offline (pf-off-kids-week). Real outages / revokes / drops still fail closed. */
-          if (CAL_FEEDS[name] && (ep[name] || 0) !== e0) {
-            var ms = memLast[name];
-            if ((okN[name] || 0) > q && ms && ms.data && !revokedF && !droppedF[name] && state.feeds[name] && state.feeds[name].status === "live") {
-              var lv0 = heldView(name, ms, at);
-              if (!lv0 && ms.awayEmpty && ms.viewDay === ctDay(at) && (!ms.awayEnd || at < ms.awayEnd)) lv0 = { data: ms.data, day: ms.viewDay };
-              if (!lv0) { dropFeed(name, "aged"); return { data: null, status: "offline", at: 0, why: "aged" }; }
-              return { data: lv0.data, status: "live", at: ms.at, why: "superseded" };
-            }
-            note(name, "offline", 0, "dropped in flight");
-            return { data: null, status: "offline", at: 0, why: "dropped in flight" };
-          }
+          if (CAL_FEEDS[name] && (ep[name] || 0) !== e0) { note(name, "offline", 0, "dropped in flight"); return { data: null, status: "offline", at: 0, why: "dropped in flight" }; }
           if (!noCache(name)) lsSet(cacheKey, JSON.stringify({ at: at, data: d })); /* PFCACHE1 v3 · money feeds never stored */
           purgeMoneyCache();
           if (CAL_FEEDS[name]) {
@@ -433,11 +397,7 @@
           var out = d;
           if (CAL_FEEDS[name] && memLast[name]) {
             var lv = heldView(name, memLast[name], at);
-            if (!lv) {
-              lv = awayEmptyView(name, memLast[name], at);
-              if (!lv) { dropFeed(name, "aged"); return { data: null, status: "offline", at: 0, why: "aged" }; }
-              memLast[name] = { at: at, data: lv.data, viewDay: lv.day, awayEmpty: true, awayEnd: lv.awayEnd || 0 };
-            }
+            if (!lv) { dropFeed(name, "aged"); return { data: null, status: "offline", at: 0, why: "aged" }; }
             if (lv.day) { memLast[name].viewDay = lv.day; out = lv.data; }
           }
           note(name, "live", at);
@@ -452,7 +412,6 @@
           var m0 = memLast[name];
           if (CAL_FEEDS[name] && (!code || code >= 500) && (okN[name] || 0) > q && m0 && m0.data && state.feeds[name] && state.feeds[name].status === "live") {
             var sv = heldView(name, m0, Date.now());
-            if (!sv && m0.awayEmpty && m0.viewDay === ctDay(Date.now()) && (!m0.awayEnd || Date.now() < m0.awayEnd)) sv = { data: m0.data, day: m0.viewDay };
             if (!sv) { dropFeed(name, "aged"); return { data: null, status: "offline", at: 0, why: "aged" }; }
             return { data: sv.data, status: "live", at: m0.at, why: "superseded" };
           }

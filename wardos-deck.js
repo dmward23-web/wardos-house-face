@@ -61,7 +61,6 @@
   }
   var mo = typeof MutationObserver === "function" ? new MutationObserver(function () { pinAll(); }) : null, watched = [];
   function pinAll() {
-    if (d.documentElement.getAttribute("data-emerg2-phone") === "1") return; /* EMERG2: phone layout owns the header row */
     PINS.forEach(function (p) { var el = d.querySelector(p[0]); if (!el) return; pinOne(el, p[1], p[2], p[3], p[4]);
       if (mo && watched.indexOf(el) < 0) { watched.push(el); mo.observe(el, { attributes: true, attributeFilter: ["style"] }); } });
   }
