@@ -138,7 +138,8 @@
       }
     });
     var hud = document.querySelector(".kw-hud");
-    if (hud) {
+    var emerg2Phone = document.documentElement.getAttribute("data-emerg2-phone") === "1";
+    if (hud && !emerg2Phone) {
       hud.style.setProperty("display", "grid", "important");
       hud.style.setProperty("width", "1824px", "important");
       hud.style.setProperty("left", "48px", "important");
@@ -199,7 +200,7 @@
     document.body.style.setProperty("background-image", "none", "important");
     var wall = /\/(sheet-index|sheet-chores|sheet-lights|kid-ainsley|kid-hayes|kid-harris)\.html$/.test(location.pathname || "");
     var stageNode = document.querySelector(".wardos-stage") || document.body;
-    if (wall) {
+    if (wall && !emerg2Phone) {
     document.querySelectorAll(".kw-clock, .live-clock, .hdr-date-time").forEach(function (el) {
       if (el.parentNode !== stageNode) stageNode.appendChild(el);
       el.style.setProperty("position", "absolute", "important");
@@ -263,6 +264,7 @@
     }
     function placeHubHeader() {
       if (!onHub) return;
+      if (document.documentElement.getAttribute("data-emerg2-phone") === "1") return; /* EMERG2 */
       var stage = document.querySelector(".wardos-stage") || document.body;
       var header = document.querySelector("header.hdr");
       if (header) {

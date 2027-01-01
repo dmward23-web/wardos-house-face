@@ -191,6 +191,65 @@ HUBFIT = """async () => {
     tmrSpecials: chips.filter(c => /specials/i.test(c.textContent)).length, specials: (document.body.innerText.match(/specials/gi) || []).length };
 }"""
 
+
+STRIP_DUMP = """() => {
+  const ahead = document.querySelector('[data-mount-consume-ahead]');
+  const now = Math.round(performance.now());
+  if (!ahead) return { strip: false, t_ms: now };
+  const box = ahead.getBoundingClientRect();
+  const attrs = el => { const o = {}; for (const a of el.attributes) o[a.name] = a.value; return o; };
+  const rows = [...ahead.querySelectorAll('.consume-ahead-row')].map((row, i) => {
+    const c = getComputedStyle(row);
+    const r = row.getBoundingClientRect();
+    return { i, visibility: c.visibility, opacity: c.opacity, display: c.display,
+      inlineDisplay: row.style.display || '', w: Math.round(r.width), h: Math.round(r.height),
+      cls: row.className, attrs: attrs(row), fit: row.getAttribute('data-fit'),
+      anims: row.getAnimations ? row.getAnimations().map(a => ({ play: a.playState, name: a.animationName || a.transitionProperty || '' })) : [] };
+  });
+  const ac = getComputedStyle(ahead);
+  const more = ahead.querySelector('.consume-ahead-more');
+  let anims = [];
+  try { anims = document.getAnimations().filter(a => {
+    const t = a.effect && a.effect.target;
+    return t && (t === ahead || ahead.contains(t));
+  }).map(a => ({ play: a.playState, name: a.animationName || a.transitionProperty || '', target: (a.effect.target.className || '').toString().slice(0, 80) })); } catch (e) { anims = [{ err: String(e) }]; }
+  return {
+    strip: true, t_ms: now,
+    built: rows.length,
+    stripBox: { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) },
+    stripComputed: { visibility: ac.visibility, opacity: ac.opacity, display: ac.display },
+    htmlClass: document.documentElement.className, pfKw: (window.PrivateFeed && window.PrivateFeed.state && window.PrivateFeed.state().feeds) ? window.PrivateFeed.state().feeds["kids-week"] : null,
+    stripClass: ahead.className, stripAttrs: attrs(ahead),
+    more: more ? { text: more.textContent.trim(), display: getComputedStyle(more).display, visibility: getComputedStyle(more).visibility, opacity: getComputedStyle(more).opacity } : null,
+    fitAhead: { capped: rows.filter(r => r.fit === 'capped').length, displayNone: rows.filter(r => r.display === 'none' || r.inlineDisplay === 'none').length, hiddenVis: rows.filter(r => r.visibility === 'hidden').length, zeroOpacity: rows.filter(r => Number(r.opacity) === 0).length },
+    anims,
+    rows
+  };
+}"""
+
+def wait_strip_visible(pg, label, bound_ms=5000, step_ms=100):
+    """IL-198: wait until at least 3 strip rows are visible, bounded. A truly blank strip still fails."""
+    waited = 0
+    r = pg.evaluate("(" + STRIP + ")()")
+    while not (r.get("strip") and r.get("shown", 0) >= 3) and waited < bound_ms:
+        pg.wait_for_timeout(step_ms)
+        waited += step_ms
+        r = pg.evaluate("(" + STRIP + ")()")
+    r["waited_ms"] = waited
+    if not (r.get("strip") and r.get("shown", 0) >= 3):
+        dump = pg.evaluate(STRIP_DUMP)
+        dump["label"] = label
+        dump["waited_ms"] = waited
+        dump["shown"] = r.get("shown")
+        dump["built_sample"] = r.get("built")
+        dump["counted"] = r.get("counted")
+        print("IL198_STRIP_DUMP " + json.dumps(dump), file=sys.stderr, flush=True)
+    return r
+
+def strip_failures(out):
+    return [k for k in ("strip", "strip_eve", "strip_resize")
+            if not (out.get(k, {}).get("strip") and (out.get(k, {}).get("shown") or 0) >= 3)]
+
 def main():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), p1fj.H)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -199,17 +258,21 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(**launch_kw(p, headless=True))
         ctx, pg, hit, errs = open_edited(br, base, "kid-%s.html" % B1, T07)
-        r = pg.evaluate("() => { window.dispatchEvent(new Event('resize')); return (" + STRIP + ")(); }"); r["edited"] = sum(hit); r["errors"] = len(errs); out["strip"] = r; ctx.close()
+        pg.evaluate("() => window.dispatchEvent(new Event('resize'))")
+        r = wait_strip_visible(pg, "strip")
+        r["edited"] = sum(hit); r["errors"] = len(errs); out["strip"] = r; ctx.close()
         # 7:10 PM: today is nearly done, so the later-day rows (bare "8:10" and "3:15" in the feed) lead the strip
         ctx, pg, hit, errs = open_edited(br, base, "kid-%s.html" % B1, T19)
-        r = pg.evaluate("() => { window.dispatchEvent(new Event('resize')); return (" + STRIP + ")(); }"); r["edited"] = sum(hit); r["errors"] = len(errs); out["strip_eve"] = r; ctx.close()
+        pg.evaluate("() => window.dispatchEvent(new Event('resize'))")
+        r = wait_strip_visible(pg, "strip_eve")
+        r["edited"] = sum(hit); r["errors"] = len(errs); out["strip_eve"] = r; ctx.close()
         # resize: the 7:00 AM board grown to 2560x1440 without a reload; the stage type lift grows the strip type after the
         # first fit, so the resize hook fits the strip again (a title that would wrap to a third line drops into "+N more")
         ctx, pg, hit, errs = open_edited(br, base, "kid-%s.html" % B1, T07)
         pg.set_viewport_size({"width": 2560, "height": 1440})
         pg.evaluate("() => window.dispatchEvent(new Event('resize'))")
-        pg.wait_for_timeout(600)
-        r = pg.evaluate("(" + STRIP + ")()"); r["edited"] = sum(hit); r["errors"] = len(errs); out["strip_resize"] = r; ctx.close()
+        r = wait_strip_visible(pg, "strip_resize")
+        r["edited"] = sum(hit); r["errors"] = len(errs); out["strip_resize"] = r; ctx.close()
         ctx, pg, hit, errs = open_edited(br, base, "sheet-dan.html", T07)
         r = pg.evaluate(DAN); r["edited"] = sum(hit); r["errors"] = len(errs); out["dan"] = r; ctx.close()
         ctx, pg, hit, errs = open_edited(br, base, "sheet-index.html", T07)
@@ -229,6 +292,9 @@ def main():
         br.close()
     httpd.shutdown()
     print(json.dumps(out))
+    if strip_failures(out):
+        return 1
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

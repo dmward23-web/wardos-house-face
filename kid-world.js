@@ -3018,7 +3018,7 @@ if (typeof document !== "undefined" && document.write && document.readyState ===
     ["house-scene.js", "house-event-display.js", "wardos-stage.js"].forEach(function (src) {
       var s = document.createElement("script");
       s.setAttribute("data-house-injected", "1");
-      s.src = src === "house-event-display.js" ? src + "?v=TILECUE1" : src;   /* TILECUE1 r3 · same token as the page tag, so a cached older copy never re-runs over it */
+      s.src = src === "house-event-display.js" ? src + "?v=TILECUE1" : src === "wardos-stage.js" ? src + "?v=EMERG2R7" : src;   /* TILECUE1 r3 · same token as the page tag, so a cached older copy never re-runs over it */
       document.head.appendChild(s);
     });
   }

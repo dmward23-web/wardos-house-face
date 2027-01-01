@@ -130,8 +130,11 @@
       var live = stamps(html);
       if (!live || live === running) return;
       /* A token only the live DOM has (an injected sheet) is not a new build. Reload only when the file has a token the DOM lacks. */
+      /* Compare with the DOM now, not the earlier running snapshot. A snapshot taken
+         before a file stylesheet or script was present made the unchanged file look newer,
+         and reloadFresh() then loaded a second document after the midnight reload. */
       var have = {};
-      String(running).split(",").forEach(function (t) { if (t) have[t] = 1; });
+      String(mine()).split(",").forEach(function (t) { if (t) have[t] = 1; });
       var newer = String(live).split(",").some(function (t) { return t && !have[t]; });
       if (newer) reloadFresh();
     }).catch(function () {});

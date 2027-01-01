@@ -19,9 +19,22 @@ const SKIP = browser ? {} : { skip: "SKIP no playwright (QA_NO_BROWSER)" };
 let res = null;
 const run = () => {
   if (res) return res;
-  const p = spawnSync("python3", [path.join(ROOT, "scripts/qa/hotfix1_r7.py")], { encoding: "utf8", timeout: 300000 });
-  assert.equal(p.status, 0, "hotfix1_r7.py exit " + p.status + " " + String(p.stderr).slice(-600));
-  res = JSON.parse(p.stdout.trim().split("\n").pop());
+  const p = spawnSync("python3", [path.join(ROOT, "scripts/qa/hotfix1_r7.py")], { encoding: "utf8", timeout: 300000, maxBuffer: 16 * 1024 * 1024 });
+  const dumps = String(p.stderr || "").split("\n").filter((l) => l.startsWith("IL198_STRIP_DUMP"));
+  for (const d of dumps) console.error(d);
+  let parsed = null;
+  try { parsed = JSON.parse(String(p.stdout || "").trim().split("\n").pop()); } catch { /* reported below */ }
+  const missing = ["strip", "strip_eve", "strip_resize"].filter((k) => !parsed || !parsed[k] || !parsed[k].strip || !(parsed[k].shown >= 3));
+  for (const k of missing) {
+    if (!dumps.some((d) => d.match(/"label"\s*:\s*"([a-z_]+)"/)?.[1] === k)) {
+      const d = "IL198_STRIP_DUMP " + JSON.stringify({ label: k, shown: parsed?.[k]?.shown ?? null });
+      dumps.push(d);
+      console.error(d);
+    }
+  }
+  assert.equal(missing.length, 0, "rows shown fewer than 3: " + missing.join(", ") + "\n" + dumps.join("\n"));
+  assert.equal(p.status, 0, "hotfix1_r7.py exit " + p.status + " " + String(p.stderr).slice(-600) + "\n" + dumps.join("\n"));
+  res = parsed;
   return res;
 };
 for (const [k, at] of [["strip", "7:00 AM"], ["strip_eve", "7:10 PM"], ["strip_resize", "7:00 AM resized to 2560x1440"]]) {
