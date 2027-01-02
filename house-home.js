@@ -27,29 +27,10 @@
     return dest;
   }
   var going = false;
-  var NAV_GUARD = "wardos-nav-guard";
-  function armNavGuard() {
-    try { sessionStorage.setItem(NAV_GUARD, String(Date.now())); } catch (e) {}
-  }
-  function installHomeGuard() {
-    if (!onHub() && !/^wall\.html$/i.test(file())) return;
-    var ts = 0;
-    try { ts = Number(sessionStorage.getItem(NAV_GUARD) || 0); } catch (e) { ts = 0; }
-    if (!ts || Date.now() - ts > 600) return;
-    var until = Date.now() + 450;
-    function swallow(ev) {
-      if (Date.now() < until) { ev.preventDefault(); ev.stopImmediatePropagation(); }
-    }
-    ["click", "pointerup", "touchend"].forEach(function (t) {
-      g.addEventListener(t, swallow, true);
-    });
-  }
-  installHomeGuard();
   function go(ev) {
     if (going) return;
     going = true;
-    if (ev) { ev.preventDefault(); ev.stopImmediatePropagation(); }
-    armNavGuard();
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     try { g.location.assign(href()); } catch (e) { g.location.href = href(); }
   }
   function paint(btn) {

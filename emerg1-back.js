@@ -63,10 +63,16 @@
   }
   function onTap(ev) { var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null; if (a) decorate(a); }
   g.addEventListener("click", onTap, true);
-  /* EMERG3A · Back/Home from any kid board or Dad board always returns Home (wall.html or sheet-index.html).
-     Never hijack .wardos-home to another board and never leave a bottom-left button over Home tiles. */
-  function isKidOrDad(f) { return /^kid-/.test(f) || f === "sheet-today.html" || !!(doc.documentElement && doc.documentElement.hasAttribute("data-dad-only")); }
-  if (isKidOrDad(me)) { back = ""; from = ""; }
+  /* Dad board -> kid board -> Home goes back to the Dad board, not the hub */
+  function homeTap(ev) {
+    if (!back || ev.button > 0) return;
+    var h = ev.target && ev.target.closest ? ev.target.closest("[data-kw-home], a.wardos-home, a.kw-home") : null;
+    if (!h) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    g.location.assign(back);
+  }
+  g.addEventListener("pointerup", homeTap, true);
+  g.addEventListener("click", homeTap, true);
 
   function paint() {
     /* a board shows the button only when it was opened from a different board that is not Home (Dad opens a kid board) */

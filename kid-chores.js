@@ -303,19 +303,20 @@
     var act = L.activeWeekAt(calMonths, nowMs);
     sec.setAttribute("data-kc-custody", act.custody);
 
-    /* EMERG3A · Standing rule: all three chore groups (Morning on top, Evening, This week) with checkboxes
-       stay visible at all times, including before Friday 3:00 PM handoff. Off-week keeps its Back Friday banner above them. */
-    var isOffWeek = (act.custody === "known" && !act.onWeek);
-    if (isOffWeek) {
+    /* Off-week: 0 chores, 0 stars, 0 $, "Back Friday" line with next handoff date + 12h time */
+    if (act.custody === "known" && !act.onWeek) {
       var backMsg = "Back Friday";
       if (act.nextHandoff) {
         backMsg = "Back Friday · " + fmtDateShort(act.nextHandoff.dateIso) + " at " + L.format12h(act.nextHandoff.min);
       }
       sec.appendChild(h("div", { class: "kc-offweek", text: backMsg }));
+      reliftStage();
+      fireKwReady();
+      return;
     }
 
-    var week = act.week || L.fallbackWeek(nowMs);
-    var rev = (act.custody === "known" && act.week) ? L.revealForWeek(kid, week, calMonths, calLive) : { revealCT: null, revealAt: null };
+    var week = act.week;
+    var rev = act.custody === "known" ? L.revealForWeek(kid, week, calMonths, calLive) : { revealCT: null, revealAt: null };
     var opts = lawOpts();
     var tally = L.computeWeekTally(kid, week, rev.revealAt, calMonths, calLive, opts);
 
@@ -487,7 +488,7 @@
      same turn, before the redraw returns. Off-week has no money node, so it stays without a bank. */
   function restoreBank() {
     var sec = g.document.getElementById("sec-kc");
-    if (!sec || sec.querySelector(".kb-bank")) return;
+    if (!sec || sec.querySelector(".kc-offweek") || sec.querySelector(".kb-bank")) return;
     try { if (g.KidBank && typeof g.KidBank.refresh === "function") g.KidBank.refresh(); } catch (e) { /* bank script absent */ }
   }
 
@@ -525,65 +526,34 @@
       }
       clearEl(box);
 
-      var nowMsS = clockNowMs();
-      var todayIsoS = L.ctParts(nowMsS).date;
-      var actS = L.activeWeekAt(calMonths, nowMsS);
-      var wkS = (sum && sum.weekStartIso) ? sum.weekStartIso : ((actS.week && actS.week.weekStartIso) || L.fallbackWeek(nowMsS).weekStartIso);
       if (!sum || sum.custody !== "known") {
         box.setAttribute("data-kc-custody", "unknown");
         box.appendChild(h("div", { class: "kc-sheet-stars", text: "Chores" }));
       } else if (!sum.onWeek) {
         box.setAttribute("data-kc-custody", "known");
-        var owTxt = "Off-week";
-        if (actS.nextHandoff) owTxt = "Back Friday · " + fmtDateShort(actS.nextHandoff.dateIso) + " at " + L.format12h(actS.nextHandoff.min);
-        box.appendChild(h("div", { class: "kc-sheet-stars", text: owTxt }));
+        box.appendChild(h("div", { class: "kc-sheet-stars", text: "Off-week" }));
       } else {
         box.setAttribute("data-kc-custody", "known");
         var starTxt = (sum.earned !== null && sum.possible !== null)
           ? (sum.earned + " of " + sum.possible + " stars")
           : L.UNKNOWN_MONEY_COPY;
         box.appendChild(h("div", { class: "kc-sheet-stars", "data-kc-stars": "1", text: starTxt }));
-      }
-      var listEl = h("div", { class: "kc-sheet-list" });
-      var wkKeyS = L.weekKey(kid, wkS);
-      var wkObj = jget(wkKeyS, {});
-      var todayKey = L.dayKey(kid, todayIsoS);
-      var dayObj = jget(todayKey, {});
-      var cfgS = L.LISTS[kid];
-      var todaySched = daySchedFor(kid, todayIsoS);
-      var groupsS = [
-        { key: "am", title: "Morning", items: cfgS.am, sKey: todayKey, state: dayObj },
-        { key: "pm", title: "Evening", items: cfgS.pm, sKey: todayKey, state: dayObj },
-        { key: "wk", title: "This week", items: cfgS.wk, sKey: wkKeyS, state: wkObj }
-      ];
-      for (var gi = 0; gi < groupsS.length; gi++) {
-        var grp = groupsS[gi];
-        var gWrap = h("div", { class: "kc-sheet-group", "data-kc-group": grp.key });
-        gWrap.appendChild(h("div", { class: "kc-sheet-gtitle", text: grp.title }));
-        for (var j = 0; j < grp.items.length; j++) {
-          var it = grp.items[j];
-          var done = grp.state[it.id] === true;
-          var btnS = h("button", {
-            type: "button",
-            role: "checkbox",
-            class: "kc-check kc-sheet-check" + (done ? " is-done" : ""),
-            "aria-checked": done ? "true" : "false",
-            "data-kc-id": it.id
-          }, [
-            h("span", { class: "kc-box", "aria-hidden": "true", text: done ? "\u2713" : "" }),
-            h("span", { class: "kc-lbl", text: L.choreLabelForDay(kid, it, todaySched) })
-          ]);
-          (function (sk, itemId, cur) {
-            btnS.addEventListener("click", function () {
-              writeBool(sk, itemId, !cur);
-              renderSheetChores();
-            });
-          })(grp.sKey, it.id, done);
-          gWrap.appendChild(btnS);
+        var listEl = h("div", { class: "kc-sheet-list" });
+        var wkObj = jget(L.weekKey(kid, sum.weekStartIso), {});
+        var todayKey = L.dayKey(kid, L.ctParts(clockNowMs()).date);
+        var dayObj = jget(todayKey, {});
+        var allItems = L.LISTS[kid].all;
+        var todaySched = daySchedFor(kid, L.ctParts(clockNowMs()).date);
+        for (var j = 0; j < allItems.length; j++) {
+          var it = allItems[j];
+          var done = it.group === "wk" ? wkObj[it.id] === true : dayObj[it.id] === true;
+          listEl.appendChild(h("div", { class: "kc-sheet-row" }, [
+            h("span", { text: L.choreLabelForDay(kid, it, todaySched) }),
+            h("span", { text: done ? "\u2713" : "" })
+          ]));
         }
-        listEl.appendChild(gWrap);
+        box.appendChild(listEl);
       }
-      box.appendChild(listEl);
     }
   }
 

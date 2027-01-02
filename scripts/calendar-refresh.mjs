@@ -186,14 +186,8 @@ function parseEventTime(ev, which) {
 }
 
 /* ALLDAY1 · the clock part of a row: "All day" for an all-day item, never 12:00 */
-function fmtTime12(date) {
-  const p = partsInTZ(date);
-  const ap = (p.dayPeriod || "").toLowerCase().startsWith("p") ? "PM" : "AM";
-  return `${p.hour12}:${p.minute} ${ap}`;
-}
-
 function whenTime(it) {
-  return it.allDay ? "All day" : fmtTime12(it.start);
+  return it.allDay ? "All day" : fmtTime(it.start);
 }
 
 /* NEXTLEAVE1 · what counts as a real leave-by for "Next leave": a leave, a school drop / pickup, a sport
