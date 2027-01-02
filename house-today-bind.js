@@ -49,6 +49,17 @@
         .filter(function (t, i, a) { return a.indexOf(t) === i; }); /* P1FIX B74 · "All day · All day" reads once */
       var whats = rows.map(function (r) { return String(r.what || "").trim(); }).filter(Boolean)
         .filter(function (t, i, a) { return a.indexOf(t) === i; });
+      if (!whats.length && kid) {
+        var up = (kid.upcoming || []).filter(function (r) { return r && r.what && !/^(Pick\s*-?\s*up|Drop)\b/i.test(String(r.what || "")); });
+        if (up.length) {
+          var u0 = up[0];
+          times = [String(u0.when || "Next").trim()];
+          whats = ["Next: " + String(u0.what || "").trim()];
+        } else if (kid.hottest && kid.hottest.what) {
+          times = [String(kid.hottest.when || "Next").trim()];
+          whats = ["Next: " + String(kid.hottest.what || "").trim()];
+        }
+      }
       show(document.querySelector("[data-today-kid-when='" + id + "']"), times.join(" · "));
       showLines(document.querySelector("[data-today-kid-what='" + id + "']"), whats);
     });

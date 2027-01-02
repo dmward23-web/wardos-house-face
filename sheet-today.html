@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <script id="nf-page">document.documentElement.setAttribute("data-nf-page","today");document.documentElement.setAttribute("data-nf-sel","[data-live=\"date-short\"]:not(:empty)");</script>
-<style id="nf-style">html[data-nf-wait] body > *:not(#nf-veil){visibility:hidden !important}#nf-veil{position:fixed;inset:0;z-index:2147483647;background:#062018 !important;pointer-events:none;opacity:1;transition:opacity 120ms linear}</style>
+<style id="nf-style">html[data-nf-wait] body > *:not(#nf-veil){visibility:hidden !important}#nf-veil{position:fixed;inset:0;z-index:2147483647;background:#0b1018 !important;pointer-events:none;opacity:1;transition:opacity 120ms linear}</style>
 <script id="nf-head">/* NAVFLASH1 B4 (IL-062): plain glass on every load, #062018 arrival cover only on a hub or stage tap; this script owns the 2.5 s floor and 4 s cap */
 (function () {
   var h = document.documentElement, done = false, ss = null, nav = null, arrive = false;
@@ -85,7 +85,7 @@
  * { box-sizing: border-box; margin: 0; padding: 0; }
  html, body {
  width: 1080px; min-height: 1920px; height: auto; overflow: auto;
- background: #d8dadf; color: #121418;
+ background: #0b1018; color: #f4efe6;
  font-family: "Inter Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
  -webkit-font-smoothing: antialiased;
  -webkit-tap-highlight-color: transparent;
@@ -96,7 +96,7 @@
  padding: 18px 28px 12px;
  display: flex; flex-direction: column; gap: 12px;
  position: relative; overflow: visible;
- background-color: #d8dadf;
+ background-color: #0b1018;
  background-image:
  linear-gradient(165deg, rgba(255,255,255,0.36) 0%, rgba(220,222,226,0.24) 45%, rgba(180,184,190,0.18) 100%),
  url("camo-glass-tile-house.png");
@@ -622,6 +622,44 @@ html body .qtile .qtile-icon.g2-ti .g2{width:32px!important;height:32px!importan
 <script src="house-event-display.js?v=EMERG1B2"></script>
 <script src="wardos-stage.js?v=EMERG2R8D"></script>
 <link id="prism-face-css" rel="stylesheet" href="prism-face.css?v=ROUND1A">
+<style id="emerg3a-today-contrast">
+/* EMERG3B · Dad board readable yellow pills + non-blank bottom rail tiles */
+html body .kid-card .kid-tap,
+html body .qtile .qtile-tap {
+  color: #121418 !important;
+  -webkit-text-fill-color: #121418 !important;
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+html body .qtile .qtile-tap {
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  line-height: 1.1 !important;
+  padding: 5px 10px !important;
+}
+html body .family-rail.tap-rail a {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+html body .family-rail.tap-rail .rail-lbl {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4efe6;
+}
+html body .family-rail.tap-rail .rail-sub {
+  font-size: 16px;
+  font-weight: 600;
+  color: #c8d2e0;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+</style>
 </head>
 <body>
 <a class="wardos-home" href="sheet-index.html" data-kw-home aria-label="Home"><img src="assets/icons/home-key-light.svg" alt="" width="64" height="64"></a>
@@ -976,9 +1014,9 @@ html body .qtile .qtile-icon.g2-ti .g2{width:32px!important;height:32px!importan
  </section>
 
  <nav class="family-rail tap-rail" aria-label="Musts Jar Days">
- <a href="sheet-chores.html">Musts</a>
- <a href="sheet-chores.html">Jar</a>
- <a href="month.html">Days</a>
+ <a href="sheet-chores.html"><span class="rail-lbl">Musts</span><span class="rail-sub">Daily chores</span></a>
+ <a href="sheet-chores.html"><span class="rail-lbl">Jar</span><span class="rail-sub">Bank of Dad</span></a>
+ <a href="month.html"><span class="rail-lbl">Days</span><span class="rail-sub">Month calendar</span></a>
  </nav>
 
  <section class="sec" aria-label="Quick taps">
@@ -1026,7 +1064,7 @@ html body .qtile .qtile-icon.g2-ti .g2{width:32px!important;height:32px!importan
 <style id="audit1-hero">/* AUDIT1 · live time chip sits in its own line box (never over the label) */
 .leaveby-main .time{display:inline-block;line-height:1;margin:6px 10px 4px 0 !important;}</style>
 <script src="house-board-strip.js?v=EMERG1"></script>
-<script src="house-today-bind.js?v=HOLD1"></script>
+<script src="house-today-bind.js?v=EMERG3D"></script>
 <script src="nf-ready.js?v=NAVFLASH1"></script>
 <script src="house-day-view.js?v=P1FIX"></script>
 <script src="livewx-core.js?v=VERBUMP1"></script><script src="house-weather.js?v=R53AR1"></script>
@@ -1100,7 +1138,7 @@ try { if (window.HouseWeather) HouseWeather.mount("#house-wx"); } catch (e) {}
 </script>
 <script src="house-fresh.js?v=EMERG2R8D"></script>
 <script src="house-hdr-home.js?v=MUTEHIT1"></script>
-<script src="house-links.js?v=EMERG2R8D"></script>
+<script src="house-links.js?v=EMERG3D"></script>
 <script src="ori/plates/painted/manifest.js?v=WORLD23"></script>
 <script src="ori/ori-scene.js?v=ORIHOME18"></script>
 <script src="house-ori-world.js?v=MERGE1C"></script>
@@ -1116,6 +1154,6 @@ try { if (window.HouseWeather) HouseWeather.mount("#house-wx"); } catch (e) {}
   }
 }
 </style>
-<script src="emerg1-back.js?v=EMERG1" defer></script>
+<script src="emerg1-back.js?v=EMERG3D" defer></script>
 </body>
 </html>

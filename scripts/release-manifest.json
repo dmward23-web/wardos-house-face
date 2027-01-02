@@ -29,6 +29,8 @@
   "EMERG1B5",
   "EMERG2R8",
   "EMERG2R8D",
+  "EMERG3C",
+  "EMERG3D",
   "FAMCLK1",
   "FOGSOFT1",
   "FOLLOWUP6",
@@ -105,897 +107,6 @@
   "hold1"
  ],
  "prev": {
-  "token": "EMERG2R8",
-  "retoken": [],
-  "assets": {
-   "ains-jar-state.js": {
-    "sha": "b060b825",
-    "tags": [
-     "AINSJAR2"
-    ]
-   },
-   "art/kid-layout.js": {
-    "sha": "dfeaf43a",
-    "tags": [
-     "LANDFIT2"
-    ]
-   },
-   "art/world-manifest.js": {
-    "sha": "a2e9504a",
-    "tags": [
-     "WORLD23"
-    ]
-   },
-   "away-filter.js": {
-    "sha": "5a704dea",
-    "tags": [
-     "SMALLFIX1"
-    ]
-   },
-   "calendar-world.js": {
-    "sha": "7a102ac2",
-    "tags": [
-     "LIVEFIX3",
-     "MERGE1C"
-    ]
-   },
-   "dad-seat.js": {
-    "sha": "8c51c8e3",
-    "tags": [
-     "SMALLFIX1"
-    ]
-   },
-   "emerg1-back.js": {
-    "sha": "f6e4aa1a",
-    "tags": [
-     "EMERG1"
-    ]
-   },
-   "emerg1-next.js": {
-    "sha": "c9dba766",
-    "tags": [
-     "EMERG1B2"
-    ]
-   },
-   "emerg1-wall.js": {
-    "sha": "4eabd4fc",
-    "tags": [
-     "EMERG1"
-    ]
-   },
-   "emerg1.css": {
-    "sha": "91331868",
-    "tags": [
-     "EMERG1B2"
-    ]
-   },
-   "hatch2-preview.js": {
-    "sha": "d819334b",
-    "tags": [
-     "HATCH2"
-    ]
-   },
-   "hayes-loot.js": {
-    "sha": "b3566f83",
-    "tags": [
-     "KIDCRIT1"
-    ]
-   },
-   "heat-v3.css": {
-    "sha": "841cd649",
-    "tags": [
-     "CAMDECK1",
-     "DADGLANCE1",
-     "DAYTAP1",
-     "GLYPH-RAIL2",
-     "HUBCLK1",
-     "TODAYGLANCE1"
-    ]
-   },
-   "house-addlist.js": {
-    "sha": "0bb7dc49",
-    "tags": [
-     "ADDLIST1"
-    ]
-   },
-   "house-board-strip.js": {
-    "sha": "835b8c21",
-    "tags": [
-     "EMERG1"
-    ]
-   },
-   "house-checkoffs.js": {
-    "sha": "561375e5",
-    "tags": [
-     "CHECKDONE1"
-    ]
-   },
-   "house-clock.js": {
-    "sha": "c1766be0",
-    "tags": [
-     "LIVEWX2",
-     "SUNHOME1"
-    ]
-   },
-   "house-day-view.js": {
-    "sha": "1be3f4a2",
-    "tags": [
-     "P1FIX"
-    ]
-   },
-   "house-engage.css": {
-    "sha": "63a6c553",
-    "tags": [
-     "ROUND1A"
-    ]
-   },
-   "house-event-display.js": {
-    "sha": "b6884a69",
-    "tags": [
-     "EMERG1B2"
-    ]
-   },
-   "house-face-law.js": {
-    "sha": "059905a5",
-    "tags": [
-     "KIDFIX1"
-    ]
-   },
-   "house-fresh.js": {
-    "sha": "7727197f",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "house-glass-bind.js": {
-    "sha": "99a98092",
-    "tags": [
-     "MERGE1C"
-    ]
-   },
-   "house-hdr-home.js": {
-    "sha": "fb3656b6",
-    "tags": [
-     "MUTEHIT1"
-    ]
-   },
-   "house-home.js": {
-    "sha": "10fe0f81",
-    "tags": [
-     "R58HOME"
-    ]
-   },
-   "house-hub-tiles-bind.js": {
-    "sha": "7eae818f",
-    "tags": [
-     "HOLD1"
-    ]
-   },
-   "house-hub.js": {
-    "sha": "44c5e782",
-    "tags": [
-     "HUBPAIR1"
-    ]
-   },
-   "house-kid-engage.js": {
-    "sha": "cce58312",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "house-lights.js": {
-    "sha": "13816988",
-    "tags": [
-     "ROUND1A"
-    ]
-   },
-   "house-links.js": {
-    "sha": "3aed4412",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "house-money-bind.js": {
-    "sha": "ddbfcaad",
-    "tags": [
-     "DAYPKG1"
-    ]
-   },
-   "house-nest.js": {
-    "sha": "76b57948",
-    "tags": [
-     "ROUND1A"
-    ]
-   },
-   "house-nomoney.js": {
-    "sha": "1e123b9f",
-    "tags": [
-     "ROUND1B2"
-    ]
-   },
-   "house-ori-calm.css": {
-    "sha": "0dad0605",
-    "tags": [
-     "CALM1"
-    ]
-   },
-   "house-ori-calm.js": {
-    "sha": "91f76c6d",
-    "tags": [
-     "WALLDECK1"
-    ]
-   },
-   "house-ori-world.js": {
-    "sha": "ffbd21bf",
-    "tags": [
-     "DAYPKG1",
-     "MERGE1C"
-    ]
-   },
-   "house-ori.css": {
-    "sha": "189ab652",
-    "tags": [
-     "WORLD23"
-    ]
-   },
-   "house-pack-leave.js": {
-    "sha": "f2d5d780",
-    "tags": [
-     "PACKLEAVE1"
-    ]
-   },
-   "house-pair.js": {
-    "sha": "7070019d",
-    "tags": [
-     "HUBPAIR1"
-    ]
-   },
-   "house-saves.js": {
-    "sha": "a1945db8",
-    "tags": [
-     "DAYPKG1"
-    ]
-   },
-   "house-scene.js": {
-    "sha": "cece5969",
-    "tags": [
-     "ACERFIX1"
-    ]
-   },
-   "house-scroll.css": {
-    "sha": "5b68f4f0",
-    "tags": [
-     "SCROLL5"
-    ]
-   },
-   "house-sensi-ctl.js": {
-    "sha": "8f849dec",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "house-sensi.js": {
-    "sha": "35b5f032",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "house-sfx.js": {
-    "sha": "91bbe0ac",
-    "tags": [
-     "DAYPKG1"
-    ]
-   },
-   "house-sound.js": {
-    "sha": "4aa2b116",
-    "tags": [
-     "MERGE1C"
-    ]
-   },
-   "house-spotify.css": {
-    "sha": "f2c252c3",
-    "tags": [
-     "SPOT1"
-    ]
-   },
-   "house-spotify.js": {
-    "sha": "7019a4ae",
-    "tags": [
-     "SPOT1"
-    ]
-   },
-   "house-tapsync.js": {
-    "sha": "dac8165d",
-    "tags": [
-     "ROUND1B2"
-    ]
-   },
-   "house-today-bind.js": {
-    "sha": "80949f1b",
-    "tags": [
-     "HOLD1"
-    ]
-   },
-   "house-trips-bind.js": {
-    "sha": "99a2ced7",
-    "tags": [
-     "EMERG1"
-    ]
-   },
-   "house-wall-frame.css": {
-    "sha": "ec01a38b",
-    "tags": [
-     "P1FIX"
-    ]
-   },
-   "house-weather.js": {
-    "sha": "9b9b825e",
-    "tags": [
-     "R53AR1"
-    ]
-   },
-   "house-zoom.js": {
-    "sha": "9d2656cb",
-    "tags": [
-     "HUBNEXT2"
-    ]
-   },
-   "hub-compose.css": {
-    "sha": "f13a8b7b",
-    "tags": [
-     "WORLD23"
-    ]
-   },
-   "hub-compose.js": {
-    "sha": "57ea780e",
-    "tags": [
-     "EMERG1"
-    ]
-   },
-   "hub-key-entry.js": {
-    "sha": "1187668a",
-    "tags": [
-     "FOLLOWUP6"
-    ]
-   },
-   "hub-led-ring.js": {
-    "sha": "e8076114",
-    "tags": [
-     "LEDPHONE1"
-    ]
-   },
-   "icons-g2.css": {
-    "sha": "19b41eaf",
-    "tags": [
-     "GRAPHICS2"
-    ]
-   },
-   "janroll1/janroll1-config.js": {
-    "sha": "ceaae7a6",
-    "tags": [
-     "JANROLL1"
-    ]
-   },
-   "janroll1/janroll1.css": {
-    "sha": "9545e05c",
-    "tags": [
-     "JANROLL1R2"
-    ]
-   },
-   "janroll1/janroll1.js": {
-    "sha": "4b9ff1c3",
-    "tags": [
-     "SMALLFIX1"
-    ]
-   },
-   "jar-engine.js": {
-    "sha": "5b30153a",
-    "tags": [
-     "ORI1"
-    ]
-   },
-   "kid-bank.js": {
-    "sha": "57116c51",
-    "tags": [
-     "EMERG1A"
-    ]
-   },
-   "kid-chore-law.js": {
-    "sha": "39be680c",
-    "tags": [
-     "CALFILTER1"
-    ]
-   },
-   "kid-chores.css": {
-    "sha": "1207db34",
-    "tags": [
-     "CALFILTER1"
-    ]
-   },
-   "kid-chores.js": {
-    "sha": "3087f4f9",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "kid-ioscroll.css": {
-    "sha": "e9945939",
-    "tags": [
-     "SCROLL5"
-    ]
-   },
-   "kid-world.css": {
-    "sha": "54b5ddc3",
-    "tags": [
-     "HOLD1"
-    ]
-   },
-   "kid-world.js": {
-    "sha": "b848e1da",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "kids-boards-3layer.css": {
-    "sha": "d280baac",
-    "tags": [
-     "CALFILTER1"
-    ]
-   },
-   "kids-data.js": {
-    "sha": "d2bb2c32",
-    "tags": [
-     "ROUND1A"
-    ]
-   },
-   "kids-pack.css": {
-    "sha": "d6ff9698",
-    "tags": [
-     "EMERG1B3"
-    ]
-   },
-   "kids-pack.js": {
-    "sha": "a550cc52",
-    "tags": [
-     "EMERG1B3"
-    ]
-   },
-   "livewx-core.js": {
-    "sha": "9c44843c",
-    "tags": [
-     "VERBUMP1"
-    ]
-   },
-   "livinghouse/amb-fog-soft.css": {
-    "sha": "16843e95",
-    "tags": [
-     "FOGSOFT1"
-    ]
-   },
-   "livinghouse/cinema.js": {
-    "sha": "95929db4",
-    "tags": [
-     "L4A"
-    ]
-   },
-   "livinghouse/clock.js": {
-    "sha": "9c603248",
-    "tags": [
-     "LIVEWX2",
-     "LIVEWX2B"
-    ]
-   },
-   "livinghouse/crypt.js": {
-    "sha": "45ea6d9f",
-    "tags": [
-     "L4A"
-    ]
-   },
-   "livinghouse/lh-rules.js": {
-    "sha": "3c60eeb1",
-    "tags": [
-     "LH4"
-    ]
-   },
-   "livinghouse/lh.css": {
-    "sha": "1b5e21a1",
-    "tags": [
-     "LHPATH3"
-    ]
-   },
-   "livinghouse/lh.js": {
-    "sha": "9278f5e6",
-    "tags": [
-     "SUNHOME2"
-    ]
-   },
-   "livinghouse/moon-real.js": {
-    "sha": "b248c2a7",
-    "tags": [
-     "LIVEWX2B"
-    ]
-   },
-   "livinghouse/rhythm.js": {
-    "sha": "e2b13ad5",
-    "tags": [
-     "L4A"
-    ]
-   },
-   "livinghouse/scene-packs.js": {
-    "sha": "f67042ea",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "mercury-run.css": {
-    "sha": "01c56788",
-    "tags": [
-     "ORI1"
-    ]
-   },
-   "mercury-run.js": {
-    "sha": "1f4f9d3f",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "month-theme/month-overlay.css": {
-    "sha": "ac8a264e",
-    "tags": [
-     "PASS2X1"
-    ]
-   },
-   "month-theme/month-overlay.js": {
-    "sha": "e98cf710",
-    "tags": [
-     "SNOWIN1"
-    ]
-   },
-   "month-theme/season-math.js": {
-    "sha": "1ffacdf5",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "nest-webrtc-client.js": {
-    "sha": "811d74b6",
-    "tags": [
-     "ACERFIX-CAM1"
-    ]
-   },
-   "nf-ready.js": {
-    "sha": "5300304c",
-    "tags": [
-     "NAVFLASH1"
-    ]
-   },
-   "night/night-host.css": {
-    "sha": "c3091030",
-    "tags": [
-     "SH1",
-     "SUNHOME1"
-    ]
-   },
-   "night/night-host.js": {
-    "sha": "7fba29c9",
-    "tags": [
-     "BGONCE1"
-    ]
-   },
-   "ori/ori-scene.js": {
-    "sha": "70767723",
-    "tags": [
-     "ORIHOME18"
-    ]
-   },
-   "ori/plates/painted/manifest.js": {
-    "sha": "3eba7783",
-    "tags": [
-     "WORLD23"
-    ]
-   },
-   "pair-tile.js": {
-    "sha": "d0e8ce40",
-    "tags": [
-     "PAIRTILE1"
-    ]
-   },
-   "phone2/leaveby.js": {
-    "sha": "63b41757",
-    "tags": [
-     "PHONE2"
-    ]
-   },
-   "prism-face.css": {
-    "sha": "db8536cd",
-    "tags": [
-     "ROUND1A"
-    ]
-   },
-   "prism-face.js": {
-    "sha": "dcb932fd",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "private-feed.js": {
-    "sha": "a9d6dc08",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "school-names.js": {
-    "sha": "94c7a658",
-    "tags": [
-     "SUNHOME1"
-    ]
-   },
-   "sheet-spotify-lib.js": {
-    "sha": "d7745d41",
-    "tags": [
-     "SPOT1"
-    ]
-   },
-   "sheet-spotify-setup.js": {
-    "sha": "901a1729",
-    "tags": [
-     "ADULTCUT2"
-    ]
-   },
-   "sheet-spotify.css": {
-    "sha": "5318952a",
-    "tags": [
-     "SPOT1"
-    ]
-   },
-   "sheet-spotify.js": {
-    "sha": "8a66000a",
-    "tags": [
-     "SPOT1"
-    ]
-   },
-   "tokens-ainsley-midnight1.css": {
-    "sha": "b188befa",
-    "tags": [
-     "MIDNIGHT1"
-    ]
-   },
-   "tokens-ainsley-midnight2.css": {
-    "sha": "229f329d",
-    "tags": [
-     "MIDNIGHT2"
-    ]
-   },
-   "tokens-ainsley-vinyl-heat.css": {
-    "sha": "456603ae",
-    "tags": [
-     "HUBCLK1"
-    ]
-   },
-   "tokens-ctrlpanel.css": {
-    "sha": "5b2f8101",
-    "tags": [
-     "HUBSCROLL2",
-     "TEXTBACK1"
-    ]
-   },
-   "tokens-dad-clock-first-heat.css": {
-    "sha": "659d83ba",
-    "tags": [
-     "DADGLANCE1"
-    ]
-   },
-   "tokens-dad-fix1-heat.css": {
-    "sha": "bb8826bd",
-    "tags": [
-     "DADGLANCE1"
-    ]
-   },
-   "tokens-family-clock-first-heat.css": {
-    "sha": "8a5a1d1a",
-    "tags": [
-     "FAMCLK1",
-     "TODAYGLANCE1"
-    ]
-   },
-   "tokens-harris-blockworld-heat.css": {
-    "sha": "8d6f6a2e",
-    "tags": [
-     "SVGBLK1"
-    ]
-   },
-   "tokens-harris-midnight1.css": {
-    "sha": "838e8ec3",
-    "tags": [
-     "SVGBLK1"
-    ]
-   },
-   "tokens-harris-midnight2.css": {
-    "sha": "be94553b",
-    "tags": [
-     "SVGBLK1"
-    ]
-   },
-   "tokens-hayes-dropzone-heat.css": {
-    "sha": "7f52746f",
-    "tags": [
-     "GLYPH-RAIL2"
-    ]
-   },
-   "tokens-hayes-midnight1.css": {
-    "sha": "59074fa2",
-    "tags": [
-     "MIDNIGHT1"
-    ]
-   },
-   "tokens-hayes-midnight2.css": {
-    "sha": "7223a3f7",
-    "tags": [
-     "MIDNIGHT2"
-    ]
-   },
-   "tokens-hub-cams.css": {
-    "sha": "8fd93f41",
-    "tags": [
-     "CAMREST5"
-    ]
-   },
-   "tokens-hub-clock-first-heat.css": {
-    "sha": "c5f2f56e",
-    "tags": [
-     "HUBGLANCE1"
-    ]
-   },
-   "tokens-hub-command-deck-hotter.css": {
-    "sha": "ec149d35",
-    "tags": [
-     "CLIP2"
-    ]
-   },
-   "tokens-hub-command-deck-shared.css": {
-    "sha": "242a27d5",
-    "tags": [
-     "LIVEGREEN1"
-    ]
-   },
-   "tokens-hub-fit.css": {
-    "sha": "d5397297",
-    "tags": [
-     "LIGHTSDIM1"
-    ]
-   },
-   "tokens-hub-heat-pass.css": {
-    "sha": "c1755eb6",
-    "tags": [
-     "TEXTBACK1"
-    ]
-   },
-   "tokens-hub-midnight1.css": {
-    "sha": "84f2d79d",
-    "tags": [
-     "MIDNIGHT1"
-    ]
-   },
-   "tokens-hub-midnight2.css": {
-    "sha": "a65e8c3d",
-    "tags": [
-     "MIDNIGHT2"
-    ]
-   },
-   "tokens-hub-wards-name.css": {
-    "sha": "80338f65",
-    "tags": [
-     "WALLDECK1"
-    ]
-   },
-   "tokens-law8c.css": {
-    "sha": "0fc93b42",
-    "tags": [
-     "MERGE1C"
-    ]
-   },
-   "tokens-sheet-clock-first-heat.css": {
-    "sha": "380918a9",
-    "tags": [
-     "KITDEAD1",
-     "SHEETCLK1"
-    ]
-   },
-   "tokens-sheets-clock-first-heat.css": {
-    "sha": "e3d4f3f2",
-    "tags": [
-     "SHEETCLK2",
-     "SHEETCLK3"
-    ]
-   },
-   "wall-acer-lock.css": {
-    "sha": "a462ba42",
-    "tags": [
-     "ACER1"
-    ]
-   },
-   "wall-board-sheets.css": {
-    "sha": "7deacf5e",
-    "tags": [
-     "WALLSHEET1"
-    ]
-   },
-   "wardos-deck.css": {
-    "sha": "593a1779",
-    "tags": [
-     "HOTFIX1"
-    ]
-   },
-   "wardos-deck.js": {
-    "sha": "07fe3f92",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "wardos-scene.css": {
-    "sha": "ac872b9b",
-    "tags": [
-     "HOTFIX1"
-    ]
-   },
-   "wardos-scene.js": {
-    "sha": "40432b1d",
-    "tags": [
-     "HOTFIX1"
-    ]
-   },
-   "wardos-stage.css": {
-    "sha": "206574ee",
-    "tags": [
-     "CAMREST7"
-    ]
-   },
-   "wardos-stage.js": {
-    "sha": "861012ed",
-    "tags": [
-     "EMERG2R8"
-    ]
-   },
-   "wardos-video.js": {
-    "sha": "379357cf",
-    "tags": [
-     "SNOWIN1"
-    ]
-   },
-   "wg-assets.js": {
-    "sha": "141ac7c9",
-    "tags": [
-     "COLDLOAD1",
-     "H1P2D3"
-    ]
-   },
-   "wg-glass.css": {
-    "sha": "37701783",
-    "tags": [
-     "HOTFIX1"
-    ]
-   },
-   "wg-sway.css": {
-    "sha": "b44bb625",
-    "tags": [
-     "SWAY1"
-    ]
-   },
-   "wg-sway.js": {
-    "sha": "0278b55d",
-    "tags": [
-     "COLDLOAD1"
-    ]
-   },
-   "wg-wall-land.css": {
-    "sha": "c1e288cc",
-    "tags": [
-     "H1P2D4"
-    ]
-   }
-  }
- },
- "cur": {
   "token": "EMERG2R8D",
   "retoken": [
    "house-fresh.js",
@@ -1501,6 +612,897 @@
     "sha": "1b5e21a1",
     "tags": [
      "LHPATH3"
+    ]
+   },
+   "livinghouse/lh.js": {
+    "sha": "9278f5e6",
+    "tags": [
+     "SUNHOME2"
+    ]
+   },
+   "livinghouse/moon-real.js": {
+    "sha": "b248c2a7",
+    "tags": [
+     "LIVEWX2B"
+    ]
+   },
+   "livinghouse/rhythm.js": {
+    "sha": "e2b13ad5",
+    "tags": [
+     "L4A"
+    ]
+   },
+   "livinghouse/scene-packs.js": {
+    "sha": "f67042ea",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "mercury-run.css": {
+    "sha": "01c56788",
+    "tags": [
+     "ORI1"
+    ]
+   },
+   "mercury-run.js": {
+    "sha": "1f4f9d3f",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "month-theme/month-overlay.css": {
+    "sha": "ac8a264e",
+    "tags": [
+     "PASS2X1"
+    ]
+   },
+   "month-theme/month-overlay.js": {
+    "sha": "e98cf710",
+    "tags": [
+     "SNOWIN1"
+    ]
+   },
+   "month-theme/season-math.js": {
+    "sha": "1ffacdf5",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "nest-webrtc-client.js": {
+    "sha": "811d74b6",
+    "tags": [
+     "ACERFIX-CAM1"
+    ]
+   },
+   "nf-ready.js": {
+    "sha": "5300304c",
+    "tags": [
+     "NAVFLASH1"
+    ]
+   },
+   "night/night-host.css": {
+    "sha": "c3091030",
+    "tags": [
+     "SH1",
+     "SUNHOME1"
+    ]
+   },
+   "night/night-host.js": {
+    "sha": "7fba29c9",
+    "tags": [
+     "BGONCE1"
+    ]
+   },
+   "ori/ori-scene.js": {
+    "sha": "70767723",
+    "tags": [
+     "ORIHOME18"
+    ]
+   },
+   "ori/plates/painted/manifest.js": {
+    "sha": "3eba7783",
+    "tags": [
+     "WORLD23"
+    ]
+   },
+   "pair-tile.js": {
+    "sha": "d0e8ce40",
+    "tags": [
+     "PAIRTILE1"
+    ]
+   },
+   "phone2/leaveby.js": {
+    "sha": "63b41757",
+    "tags": [
+     "PHONE2"
+    ]
+   },
+   "prism-face.css": {
+    "sha": "db8536cd",
+    "tags": [
+     "ROUND1A"
+    ]
+   },
+   "prism-face.js": {
+    "sha": "dcb932fd",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "private-feed.js": {
+    "sha": "a9d6dc08",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "school-names.js": {
+    "sha": "94c7a658",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "sheet-spotify-lib.js": {
+    "sha": "d7745d41",
+    "tags": [
+     "SPOT1"
+    ]
+   },
+   "sheet-spotify-setup.js": {
+    "sha": "901a1729",
+    "tags": [
+     "ADULTCUT2"
+    ]
+   },
+   "sheet-spotify.css": {
+    "sha": "5318952a",
+    "tags": [
+     "SPOT1"
+    ]
+   },
+   "sheet-spotify.js": {
+    "sha": "8a66000a",
+    "tags": [
+     "SPOT1"
+    ]
+   },
+   "tokens-ainsley-midnight1.css": {
+    "sha": "b188befa",
+    "tags": [
+     "MIDNIGHT1"
+    ]
+   },
+   "tokens-ainsley-midnight2.css": {
+    "sha": "229f329d",
+    "tags": [
+     "MIDNIGHT2"
+    ]
+   },
+   "tokens-ainsley-vinyl-heat.css": {
+    "sha": "456603ae",
+    "tags": [
+     "HUBCLK1"
+    ]
+   },
+   "tokens-ctrlpanel.css": {
+    "sha": "5b2f8101",
+    "tags": [
+     "HUBSCROLL2",
+     "TEXTBACK1"
+    ]
+   },
+   "tokens-dad-clock-first-heat.css": {
+    "sha": "659d83ba",
+    "tags": [
+     "DADGLANCE1"
+    ]
+   },
+   "tokens-dad-fix1-heat.css": {
+    "sha": "bb8826bd",
+    "tags": [
+     "DADGLANCE1"
+    ]
+   },
+   "tokens-family-clock-first-heat.css": {
+    "sha": "8a5a1d1a",
+    "tags": [
+     "FAMCLK1",
+     "TODAYGLANCE1"
+    ]
+   },
+   "tokens-harris-blockworld-heat.css": {
+    "sha": "8d6f6a2e",
+    "tags": [
+     "SVGBLK1"
+    ]
+   },
+   "tokens-harris-midnight1.css": {
+    "sha": "838e8ec3",
+    "tags": [
+     "SVGBLK1"
+    ]
+   },
+   "tokens-harris-midnight2.css": {
+    "sha": "be94553b",
+    "tags": [
+     "SVGBLK1"
+    ]
+   },
+   "tokens-hayes-dropzone-heat.css": {
+    "sha": "7f52746f",
+    "tags": [
+     "GLYPH-RAIL2"
+    ]
+   },
+   "tokens-hayes-midnight1.css": {
+    "sha": "59074fa2",
+    "tags": [
+     "MIDNIGHT1"
+    ]
+   },
+   "tokens-hayes-midnight2.css": {
+    "sha": "7223a3f7",
+    "tags": [
+     "MIDNIGHT2"
+    ]
+   },
+   "tokens-hub-cams.css": {
+    "sha": "8fd93f41",
+    "tags": [
+     "CAMREST5"
+    ]
+   },
+   "tokens-hub-clock-first-heat.css": {
+    "sha": "c5f2f56e",
+    "tags": [
+     "HUBGLANCE1"
+    ]
+   },
+   "tokens-hub-command-deck-hotter.css": {
+    "sha": "ec149d35",
+    "tags": [
+     "CLIP2"
+    ]
+   },
+   "tokens-hub-command-deck-shared.css": {
+    "sha": "242a27d5",
+    "tags": [
+     "LIVEGREEN1"
+    ]
+   },
+   "tokens-hub-fit.css": {
+    "sha": "d5397297",
+    "tags": [
+     "LIGHTSDIM1"
+    ]
+   },
+   "tokens-hub-heat-pass.css": {
+    "sha": "c1755eb6",
+    "tags": [
+     "TEXTBACK1"
+    ]
+   },
+   "tokens-hub-midnight1.css": {
+    "sha": "84f2d79d",
+    "tags": [
+     "MIDNIGHT1"
+    ]
+   },
+   "tokens-hub-midnight2.css": {
+    "sha": "a65e8c3d",
+    "tags": [
+     "MIDNIGHT2"
+    ]
+   },
+   "tokens-hub-wards-name.css": {
+    "sha": "80338f65",
+    "tags": [
+     "WALLDECK1"
+    ]
+   },
+   "tokens-law8c.css": {
+    "sha": "0fc93b42",
+    "tags": [
+     "MERGE1C"
+    ]
+   },
+   "tokens-sheet-clock-first-heat.css": {
+    "sha": "380918a9",
+    "tags": [
+     "KITDEAD1",
+     "SHEETCLK1"
+    ]
+   },
+   "tokens-sheets-clock-first-heat.css": {
+    "sha": "e3d4f3f2",
+    "tags": [
+     "SHEETCLK2",
+     "SHEETCLK3"
+    ]
+   },
+   "wall-acer-lock.css": {
+    "sha": "a462ba42",
+    "tags": [
+     "ACER1"
+    ]
+   },
+   "wall-board-sheets.css": {
+    "sha": "7deacf5e",
+    "tags": [
+     "WALLSHEET1"
+    ]
+   },
+   "wardos-deck.css": {
+    "sha": "593a1779",
+    "tags": [
+     "HOTFIX1"
+    ]
+   },
+   "wardos-deck.js": {
+    "sha": "07fe3f92",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "wardos-scene.css": {
+    "sha": "ac872b9b",
+    "tags": [
+     "HOTFIX1"
+    ]
+   },
+   "wardos-scene.js": {
+    "sha": "40432b1d",
+    "tags": [
+     "HOTFIX1"
+    ]
+   },
+   "wardos-stage.css": {
+    "sha": "206574ee",
+    "tags": [
+     "CAMREST7"
+    ]
+   },
+   "wardos-stage.js": {
+    "sha": "9fc6c630",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "wardos-video.js": {
+    "sha": "379357cf",
+    "tags": [
+     "SNOWIN1"
+    ]
+   },
+   "wg-assets.js": {
+    "sha": "141ac7c9",
+    "tags": [
+     "COLDLOAD1",
+     "H1P2D3"
+    ]
+   },
+   "wg-glass.css": {
+    "sha": "37701783",
+    "tags": [
+     "HOTFIX1"
+    ]
+   },
+   "wg-sway.css": {
+    "sha": "b44bb625",
+    "tags": [
+     "SWAY1"
+    ]
+   },
+   "wg-sway.js": {
+    "sha": "0278b55d",
+    "tags": [
+     "COLDLOAD1"
+    ]
+   },
+   "wg-wall-land.css": {
+    "sha": "c1e288cc",
+    "tags": [
+     "H1P2D4"
+    ]
+   }
+  }
+ },
+ "cur": {
+  "token": "EMERG3D",
+  "retoken": [],
+  "assets": {
+   "ains-jar-state.js": {
+    "sha": "b060b825",
+    "tags": [
+     "AINSJAR2"
+    ]
+   },
+   "art/kid-layout.js": {
+    "sha": "dfeaf43a",
+    "tags": [
+     "LANDFIT2"
+    ]
+   },
+   "art/world-manifest.js": {
+    "sha": "a2e9504a",
+    "tags": [
+     "WORLD23"
+    ]
+   },
+   "away-filter.js": {
+    "sha": "5a704dea",
+    "tags": [
+     "SMALLFIX1"
+    ]
+   },
+   "calendar-world.js": {
+    "sha": "7a102ac2",
+    "tags": [
+     "LIVEFIX3",
+     "MERGE1C"
+    ]
+   },
+   "dad-seat.js": {
+    "sha": "8c51c8e3",
+    "tags": [
+     "SMALLFIX1"
+    ]
+   },
+   "emerg1-back.js": {
+    "sha": "526dfaa8",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "emerg1-next.js": {
+    "sha": "c9dba766",
+    "tags": [
+     "EMERG1B2"
+    ]
+   },
+   "emerg1-wall.js": {
+    "sha": "4eabd4fc",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "emerg1.css": {
+    "sha": "91331868",
+    "tags": [
+     "EMERG1B2"
+    ]
+   },
+   "hatch2-preview.js": {
+    "sha": "d819334b",
+    "tags": [
+     "HATCH2"
+    ]
+   },
+   "hayes-loot.js": {
+    "sha": "b3566f83",
+    "tags": [
+     "KIDCRIT1"
+    ]
+   },
+   "heat-v3.css": {
+    "sha": "841cd649",
+    "tags": [
+     "CAMDECK1",
+     "DADGLANCE1",
+     "DAYTAP1",
+     "GLYPH-RAIL2",
+     "HUBCLK1",
+     "TODAYGLANCE1"
+    ]
+   },
+   "house-addlist.js": {
+    "sha": "0bb7dc49",
+    "tags": [
+     "ADDLIST1"
+    ]
+   },
+   "house-board-strip.js": {
+    "sha": "835b8c21",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "house-checkoffs.js": {
+    "sha": "561375e5",
+    "tags": [
+     "CHECKDONE1"
+    ]
+   },
+   "house-clock.js": {
+    "sha": "c1766be0",
+    "tags": [
+     "LIVEWX2",
+     "SUNHOME1"
+    ]
+   },
+   "house-day-view.js": {
+    "sha": "1be3f4a2",
+    "tags": [
+     "P1FIX"
+    ]
+   },
+   "house-engage.css": {
+    "sha": "63a6c553",
+    "tags": [
+     "ROUND1A"
+    ]
+   },
+   "house-event-display.js": {
+    "sha": "b6884a69",
+    "tags": [
+     "EMERG1B2"
+    ]
+   },
+   "house-face-law.js": {
+    "sha": "059905a5",
+    "tags": [
+     "KIDFIX1"
+    ]
+   },
+   "house-fresh.js": {
+    "sha": "7727197f",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "house-glass-bind.js": {
+    "sha": "99a98092",
+    "tags": [
+     "MERGE1C"
+    ]
+   },
+   "house-hdr-home.js": {
+    "sha": "fb3656b6",
+    "tags": [
+     "MUTEHIT1"
+    ]
+   },
+   "house-home.js": {
+    "sha": "b30885b1",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "house-hub-tiles-bind.js": {
+    "sha": "7eae818f",
+    "tags": [
+     "HOLD1"
+    ]
+   },
+   "house-hub.js": {
+    "sha": "44c5e782",
+    "tags": [
+     "HUBPAIR1"
+    ]
+   },
+   "house-kid-engage.js": {
+    "sha": "cce58312",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "house-lights.js": {
+    "sha": "13816988",
+    "tags": [
+     "ROUND1A"
+    ]
+   },
+   "house-links.js": {
+    "sha": "1dc74408",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "house-money-bind.js": {
+    "sha": "ddbfcaad",
+    "tags": [
+     "DAYPKG1"
+    ]
+   },
+   "house-nest.js": {
+    "sha": "76b57948",
+    "tags": [
+     "ROUND1A"
+    ]
+   },
+   "house-nomoney.js": {
+    "sha": "1e123b9f",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
+   "house-ori-calm.css": {
+    "sha": "0dad0605",
+    "tags": [
+     "CALM1"
+    ]
+   },
+   "house-ori-calm.js": {
+    "sha": "91f76c6d",
+    "tags": [
+     "WALLDECK1"
+    ]
+   },
+   "house-ori-world.js": {
+    "sha": "ffbd21bf",
+    "tags": [
+     "DAYPKG1",
+     "MERGE1C"
+    ]
+   },
+   "house-ori.css": {
+    "sha": "189ab652",
+    "tags": [
+     "WORLD23"
+    ]
+   },
+   "house-pack-leave.js": {
+    "sha": "f2d5d780",
+    "tags": [
+     "PACKLEAVE1"
+    ]
+   },
+   "house-pair.js": {
+    "sha": "7070019d",
+    "tags": [
+     "HUBPAIR1"
+    ]
+   },
+   "house-saves.js": {
+    "sha": "a1945db8",
+    "tags": [
+     "DAYPKG1"
+    ]
+   },
+   "house-scene.js": {
+    "sha": "cece5969",
+    "tags": [
+     "ACERFIX1"
+    ]
+   },
+   "house-scroll.css": {
+    "sha": "5b68f4f0",
+    "tags": [
+     "SCROLL5"
+    ]
+   },
+   "house-sensi-ctl.js": {
+    "sha": "8f849dec",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "house-sensi.js": {
+    "sha": "35b5f032",
+    "tags": [
+     "SUNHOME1"
+    ]
+   },
+   "house-sfx.js": {
+    "sha": "91bbe0ac",
+    "tags": [
+     "DAYPKG1"
+    ]
+   },
+   "house-sound.js": {
+    "sha": "4aa2b116",
+    "tags": [
+     "MERGE1C"
+    ]
+   },
+   "house-spotify.css": {
+    "sha": "f2c252c3",
+    "tags": [
+     "SPOT1"
+    ]
+   },
+   "house-spotify.js": {
+    "sha": "7019a4ae",
+    "tags": [
+     "SPOT1"
+    ]
+   },
+   "house-tapsync.js": {
+    "sha": "dac8165d",
+    "tags": [
+     "ROUND1B2"
+    ]
+   },
+   "house-today-bind.js": {
+    "sha": "832e4c1c",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "house-trips-bind.js": {
+    "sha": "99a2ced7",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "house-wall-frame.css": {
+    "sha": "ec01a38b",
+    "tags": [
+     "P1FIX"
+    ]
+   },
+   "house-weather.js": {
+    "sha": "9b9b825e",
+    "tags": [
+     "R53AR1"
+    ]
+   },
+   "house-zoom.js": {
+    "sha": "9d2656cb",
+    "tags": [
+     "HUBNEXT2"
+    ]
+   },
+   "hub-compose.css": {
+    "sha": "f13a8b7b",
+    "tags": [
+     "WORLD23"
+    ]
+   },
+   "hub-compose.js": {
+    "sha": "57ea780e",
+    "tags": [
+     "EMERG1"
+    ]
+   },
+   "hub-key-entry.js": {
+    "sha": "1187668a",
+    "tags": [
+     "FOLLOWUP6"
+    ]
+   },
+   "hub-led-ring.js": {
+    "sha": "e8076114",
+    "tags": [
+     "LEDPHONE1"
+    ]
+   },
+   "icons-g2.css": {
+    "sha": "19b41eaf",
+    "tags": [
+     "GRAPHICS2"
+    ]
+   },
+   "janroll1/janroll1-config.js": {
+    "sha": "ceaae7a6",
+    "tags": [
+     "JANROLL1"
+    ]
+   },
+   "janroll1/janroll1.css": {
+    "sha": "9545e05c",
+    "tags": [
+     "JANROLL1R2"
+    ]
+   },
+   "janroll1/janroll1.js": {
+    "sha": "4b9ff1c3",
+    "tags": [
+     "SMALLFIX1"
+    ]
+   },
+   "jar-engine.js": {
+    "sha": "5b30153a",
+    "tags": [
+     "ORI1"
+    ]
+   },
+   "kid-bank.js": {
+    "sha": "57116c51",
+    "tags": [
+     "EMERG1A"
+    ]
+   },
+   "kid-chore-law.js": {
+    "sha": "39be680c",
+    "tags": [
+     "CALFILTER1"
+    ]
+   },
+   "kid-chores.css": {
+    "sha": "b84ddbc1",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "kid-chores.js": {
+    "sha": "b8037c3b",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "kid-ioscroll.css": {
+    "sha": "e9945939",
+    "tags": [
+     "SCROLL5"
+    ]
+   },
+   "kid-world.css": {
+    "sha": "54b5ddc3",
+    "tags": [
+     "HOLD1"
+    ]
+   },
+   "kid-world.js": {
+    "sha": "6114774a",
+    "tags": [
+     "EMERG2R8D"
+    ]
+   },
+   "kids-boards-3layer.css": {
+    "sha": "d280baac",
+    "tags": [
+     "CALFILTER1"
+    ]
+   },
+   "kids-data.js": {
+    "sha": "6e4e2a80",
+    "tags": [
+     "EMERG3D"
+    ]
+   },
+   "kids-pack.css": {
+    "sha": "d6ff9698",
+    "tags": [
+     "EMERG1B3"
+    ]
+   },
+   "kids-pack.js": {
+    "sha": "a550cc52",
+    "tags": [
+     "EMERG1B3"
+    ]
+   },
+   "livewx-core.js": {
+    "sha": "9c44843c",
+    "tags": [
+     "VERBUMP1"
+    ]
+   },
+   "livinghouse/amb-fog-soft.css": {
+    "sha": "16843e95",
+    "tags": [
+     "FOGSOFT1"
+    ]
+   },
+   "livinghouse/cinema.js": {
+    "sha": "95929db4",
+    "tags": [
+     "L4A"
+    ]
+   },
+   "livinghouse/clock.js": {
+    "sha": "9c603248",
+    "tags": [
+     "LIVEWX2",
+     "LIVEWX2B"
+    ]
+   },
+   "livinghouse/crypt.js": {
+    "sha": "45ea6d9f",
+    "tags": [
+     "L4A"
+    ]
+   },
+   "livinghouse/lh-rules.js": {
+    "sha": "3c60eeb1",
+    "tags": [
+     "LH4"
+    ]
+   },
+   "livinghouse/lh.css": {
+    "sha": "9145c532",
+    "tags": [
+     "EMERG3D"
     ]
    },
    "livinghouse/lh.js": {

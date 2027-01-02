@@ -138,7 +138,7 @@ test("DAYPKG1 v2d (Atlas A): the public allowance page has no Paid control and d
   assert.ok(!/Hold for Paid|Tour Jar|payday/i.test(h), "no public payday copy");
   assert.ok(!/WardKids\.dadPaid\(/.test(h), "the public page does not call dadPaid");
   assert.ok(!/\b(window\.)?(prompt|confirm)\s*\(/.test(h), "no prompt");
-  assert.match(h, /<script src="kids-data\.js\?v=ROUND1A"><\/script>/); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a · Alfred ruling #8 */ /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
+  assert.match(h, /<script src="kids-data\.js\?v=EMERG3D"><\/script>/); /* KIDCHORE1 r2 · KID-CHORE-LAW.md sha 8fae748a · Alfred ruling #8 */ /* HOTFIX1 · token-only expectation refresh (Atlas 4:13 PM Dec 8): kids-data, house-event-display, house-face-law, house-board-strip, hub-compose, dad-seat, wardos-deck and livewx-core re-tokened HOTFIX1 */ /* TILECUE1 r3 · token-only expectation refresh (Alfred 18:09 #2): kids-data, house-event-display, house-face-law and kid-world re-tokened TILECUE1 */
 });
 
 test("public setCheck does not write dad-ledger:v1", () => {
@@ -296,49 +296,4 @@ test("DAYPKG1 v2d (Alfred risk): every kid-page guard also matches an extensionl
   const dev = device("fri1459", Object.assign({}, SYNC_INIT), { pathname: "/kid-hayes" });
   assert.equal(dev.wk.kidPage(), true, "kids-data sees /kid-hayes as a kid page");
   assert.equal(device("fri1459", Object.assign({}, SYNC_INIT), { pathname: "/sheet-allowance" }).wk.kidPage(), false);
-});
-
-/* minimal DOM with .class / [attr] / [attr='v'] selectors, for house-money-bind + house-checkoffs on one chore row */
-class El {
-  constructor(cls, attrs = {}, kids = [], text = "") { this.cls = new Set(cls.split(" ").filter(Boolean)); this.attrs = { ...attrs }; this.kids = kids; this.textContent = text; this.on = {}; this.parent = null; this.offsetWidth = 0;
-    kids.forEach((k) => { k.parent = this; });
-    const c = this.cls; this.classList = { add: (...a) => a.forEach((x) => c.add(x)), remove: (...a) => a.forEach((x) => c.delete(x)), contains: (x) => c.has(x), toggle: (x, on) => { if (on === undefined ? !c.has(x) : on) c.add(x); else c.delete(x); } }; }
-  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; } hasAttribute(k) { return k in this.attrs; }
-  matches(sel) { return sel.split(",").some((s) => { s = s.trim(); const parts = s.match(/\.[\w-]+|\[[^\]]+\]/g) || []; if (!parts.length) return false;
-    return parts.every((p) => { if (p[0] === ".") return this.cls.has(p.slice(1)); const m = p.slice(1, -1).match(/^([\w-]+)(?:=['"]?([^'"]*)['"]?)?$/); return m[2] === undefined ? m[1] in this.attrs : this.attrs[m[1]] === m[2]; }); }); }
-  all() { return this.kids.flatMap((k) => [k, ...k.all()]); }
-  querySelector(sel) { return this.all().find((e) => e.matches(sel)) || null; } querySelectorAll(sel) { return this.all().filter((e) => e.matches(sel)); }
-  closest(sel) { let e = this; while (e) { if (e.matches(sel)) return e; e = e.parent; } return null; }
-  addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); } remove() {}
-}
-async function choreRow(page) {
-  const h = rd("sheet-chores.html");
-  /* data-cadence sits on the same row so the kid board and this sheet share one chore id. The money chip is unchanged. */
-  const row = h.match(/<div class="chore open hayes"[^>]*data-check="hay-bed"[^>]*>[\s\S]*?<span class="star-earn" data-stars="(\d+)" data-money-suffix="([^"]*)"><\/span>/);
-  assert.ok(row, "sheet-chores hay-bed row with its money chip");
-  const chip = new El("star-earn", { "data-stars": row[1], "data-money-suffix": row[2] });
-  const chore = new El("chore open hayes", { "data-check": "hay-bed" }, [new El("ring"), new El("txt", {}, [new El("hint", {}, [], "daily must")]), chip]);
-  const bodyEl = new El("", {}, [chore]);
-  const map = {};
-  const document = { readyState: "complete", body: bodyEl, documentElement: new El("", {}), addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
-    querySelectorAll: (s) => bodyEl.querySelectorAll(s), querySelector: (s) => bodyEl.querySelector(s), getElementById: () => null, createElement: () => new El("") };
-  const ctx = vm.createContext({ Intl, Date, console, setTimeout: () => 0, clearTimeout() {}, localStorage: { getItem: (k) => (k in map ? map[k] : null), setItem: (k, v) => { map[k] = String(v); }, removeItem: (k) => { delete map[k]; } },
-    sessionStorage: { getItem: () => null, setItem() {} }, document, location: { pathname: "/" + page, search: "", hash: "" }, matchMedia: () => ({ matches: true }), addEventListener() {},
-    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(D2) }) });
-  ctx.window = ctx;
-  vm.runInContext(rd("house-money-bind.js"), ctx, { filename: "house-money-bind.js" });
-  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
-  vm.runInContext(rd("house-checkoffs.js"), ctx, { filename: "house-checkoffs.js" });
-  const click = () => { chore.__lastToggle = 0; chore.on.click[0]({ preventDefault() {}, stopPropagation() {} }); };
-  return { chip, click, n: Number(row[1]), sv: D2.kids.hayes.bankGoal.starDollar };
-}
-
-test("DAYPKG1 v2d (Alfred D4), superseded by DAYPKG1 v2g P2: sheet-chores is kid-reachable, so its chip shows no '$' (star count on the family sheet, plain tick on the kid page); Dad's money figure moved to the Dad Paid sheet (daypkg1v2g.test.mjs)", async () => {
-  for (const p of ["sheet-chores.html", "kid-hayes.html", "kid-hayes"]) {
-    const k = await choreRow(p);
-    assert.equal(k.chip.textContent, "", p + " money-bind leaves the chip empty");
-    k.click();
-    assert.equal(k.chip.textContent, p.startsWith("kid-") ? "\u2713" : "\u2605 +" + k.n, p + " tick (kid) or star count (family sheet), never money");
-    assert.ok(!k.chip.textContent.includes(D), p);
-  }
 });

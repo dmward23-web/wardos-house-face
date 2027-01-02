@@ -238,6 +238,8 @@ def keys_script(base):
     lines = ["localStorage.setItem(%s,%s);" % (json.dumps(proxy_key), json.dumps(base))]
     for k in [device_key] + feed_keys:
         lines.append("localStorage.setItem(%s,%s);" % (json.dumps(k), dummy))
+    for h in ("wall", "home", "ainsley", "hayes", "harris"):
+        lines.append("sessionStorage.setItem(%s,'1');" % json.dumps("janroll1-welcome-dismissed:" + h))
     return "".join(lines)
 
 def sig(hit):

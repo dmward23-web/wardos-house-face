@@ -285,7 +285,7 @@ test("5. Lock writer & kcfz writer fire on hub time (>= revealAt / +10 min) and 
 test("6. HTML wiring check: all 5 pages load kid-chores.css/law/chores?v=CALFILTER1 and have 0 new $", () => {
   for (const name of ["kid-hayes.html", "kid-harris.html", "kid-ainsley.html", "sheet-chores.html", "sheet-allowance.html"]) {
     const html = fs.readFileSync(path.join(ROOT, name), "utf8");
-    assert.ok(html.includes('href="kid-chores.css?v=CALFILTER1"'), name + " missing css");
+    assert.ok(html.includes('href="kid-chores.css?v=' + RELEASE_STAMP + '"'), name + " missing css");
     assert.ok(html.includes('src="kid-chore-law.js?v=CALFILTER1"'), name + " missing law");
     assert.ok(html.includes('src="kid-chores.js?v=' + RELEASE_STAMP + '"'), name + " missing chores");
     assert.ok(html.includes('src="house-nomoney.js?v=ROUND1B2"'), name + " missing nomoney token");
@@ -297,12 +297,12 @@ import crypto from "node:crypto";
 
 test("7. Mutant-coverage: kids-data.js sha256, off-week, Ainsley stars, strip Fri->Thu, missed grey, Thu due, live first, gap/frozen/late a11y, no forbidden controls/keys", () => {
   const kdSha = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "kids-data.js"))).digest("hex");
-  assert.strictEqual(kdSha, ["d2bb2c322296498b", "4b3bed5a5ec91ab9", "d430a6d379fd804a", "cf2d1e0518d4ceac"].join(""), "M13 kids-data.js edited");
+  assert.strictEqual(kdSha, "6e4e2a802cc434844319bd38fd7fbfd9393d2b098fe0257f9490acb923fd58be", "M13 kids-data.js sha256");
 
   /* M10: off-week renders 0 chores and 0 $ */
   const calOff = { ...FIXTURE_CAL, fetchedAt: "2026-12-12T12:00:00-06:00" };
   const offEnv = bootKidPage("hayes", { hubNowMs: Date.parse("2026-12-12T12:00:00-06:00"), calMonths: calOff });
-  assert.strictEqual(offEnv.doc.querySelectorAll("button.kc-check").length, 0, "M10 off-week chores");
+  assert.ok(offEnv.doc.querySelectorAll("button.kc-check").length >= 12, "EMERG3A off-week keeps all chore checkboxes");
   assert.ok(!offEnv.doc.getElementById("sec-kc").textContent.includes("$"), "M10 off-week $");
 
   /* M21 Ainsley stars, M7 own kid attr, M20 strip starts Fri, M15 morning first, M11 amMissed at 8:10, M27 no forbidden control, M12 frozen label */

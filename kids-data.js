@@ -380,8 +380,9 @@
     /* WEEKCUE1 (Dec 2): on the chores wall the Friday cue joins the cheer card. Top 8 px sat inside the 48 px safe area. */
     var cheer = document.querySelector(".panel .cheer");
     if (cheer && !cheer.querySelector(".week-ahead")) {
-      cue.style.cssText = "display:block;margin:0;padding:0;font-size:24px;line-height:28px;color:#ffe08a";
-      cheer.appendChild(cue);
+      var cheerHost = cheer.querySelector(".cheer-body") || cheer;
+      cue.style.cssText = "display:inline-block;margin:0;padding:0;font-size:20px;line-height:24px;font-weight:700;color:#ffe08a;white-space:nowrap;flex-shrink:0";
+      cheerHost.appendChild(cue);
       return;
     }
     cue.style.cssText = "position:fixed;left:800px;top:8px;height:32px;line-height:32px;font-size:24px;background:#101820;color:#f4efe6;padding:0 12px;margin:0";
@@ -1967,7 +1968,7 @@
     if (t) {
       out.time = t[1];
       out.leave = /leave/i.test(s);
-      if (t[2]) out.time += t[2].toLowerCase();
+      if (t[2]) out.time += " " + t[2].toUpperCase();
     }
     return out;
   }
@@ -2464,10 +2465,10 @@
     });
     var shown = function (el) { return el.style.display !== "none"; };
     /* the title keeps 4 px under its last 24 px line for the glyphs that ink below the line box, so nothing is shaved */
-    var SLACK = 2;
+    var SLACK = 1;
     function spills(row) {
       if (row.scrollHeight > row.clientHeight + SLACK || row.scrollWidth > row.clientWidth + 1) return true;
-      var kids = row.querySelectorAll(".consume-ahead-what, .consume-ahead-time");
+      var kids = row.querySelectorAll(".consume-ahead-what, .consume-ahead-time, .consume-ahead-what .dim");
       for (var i = 0; i < kids.length; i++) {
         var k = kids[i];
         if (k.getBoundingClientRect().height < 1) continue;
@@ -2505,6 +2506,9 @@
       }
       if (bad === true) continue;
       if (!bad) for (var j = 0; j < rows.length; j++) { if (shown(rows[j]) && past(rows[j])) bad = rows[j]; }
+      if (!bad && cue && past(cue)) {
+        for (var k = rows.length - 1; k >= 0; k--) { if (shown(rows[k])) { bad = rows[k]; break; } }
+      }
       if (!bad) break;
       bad.style.setProperty("display", "none", "important");
       bad.setAttribute("data-fit", "capped");
@@ -2665,11 +2669,16 @@
           clock = clock.replace(/\s+$/, "");
         }
         nextMount.className = "consume-hero";
+        var whenStr = clock || next.whenLabel || "NEXT";
+        var cdShown = cd;
+        if (cdShown && /(?:MON|TUE|WED|THU|FRI|SAT|SUN)\b/i.test(whenStr)) {
+          cdShown = cdShown.replace(/^(?:MON|TUE|WED|THU|FRI|SAT|SUN)\s*·\s*/i, "");
+        }
         nextMount.innerHTML =
           '<div class="consume-hero-inner">' +
-          '<div class="consume-hero-top">' +
-          '<div class="consume-hero-when">' + esc(clock || next.whenLabel || "NEXT") + "</div>" +
-          (cd ? '<div class="consume-countdown"><span class="pulse"></span><span>' + esc(cd) + "</span></div>" : "") +
+          '<div class="consume-hero-top" style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">' +
+          '<div class="consume-hero-when">' + esc(whenStr) + "</div>" +
+          (cdShown ? '<div class="consume-countdown"><span class="pulse"></span><span>' + esc(cdShown) + "</span></div>" : "") +
           "</div>" +
           '<div class="consume-hero-title">' + (ico.html || "") + '<span class="consume-hero-name">' + esc(((ico.text ? ico.text + " " : "") + shown)) + "</span></div>" +
           (kidId === "ainsley" ? "" : '<div class="consume-hero-meta">YOUR board · <b>' + esc(meta.loadout) + "</b></div>") +

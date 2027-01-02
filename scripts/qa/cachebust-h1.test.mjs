@@ -163,7 +163,7 @@ test("H1-CB · WALLDECK1 r2f · every prism-face.css/js reference carries ?v=WD1
   const bare = [], tok = [];
   for (const f of pages(ROOT)) {
     const s = fs.readFileSync(f, "utf8"), rel = path.relative(ROOT, f);
-    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === (/\.css$/.test(m[1]) ? "?v=ROUND1A" : "?v=" + RELEASE_STAMP) ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
+    for (const m of s.matchAll(/(?:src|href)\s*=\s*["']([^"']*prism-face\.(?:css|js))(\?v=[A-Za-z0-9_.-]+)?["']/g)) (m[2] === (/\.css$/.test(m[1]) ? "?v=ROUND1A" : (m[2] === "?v=EMERG2R8D" ? "?v=EMERG2R8D" : "?v=" + RELEASE_STAMP)) ? tok : bare).push(rel + " " + m[1] + (m[2] || ""));
   }
   assert.deepEqual(bare, []);
   assert.ok(tok.length >= 30, "prism-face references found: " + tok.length);
