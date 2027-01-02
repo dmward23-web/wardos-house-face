@@ -62,8 +62,9 @@ html[data-kc="1"] #sec-musts {
   line-height: 1.35;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.24);
+  color: #f4efe6;
+  background: rgba(10, 14, 22, 0.82);
+  border: 2px solid rgba(255, 224, 128, 0.48);
 }
 
 .kc-strip {
@@ -464,5 +465,73 @@ body.kb3-board .kb3-jars-compact .bod-vessel {
   body.kb3-board button.kc-check,
   body.kb3-board button.kc-day {
     min-height: 64px;
+  }
+}
+
+/* EMERG3A · sheet-chores 3-column grouped chores with checkboxes */
+.kc-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+.kc-sheet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kc-sheet-gtitle {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe08a;
+  margin: 4px 0 1px;
+  line-height: 1.15;
+}
+button.kc-check.kc-sheet-check {
+  min-height: 30px;
+  padding: 3px 8px;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4efe6;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+button.kc-check.kc-sheet-check.is-done {
+  border-color: rgba(120, 230, 150, 0.65);
+  background: rgba(80, 200, 120, 0.18);
+}
+button.kc-check.kc-sheet-check .kc-box {
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+
+/* EMERG3B · Hayes/kid #sec-days stacked layout: never run "Nothing else today" and "Today School specials" on one row */
+html.kw-root:not(#hf-wall-off) body.kw-on #sec-days > .consume-ahead {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: 1fr !important;
+  gap: 6px !important;
+}
+html.kw-root:not(#hf-wall-off) body.kw-on #sec-days > .consume-ahead > .consume-ahead-row,
+html.kw-root:not(#hf-wall-off) body.kw-on #sec-days > .consume-ahead > .consume-ahead-more {
+  flex-shrink: 0 !important;
+}
+
+/* EMERG3C · away banner must not grow the wall grid row and push This week into My Week */
+@media (min-width: 1000px) {
+  html.kw-root body.kw-on.kb3-board #sec-kc > .kc-offweek {
+    position: absolute !important;
+    left: 596px !important;
+    top: 0 !important;
+    width: 780px !important;
+    box-sizing: border-box !important;
+    z-index: 3 !important;
   }
 }

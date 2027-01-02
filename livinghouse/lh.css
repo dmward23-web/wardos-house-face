@@ -445,3 +445,6 @@ html.lh-phone #lh-near .lh-stone:nth-child(2):last-child { left: 75% !important;
 html.lh-phone #lh-near .lh-stone:first-child:nth-last-child(3) { left: 17.6% !important; width: 128px !important; min-width: 112px; }
 html.lh-phone #lh-near .lh-stone:nth-child(2):nth-last-child(2) { left: 49.3% !important; width: 128px !important; min-width: 112px; }
 html.lh-phone #lh-near .lh-stone:nth-child(3):last-child { left: 83.6% !important; width: 128px !important; min-width: 112px; }
+
+/* EMERG3C · phone chores sign box must stay clear of the next-event callout */
+html.lh-phone .lh-cauldron { margin-top: 48px !important; }

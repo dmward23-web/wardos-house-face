@@ -18,7 +18,7 @@
     /* IDLEONCE1 source: the stage script written above runs before this tag is parsed, so mark the queue first or it writes a second copy. */
     if (!window.__wardosHomeQueued && !document.querySelector('script[src*="house-home.js"]')) {
       window.__wardosHomeQueued = 1;
-      document.write('<script src="house-home.js?v=R58HOME"><\/script>');
+      document.write('<script src="house-home.js?v=EMERG3B"><\/script>');
     }
   }
   var PAGE = (location.pathname.split("/").pop() || "sheet-index.html").toLowerCase();

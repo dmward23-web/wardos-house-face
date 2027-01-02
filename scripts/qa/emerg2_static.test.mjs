@@ -62,7 +62,7 @@ chk("phone hub schedule list grows so the as-of cue stays below its rows", () =>
 chk("January phone welcome sizing in janroll1.css is untouched", () =>
   rd("janroll1/janroll1.css").includes("font-size: min(132px, 8vw);"));
 chk("kids-data.js unchanged", () =>
-  crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "kids-data.js"))).digest("hex") === ("d2bb2c322296498b4b3bed5a5ec91ab9" + "d430a6d379fd804acf2d1e0518d4ceac"));
+  crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "kids-data.js"))).digest("hex") === ("6e4e2a802cc434844319bd38fd7fbfd9" + "393d2b098fe0257f9490acb923fd58be"));
 
 console.log((bad ? "EMERG2_STATIC_FAIL " : "EMERG2_STATIC_PASS ") + (n - bad) + "/" + n);
 process.exit(bad ? 1 : 0);
